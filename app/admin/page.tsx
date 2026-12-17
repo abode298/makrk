@@ -15,6 +15,7 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [lastParagraph, setLastParagraph] = useState("1");
   const [customParagraphs, setCustomParagraphs] = useState<any[]>([]);
+  const [customParagraphsLoaded, setCustomParagraphsLoaded] = useState(false);
   const [showNewParagraph, setShowNewParagraph] = useState(false);
   const [editingParagraphId, setEditingParagraphId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
@@ -66,6 +67,27 @@ export default function AdminPage() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const saveScrollPosition = () => {
+      window.localStorage.setItem("makrk_admin_scroll_y", String(window.scrollY));
+    };
+    window.addEventListener("scroll", saveScrollPosition, { passive: true });
+    window.addEventListener("pagehide", saveScrollPosition);
+    return () => {
+      saveScrollPosition();
+      window.removeEventListener("scroll", saveScrollPosition);
+      window.removeEventListener("pagehide", saveScrollPosition);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view !== "allowed" || !customParagraphsLoaded) return;
+    const saved = Number(window.localStorage.getItem("makrk_admin_scroll_y") || "0");
+    if (!Number.isFinite(saved) || saved <= 0) return;
+    const frame = window.requestAnimationFrame(() => window.scrollTo(0, saved));
+    return () => window.cancelAnimationFrame(frame);
+  }, [view, customParagraphsLoaded, customParagraphs.length]);
+
   async function loadCustomParagraphs(token?: string) {
     const accessToken = token || (await supabase?.auth.getSession())?.data.session?.access_token;
     if (!accessToken) return;
@@ -73,6 +95,7 @@ export default function AdminPage() {
     const result = await response.json();
     if (response.ok) setCustomParagraphs(result.paragraphs || []);
     else setMessage(result.error || "تعذر تحميل الفقرات الإضافية.");
+    setCustomParagraphsLoaded(true);
   }
 
   async function createCustomParagraph(event: React.FormEvent<HTMLFormElement>) {
