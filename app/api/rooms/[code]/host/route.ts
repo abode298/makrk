@@ -40,7 +40,7 @@ export async function GET(request: Request, context: { params: { code: string } 
     const { supabase, room } = auth;
     const [{ data: teams, error: teamsError }, { data: players, error: playersError }] = await Promise.all([
       supabase.from("teams").select("id, name, capacity").eq("room_id", room.id).order("name"),
-      supabase.from("players").select("id, display_name, team_id").eq("room_id", room.id).order("created_at")
+      supabase.from("players").select("id, display_name, team_id").eq("room_id", room.id)
     ]);
     if (teamsError) throw teamsError;
     if (playersError) throw playersError;
