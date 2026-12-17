@@ -12,7 +12,7 @@ export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [lastParagraph, setLastParagraph] = useState("1");
 
   async function verifyOwner() {
     if (!supabase) {
@@ -103,7 +103,7 @@ export default function AdminPage() {
             <div className="admin-dashboard">
               <div className="admin-dashboard-head">
                 <div><strong>فهرس فقرات مكرك</strong><p className="admin-muted">اختر الفقرة التي تريد إدارتها. ترتيب الأرقام هو ترتيب ظهورها في اللعبة.</p></div>
-                <Link className="admin-resume" id="admin-resume-link" href="/admin/paragraph/1">متابعة آخر فقرة ←</Link>
+                <Link className="admin-resume" id="admin-resume-link" href={`/admin/paragraph/${lastParagraph}`}>متابعة آخر فقرة ←</Link>
               </div>
               <div className="admin-paragraph-grid">
                 {[
