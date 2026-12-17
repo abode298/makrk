@@ -93,7 +93,7 @@ export default function AdminParagraphPage() {
             </div>
             <h2>{active.title}</h2>
             <p className="admin-muted">{active.description}</p>
-            {activeSection === "content" && id === "1" ? <ParagraphOneEditor /> : (
+            {activeSection === "content" && Number(id) === 1 ? <ParagraphOneEditor key="paragraph-one-editor" /> : (
               <div className="admin-coming-soon">
                 <strong>مساحة إدارة {active.title}</strong>
                 <p>{activeSection === "content" ? "سنجهز محرر المحتوى الخاص بهذه الفقرة بعد إكمال الفقرة الأولى." : "هذا القسم سنبنيه في المرحلة التالية، مع حفظ جميع التغييرات في قاعدة البيانات."}</p>
