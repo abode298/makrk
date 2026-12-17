@@ -1,17 +1,90 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+type Team = { id: string; name: string; capacity: number; playerCount: number };
 
 export default function JoinPage() {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [teamId, setTeamId] = useState("");
+  const [roomName, setRoomName] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [joined, setJoined] = useState("");
+
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("code");
+    if (fromUrl) setCode(fromUrl.toUpperCase());
+  }, []);
+
+  async function findRoom() {
+    setLoading(true);
+    setError("");
+    setLoaded(false);
+    try {
+      const response = await fetch(`/api/rooms/${encodeURIComponent(code.trim())}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر العثور على الجلسة.");
+      setRoomName(result.room.name);
+      setTeams(result.teams);
+      setTeamId(result.teams.find((team: Team) => team.playerCount < team.capacity)?.id || "");
+      setLoaded(true);
+      if (!result.room.joinOpen) setError("المضيف أغلق الانضمام.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function joinRoom() {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/rooms/${encodeURIComponent(code.trim())}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, teamId })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر الانضمام.");
+      setJoined(`أهلاً ${result.player.display_name}! انضممت إلى ${result.teamName}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ.");
+      await findRoom();
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return <main className="subpage">
     <header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الصفحة الرئيسية ←</Link></header>
-    <section className="panel join-panel"><span className="eyebrow">PLAYER ENTRY</span><h1>انضم للتحدي</h1><p className="muted">اكتب رمز الجلسة واسمك للانضمام من جوالك.</p>
-      <label className="field-label">رمز الجلسة</label><input className="field code-input" placeholder="MK-XXXX" value={code} onChange={e => setCode(e.target.value.toUpperCase())} maxLength={7} />
-      <label className="field-label">اسم اللاعب</label><input className="field" placeholder="اكتب اسمك" value={name} onChange={e => setName(e.target.value)} maxLength={20} />
-      <button className="primary" onClick={() => alert("واجهة الانضمام التجريبية جاهزة، وسيتم تفعيل الجلسات الحقيقية لاحقاً.")} disabled={!code.trim() || !name.trim()}>انضم الآن ←</button>
+    <section className="panel join-panel">
+      <span className="eyebrow">PLAYER ENTRY</span>
+      <h1>انضم للتحدي</h1>
+      <p className="muted">ما تحتاج حساب. اكتب رمز الجلسة واسمك واختر فريقك.</p>
+      {joined ? <div className="session-box"><span className="eyebrow">تم الانضمام</span><h2>{joined}</h2><p>انتظر المضيف حتى يبدأ اللعبة.</p></div> : <>
+        <label className="field-label" htmlFor="room-code">رمز الجلسة</label>
+        <input id="room-code" className="field code-input" placeholder="MK-XXXX" value={code} onChange={event => { setCode(event.target.value.toUpperCase()); setLoaded(false); }} maxLength={7} />
+        {!loaded && <button className="primary" onClick={findRoom} disabled={loading || !code.trim()}>{loading ? "جارٍ البحث..." : "العثور على الجلسة ←"}</button>}
+        {loaded && <>
+          <div className="room-found"><span className="eyebrow">الجلسة</span><h3>{roomName}</h3></div>
+          <label className="field-label" htmlFor="player-name">اسم اللاعب</label>
+          <input id="player-name" className="field" placeholder="اكتب اسمك" value={name} onChange={event => setName(event.target.value)} maxLength={24} />
+          <label className="field-label" htmlFor="team-choice">اختر فريقك</label>
+          <select id="team-choice" className="field" value={teamId} onChange={event => setTeamId(event.target.value)}>
+            <option value="">اختر الفريق</option>
+            {teams.map(team => <option key={team.id} value={team.id} disabled={team.playerCount >= team.capacity}>{team.name} — {team.playerCount}/{team.capacity}{team.playerCount >= team.capacity ? " (مكتمل)" : ""}</option>)}
+          </select>
+          <button className="primary" onClick={joinRoom} disabled={loading || !name.trim() || !teamId}>{loading ? "جارٍ الانضمام..." : "انضم إلى الفريق ←"}</button>
+          <button className="text-button" onClick={findRoom}>تحديث الفرق</button>
+        </>}
+      </>}
+      {error && <p role="alert" className="error-message">{error}</p>}
     </section>
   </main>;
 }
