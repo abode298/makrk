@@ -1,0 +1,100 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+
+function db() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error("إعدادات قاعدة البيانات غير مكتملة في الخادم.");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+export async function GET(_request: Request, context: { params: { code: string } }) {
+  try {
+    const code = decodeURIComponent(context.params.code).trim().toUpperCase();
+    const supabase = db();
+    const { data: room, error } = await supabase
+      .from("rooms")
+      .select("id, code, name, status, join_open, settings")
+      .eq("code", code)
+      .maybeSingle();
+
+    if (error || !room) return NextResponse.json({ error: "رمز الجلسة غير صحيح." }, { status: 404 });
+
+    const { data: teams, error: teamsError } = await supabase
+      .from("teams")
+      .select("id, name, capacity")
+      .eq("room_id", room.id)
+      .order("name");
+    if (teamsError) throw teamsError;
+
+    const { data: players, error: playersError } = await supabase
+      .from("players")
+      .select("team_id")
+      .eq("room_id", room.id);
+    if (playersError) throw playersError;
+
+    const teamList = (teams || []).map(team => ({
+      ...team,
+      playerCount: (players || []).filter(player => player.team_id === team.id).length
+    }));
+
+    return NextResponse.json({
+      room: { code: room.code, name: room.name, status: room.status, joinOpen: room.join_open },
+      teams: teamList
+    });
+  } catch (error) {
+    console.error("Room lookup failed:", error);
+    return NextResponse.json({ error: "تعذر تحميل بيانات الجلسة." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request, context: { params: { code: string } }) {
+  try {
+    const code = decodeURIComponent(context.params.code).trim().toUpperCase();
+    const body = await request.json();
+    const name = typeof body.name === "string" ? body.name.trim().slice(0, 24) : "";
+    const teamId = typeof body.teamId === "string" ? body.teamId : "";
+    if (!name) return NextResponse.json({ error: "اكتب اسمك أولاً." }, { status: 400 });
+    if (!teamId) return NextResponse.json({ error: "اختر فريقك." }, { status: 400 });
+
+    const supabase = db();
+    const { data: room, error: roomError } = await supabase
+      .from("rooms")
+      .select("id, join_open, status")
+      .eq("code", code)
+      .maybeSingle();
+    if (roomError || !room) return NextResponse.json({ error: "رمز الجلسة غير صحيح." }, { status: 404 });
+    if (!room.join_open || room.status !== "waiting")
+      return NextResponse.json({ error: "المضيف أغلق الانضمام أو بدأت اللعبة." }, { status: 409 });
+
+    const { data: team, error: teamError } = await supabase
+      .from("teams")
+      .select("id, capacity, name")
+      .eq("id", teamId)
+      .eq("room_id", room.id)
+      .maybeSingle();
+    if (teamError || !team) return NextResponse.json({ error: "الفريق غير موجود في هذه الجلسة." }, { status: 404 });
+
+    const { count, error: countError } = await supabase
+      .from("players")
+      .select("id", { count: "exact", head: true })
+      .eq("team_id", team.id);
+    if (countError) throw countError;
+    if ((count || 0) >= team.capacity)
+      return NextResponse.json({ error: "هذا الفريق اكتمل. اختر فريقاً آخر." }, { status: 409 });
+
+    const { data: player, error: insertError } = await supabase
+      .from("players")
+      .insert({ room_id: room.id, team_id: team.id, display_name: name })
+      .select("id, display_name, team_id")
+      .single();
+    if (insertError) throw insertError;
+
+    return NextResponse.json({ player, teamName: team.name }, { status: 201 });
+  } catch (error) {
+    console.error("Player join failed:", error);
+    return NextResponse.json({ error: "تعذر الانضمام. حاول مرة أخرى." }, { status: 500 });
+  }
+}
