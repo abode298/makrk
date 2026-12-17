@@ -44,6 +44,8 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
+    const savedParagraph = window.localStorage.getItem("makrk_admin_last_paragraph");
+    if (savedParagraph && /^(?:[1-9]|10|11)$/.test(savedParagraph)) setLastParagraph(savedParagraph);
     verifyOwner();
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange(() => {
