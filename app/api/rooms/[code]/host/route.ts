@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "nodejs";
+
+function db() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error("إعدادات قاعدة البيانات غير مكتملة في الخادم.");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+function tokenMatches(token: string, storedHash: string) {
+  const actual = createHash("sha256").update(token).digest();
+  const expected = Buffer.from(storedHash, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+async function getHostRoom(request: Request, codeParam: string) {
+  const code = decodeURIComponent(codeParam).trim().toUpperCase();
+  const token = request.headers.get("x-host-token") || "";
+  if (!token) return { error: NextResponse.json({ error: "تعذر التحقق من صلاحية المضيف." }, { status: 401 }) };
+  const supabase = db();
+  const { data: room, error } = await supabase
+    .from("rooms")
+    .select("id, code, name, status, join_open, settings, host_token_hash")
+    .eq("code", code)
+    .maybeSingle();
+  if (error || !room) return { error: NextResponse.json({ error: "الجلسة غير موجودة." }, { status: 404 }) };
+  if (!room.host_token_hash || !tokenMatches(token, room.host_token_hash))
+    return { error: NextResponse.json({ error: "رمز المضيف غير صحيح." }, { status: 403 }) };
+  return { supabase, room };
+}
+
+export async function GET(request: Request, context: { params: { code: string } }) {
+  try {
+    const auth = await getHostRoom(request, context.params.code);
+    if ("error" in auth) return auth.error;
+    const { supabase, room } = auth;
+    const [{ data: teams, error: teamsError }, { data: players, error: playersError }] = await Promise.all([
+      supabase.from("teams").select("id, name, capacity").eq("room_id", room.id).order("name"),
+      supabase.from("players").select("id, display_name, team_id").eq("room_id", room.id).order("created_at")
+    ]);
+    if (teamsError) throw teamsError;
+    if (playersError) throw playersError;
+    return NextResponse.json({
+      room: { code: room.code, name: room.name, status: room.status, joinOpen: room.join_open, settings: room.settings },
+      teams: (teams || []).map(team => ({
+        ...team,
+        players: (players || []).filter(player => player.team_id === team.id)
+      }))
+    });
+  } catch (error) {
+    console.error("Host lobby load failed:", error);
+    return NextResponse.json({ error: "تعذر تحميل قائمة اللاعبين." }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request, context: { params: { code: string } }) {
+  try {
+    const auth = await getHostRoom(request, context.params.code);
+    if ("error" in auth) return auth.error;
+    const { supabase, room } = auth;
+    const body = await request.json();
+    if (room.status !== "waiting")
+      return NextResponse.json({ error: "اللعبة بدأت بالفعل." }, { status: 409 });
+
+    if (body.action === "close_join") {
+      const { error } = await supabase.from("rooms").update({ join_open: false }).eq("id", room.id);
+      if (error) throw error;
+      return NextResponse.json({ success: true, joinOpen: false });
+    }
+
+    if (body.action === "start") {
+      const settings = { ...(room.settings || {}), currentSegment: 1 };
+      const { error } = await supabase.from("rooms")
+        .update({ status: "playing", join_open: false, settings })
+        .eq("id", room.id);
+      if (error) throw error;
+      return NextResponse.json({ success: true, status: "playing", currentSegment: 1 });
+    }
+
+    return NextResponse.json({ error: "الأمر غير معروف." }, { status: 400 });
+  } catch (error) {
+    console.error("Host room update failed:", error);
+    return NextResponse.json({ error: "تعذر تنفيذ الأمر. حاول مرة أخرى." }, { status: 500 });
+  }
+}
