@@ -14,6 +14,16 @@ export default function AdminPage() {
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [lastParagraph, setLastParagraph] = useState("1");
+  const [customParagraphs, setCustomParagraphs] = useState<any[]>([]);
+  const [showNewParagraph, setShowNewParagraph] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newRules, setNewRules] = useState("");
+  const [newMode, setNewMode] = useState("teams");
+  const [newDuration, setNewDuration] = useState("");
+  const [newRounds, setNewRounds] = useState("");
+  const [newPoints, setNewPoints] = useState("");
+  const [savingParagraph, setSavingParagraph] = useState(false);
 
   async function verifyOwner() {
     if (!supabase) {
@@ -36,6 +46,7 @@ export default function AdminPage() {
       const result = await response.json();
       setEmail(result.email || "");
       setView("allowed");
+      void loadCustomParagraphs(token);
     } else {
       await supabase.auth.signOut();
       setMessage("هذا الإيميل غير مصرح له بالدخول إلى إدارة مكرك.");
@@ -53,6 +64,41 @@ export default function AdminPage() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  async function loadCustomParagraphs(token?: string) {
+    const accessToken = token || (await supabase?.auth.getSession())?.data.session?.access_token;
+    if (!accessToken) return;
+    const response = await fetch("/api/admin/paragraphs", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
+    const result = await response.json();
+    if (response.ok) setCustomParagraphs(result.paragraphs || []);
+    else setMessage(result.error || "تعذر تحميل الفقرات الإضافية.");
+  }
+
+  async function createCustomParagraph(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSavingParagraph(true);
+    setMessage("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+      const response = await fetch("/api/admin/paragraphs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ title: newTitle, description: newDescription, rules: newRules, gameMode: newMode, duration: newDuration, rounds: newRounds, points: newPoints })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر حفظ الفقرة.");
+      setNewTitle(""); setNewDescription(""); setNewRules(""); setNewMode("teams");
+      setNewDuration(""); setNewRounds(""); setNewPoints("");
+      setShowNewParagraph(false);
+      await loadCustomParagraphs(token);
+      setMessage("تم حفظ الفقرة الجديدة وقوانينها في قاعدة البيانات.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "حدث خطأ أثناء الحفظ.");
+    } finally { setSavingParagraph(false); }
+  }
 
   async function sendLoginCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,6 +166,33 @@ export default function AdminPage() {
                   </Link>
                 ))}
               </div>
+              <div className="admin-custom-head">
+                <div><strong>الفقرات الإضافية</strong><p className="admin-muted">فقرات تنشئها بنفسك بعد الفقرات الأساسية.</p></div>
+                <button type="button" className="primary admin-add-button" onClick={() => setShowNewParagraph(value => !value)}>＋ إضافة فقرة جديدة</button>
+              </div>
+              {showNewParagraph ? (
+                <form className="admin-new-paragraph" onSubmit={createCustomParagraph}>
+                  <h2>إنشاء فقرة جديدة</h2>
+                  <label className="field-label" htmlFor="new-paragraph-title">1. اسم الفقرة</label>
+                  <input id="new-paragraph-title" className="field" value={newTitle} onChange={event => setNewTitle(event.target.value)} maxLength={80} placeholder="مثال: تحدي الذاكرة" required />
+                  <label className="field-label" htmlFor="new-paragraph-description">2. وصف الفقرة</label>
+                  <textarea id="new-paragraph-description" className="field" rows={2} value={newDescription} onChange={event => setNewDescription(event.target.value)} placeholder="اشرح فكرة الفقرة باختصار" />
+                  <label className="field-label" htmlFor="new-paragraph-mode">3. نظام اللعب</label>
+                  <select id="new-paragraph-mode" className="field" value={newMode} onChange={event => setNewMode(event.target.value)}>
+                    <option value="teams">فرق ضد فرق</option><option value="individual">لاعب ضد لاعب</option><option value="both">حسب الجولة: فرق أو أفراد</option>
+                  </select>
+                  <div className="settings-grid">
+                    <div><label className="field-label" htmlFor="new-paragraph-duration">4. الوقت بالثواني (اختياري)</label><input id="new-paragraph-duration" className="field" type="number" min="0" value={newDuration} onChange={event => setNewDuration(event.target.value)} placeholder="مثال: 30" /></div>
+                    <div><label className="field-label" htmlFor="new-paragraph-rounds">5. عدد الجولات (اختياري)</label><input id="new-paragraph-rounds" className="field" type="number" min="0" value={newRounds} onChange={event => setNewRounds(event.target.value)} placeholder="مثال: 5" /></div>
+                    <div><label className="field-label" htmlFor="new-paragraph-points">6. النقاط (اختياري)</label><input id="new-paragraph-points" className="field" type="number" min="0" value={newPoints} onChange={event => setNewPoints(event.target.value)} placeholder="مثال: 10" /></div>
+                  </div>
+                  <label className="field-label" htmlFor="new-paragraph-rules">7. القوانين الخاصة بالفقرة</label>
+                  <textarea id="new-paragraph-rules" className="field" rows={7} value={newRules} onChange={event => setNewRules(event.target.value)} placeholder={"اكتب القوانين بالتفصيل، مثال:\n1. يبدأ الفريق الأول.\n2. لكل فريق محاولتان.\n3. الإجابة الصحيحة تمنح نقطة.\n4. عند التعادل ننتقل لسؤال فاصل."} required />
+                  <p className="admin-muted">تُحفظ القوانين كما تكتبها، ويمكننا لاحقاً ربط كل قاعدة بأزرار وخطوات تنفيذ داخل شاشة اللعب.</p>
+                  <div className="admin-section-navigation"><button type="button" className="secondary" onClick={() => setShowNewParagraph(false)}>إلغاء</button><button type="submit" className="primary" disabled={savingParagraph || !newTitle.trim() || !newRules.trim()}>{savingParagraph ? "جارٍ الحفظ..." : "حفظ الفقرة ←"}</button></div>
+                </form>
+              ) : null}
+              {customParagraphs.length ? <div className="admin-paragraph-grid admin-custom-grid">{customParagraphs.map((paragraph, index) => <div className="admin-paragraph-card" key={paragraph.id}><span className="admin-paragraph-number">إضافية {index + 1} · ترتيب {paragraph.position}</span><strong>{paragraph.title}</strong><span className="admin-muted">{paragraph.description || "بدون وصف"}</span><span className="admin-card-open">{paragraph.game_mode === "teams" ? "فرق" : paragraph.game_mode === "individual" ? "أفراد" : "فرق أو أفراد"} · {paragraph.rounds ? paragraph.rounds + " جولات" : "جولات غير محددة"}</span><details><summary>عرض القوانين</summary><p className="admin-muted" style={{whiteSpace:"pre-wrap"}}>{paragraph.rules}</p></details></div>)}</div> : <p className="admin-muted">لم تضف فقرات جديدة حتى الآن.</p>}
             </div>
             <button className="secondary admin-logout" onClick={signOut}>تسجيل الخروج</button>
           </div>
