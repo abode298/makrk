@@ -15,6 +15,9 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [lastParagraph, setLastParagraph] = useState("1");
   const [customParagraphs, setCustomParagraphs] = useState<any[]>([]);
+  const [trashParagraphs, setTrashParagraphs] = useState<any[]>([]);
+  const [showTrash, setShowTrash] = useState(false);
+  const [paragraphActionId, setParagraphActionId] = useState<string | null>(null);
   const [customParagraphsLoaded, setCustomParagraphsLoaded] = useState(false);
   const [showNewParagraph, setShowNewParagraph] = useState(false);
   const [editingParagraphId, setEditingParagraphId] = useState<string | null>(null);
@@ -107,11 +110,57 @@ export default function AdminPage() {
   async function loadCustomParagraphs(token?: string) {
     const accessToken = token || (await supabase?.auth.getSession())?.data.session?.access_token;
     if (!accessToken) return;
-    const response = await fetch("/api/admin/paragraphs", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
-    const result = await response.json();
-    if (response.ok) setCustomParagraphs(result.paragraphs || []);
-    else setMessage(result.error || "تعذر تحميل الفقرات الإضافية.");
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    const [activeResponse, trashResponse] = await Promise.all([
+      fetch("/api/admin/paragraphs", { headers, cache: "no-store" }),
+      fetch("/api/admin/paragraphs?trash=1", { headers, cache: "no-store" })
+    ]);
+    const [activeResult, trashResult] = await Promise.all([activeResponse.json(), trashResponse.json()]);
+    if (activeResponse.ok && trashResponse.ok) {
+      setCustomParagraphs(activeResult.paragraphs || []);
+      setTrashParagraphs(trashResult.paragraphs || []);
+    } else setMessage(activeResult.error || trashResult.error || "تعذر تحميل الفقرات الإضافية.");
     setCustomParagraphsLoaded(true);
+  }
+
+  async function changeParagraphStatus(id: string, action: "archive" | "restore") {
+    if (!supabase) return;
+    setParagraphActionId(id); setMessage("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+      const response = await fetch("/api/admin/paragraphs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id, action })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر تنفيذ العملية.");
+      await loadCustomParagraphs(token);
+      setMessage(action === "archive" ? "نُقلت الفقرة إلى سلة المحذوفات. يمكنك استعادتها لاحقاً." : "تمت استعادة الفقرة بنجاح.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "حدث خطأ أثناء تنفيذ العملية.");
+    } finally { setParagraphActionId(null); }
+  }
+
+  async function permanentlyDeleteParagraph(id: string) {
+    if (!supabase || !window.confirm("حذف نهائي؟ لن تتمكن من استعادة هذه الفقرة أو محتواها.")) return;
+    setParagraphActionId(id); setMessage("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+      const response = await fetch(`/api/admin/paragraphs?id=${encodeURIComponent(id)}`, {
+        method: "DELETE", headers: { Authorization: `Bearer ${token}` }
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر الحذف النهائي.");
+      await loadCustomParagraphs(token);
+      setMessage("تم حذف الفقرة نهائياً.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "حدث خطأ أثناء الحذف.");
+    } finally { setParagraphActionId(null); }
   }
 
   async function createCustomParagraph(event: React.FormEvent<HTMLFormElement>) {
@@ -232,7 +281,7 @@ export default function AdminPage() {
                   <div className="admin-section-navigation"><button type="button" className="secondary" onClick={() => { setShowNewParagraph(false); setEditingParagraphId(null); }}>إلغاء</button><button type="submit" className="primary" disabled={savingParagraph || !newTitle.trim() || !newRules.trim()}>{savingParagraph ? "جارٍ الحفظ..." : editingParagraphId ? "حفظ التعديلات ←" : "حفظ الفقرة ←"}</button></div>
                 </form>
               ) : null}
-              {customParagraphs.length ? <div className="admin-paragraph-grid admin-custom-grid">{customParagraphs.map((paragraph, index) => <div className="admin-paragraph-card" key={paragraph.id}><span className="admin-paragraph-number">إضافية {index + 1} · ترتيب {paragraph.position}</span><strong>{paragraph.title}</strong><span className="admin-muted">{paragraph.description || "بدون وصف"}</span><span className="admin-card-open">{paragraph.game_mode === "teams" ? "فرق" : paragraph.game_mode === "individual" ? "أفراد" : "فرق أو أفراد"} · {paragraph.rounds ? paragraph.rounds + " جولات" : "جولات غير محددة"}</span><details><summary>عرض القوانين</summary><p className="admin-muted" style={{whiteSpace:"pre-wrap"}}>{paragraph.rules}</p></details><button type="button" className="secondary" onClick={() => { setEditingParagraphId(paragraph.id); setNewTitle(paragraph.title || ""); setNewDescription(paragraph.description || ""); setNewRules(paragraph.rules || ""); setNewMode(paragraph.game_mode || "teams"); setNewDuration(paragraph.duration_seconds == null ? "" : String(paragraph.duration_seconds)); setNewRounds(paragraph.rounds == null ? "" : String(paragraph.rounds)); setNewPoints(paragraph.points == null ? "" : String(paragraph.points)); setShowNewParagraph(true);  }}>تعديل الفقرة</button>{editingParagraphId === paragraph.id ? (
+              {customParagraphs.length ? <div className="admin-paragraph-grid admin-custom-grid">{customParagraphs.map((paragraph, index) => <div className="admin-paragraph-card" key={paragraph.id}><span className="admin-paragraph-number">إضافية {index + 1} · ترتيب {paragraph.position}</span><strong>{paragraph.title}</strong><span className="admin-muted">{paragraph.description || "بدون وصف"}</span><span className="admin-card-open">{paragraph.game_mode === "teams" ? "فرق" : paragraph.game_mode === "individual" ? "أفراد" : "فرق أو أفراد"} · {paragraph.rounds ? paragraph.rounds + " جولات" : "جولات غير محددة"}</span><details><summary>عرض القوانين</summary><p className="admin-muted" style={{whiteSpace:"pre-wrap"}}>{paragraph.rules}</p></details><button type="button" className="secondary" onClick={() => { setEditingParagraphId(paragraph.id); setNewTitle(paragraph.title || ""); setNewDescription(paragraph.description || ""); setNewRules(paragraph.rules || ""); setNewMode(paragraph.game_mode || "teams"); setNewDuration(paragraph.duration_seconds == null ? "" : String(paragraph.duration_seconds)); setNewRounds(paragraph.rounds == null ? "" : String(paragraph.rounds)); setNewPoints(paragraph.points == null ? "" : String(paragraph.points)); setShowNewParagraph(true);  }}>تعديل الفقرة</button><button type="button" className="secondary" disabled={paragraphActionId === paragraph.id} onClick={() => { if (window.confirm("نقل هذه الفقرة إلى سلة المحذوفات؟ يمكنك استعادتها لاحقاً.")) void changeParagraphStatus(paragraph.id, "archive"); }}>{paragraphActionId === paragraph.id ? "جارٍ النقل..." : "نقل إلى المحذوفات"}</button>{editingParagraphId === paragraph.id ? (
                 <form className="admin-new-paragraph" onSubmit={createCustomParagraph}>
                   <h2>{editingParagraphId ? "تعديل الفقرة" : "إنشاء فقرة جديدة"}</h2>
                   <label className="field-label" htmlFor="new-paragraph-title">1. اسم الفقرة</label>
@@ -254,6 +303,20 @@ export default function AdminPage() {
                   <div className="admin-section-navigation"><button type="button" className="secondary" onClick={() => { setShowNewParagraph(false); setEditingParagraphId(null); }}>إلغاء</button><button type="submit" className="primary" disabled={savingParagraph || !newTitle.trim() || !newRules.trim()}>{savingParagraph ? "جارٍ الحفظ..." : editingParagraphId ? "حفظ التعديلات ←" : "حفظ الفقرة ←"}</button></div>
                 </form>
               ) : null}</div>)}</div> : <p className="admin-muted">لم تضف فقرات جديدة حتى الآن.</p>}
+              <section className="admin-trash">
+                <div className="admin-custom-head">
+                  <div><strong>سلة المحذوفات ({trashParagraphs.length})</strong><p className="admin-muted">الفقرات هنا غير ظاهرة في قائمة اللعبة، ويمكنك استعادتها أو حذفها نهائياً.</p></div>
+                  <button type="button" className="secondary" onClick={() => setShowTrash(value => !value)}>{showTrash ? "إخفاء السلة" : "فتح سلة المحذوفات"}</button>
+                </div>
+                {showTrash ? (trashParagraphs.length ? <div className="admin-paragraph-grid admin-custom-grid">{trashParagraphs.map(paragraph => <div className="admin-paragraph-card" key={paragraph.id}>
+                  <span className="admin-paragraph-number">في سلة المحذوفات · ترتيبها السابق {paragraph.position}</span>
+                  <strong>{paragraph.title}</strong>
+                  <span className="admin-muted">{paragraph.description || "بدون وصف"}</span>
+                  <details><summary>عرض القوانين</summary><p className="admin-muted" style={{whiteSpace:"pre-wrap"}}>{paragraph.rules}</p></details>
+                  <button type="button" className="secondary" disabled={paragraphActionId === paragraph.id} onClick={() => void changeParagraphStatus(paragraph.id, "restore")}>{paragraphActionId === paragraph.id ? "جارٍ التنفيذ..." : "استعادة الفقرة"}</button>
+                  <button type="button" className="secondary" disabled={paragraphActionId === paragraph.id} onClick={() => void permanentlyDeleteParagraph(paragraph.id)}>{paragraphActionId === paragraph.id ? "جارٍ الحذف..." : "حذف نهائي"}</button>
+                </div>)}</div> : <p className="admin-muted">سلة المحذوفات فارغة.</p>) : null}
+              </section>
             </div>
             <button className="secondary admin-logout" onClick={signOut}>تسجيل الخروج</button>
           </div>
