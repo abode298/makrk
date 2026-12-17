@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 type Player = { id: string; display_name: string; team_id: string };
 type Team = { id: string; name: string; capacity: number; players: Player[] };
 type Room = {
-  id: string; code: string; name: string; status: string;
+  id?: string; code: string; name: string; status: string;
   settings: { teamCount: number; playersPerTeam: number; winTarget: number; currentSegment?: number };
   join_open: boolean; joinOpen?: boolean;
 };
@@ -23,6 +23,31 @@ export default function HostPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function restoreSession() {
+      try {
+        const keys = Object.keys(sessionStorage).filter(key => key.startsWith("makrk-host-"));
+        const key = keys[keys.length - 1];
+        if (!key) return;
+        const code = key.replace("makrk-host-", "");
+        const token = sessionStorage.getItem(key) || "";
+        if (!token) return;
+        const response = await fetch(`/api/rooms/${encodeURIComponent(code)}/host`, {
+          headers: { "x-host-token": token }, cache: "no-store"
+        });
+        const result = await response.json();
+        if (active && response.ok) {
+          setHostToken(token);
+          setRoom(result.room);
+          setTeams(result.teams || []);
+        }
+      } catch { /* The host can still create a new session if restoration fails. */ }
+    }
+    void restoreSession();
+    return () => { active = false; };
+  }, []);
 
   async function createRoom() {
     setLoading(true); setError("");
