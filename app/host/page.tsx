@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+type Player = { id: string; display_name: string; team_id: string };
+type Team = { id: string; name: string; capacity: number; players: Player[] };
 type Room = {
-  id: string;
-  code: string;
-  name: string;
-  status: string;
-  settings: { teamCount: number; playersPerTeam: number; winTarget: number };
-  join_open: boolean;
+  id: string; code: string; name: string; status: string;
+  settings: { teamCount: number; playersPerTeam: number; winTarget: number; currentSegment?: number };
+  join_open: boolean; joinOpen?: boolean;
 };
 
 export default function HostPage() {
@@ -18,78 +17,117 @@ export default function HostPage() {
   const [playersPerTeam, setPlayersPerTeam] = useState("2");
   const [winTarget, setWinTarget] = useState("5");
   const [room, setRoom] = useState<Room | null>(null);
+  const [hostToken, setHostToken] = useState("");
+  const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   async function createRoom() {
-    setLoading(true);
-    setError("");
+    setLoading(true); setError("");
     try {
       const response = await fetch("/api/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          teamCount: Number(teamCount),
-          playersPerTeam: Number(playersPerTeam),
-          winTarget: Number(winTarget)
-        })
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, teamCount: Number(teamCount), playersPerTeam: Number(playersPerTeam), winTarget: Number(winTarget) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "تعذر إنشاء الجلسة.");
       sessionStorage.setItem(`makrk-host-${result.room.code}`, result.hostToken);
-      setRoom(result.room);
+      setHostToken(result.hostToken); setRoom(result.room);
     } catch (err) {
       setError(err instanceof Error ? err.message : "حدث خطأ، حاول مرة أخرى.");
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
+  }
+
+  const loadLobby = useCallback(async () => {
+    if (!room || !hostToken) return;
+    try {
+      const response = await fetch(`/api/rooms/${encodeURIComponent(room.code)}/host`, {
+        headers: { "x-host-token": hostToken }, cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر تحميل اللاعبين.");
+      setTeams(result.teams || []);
+      setRoom(current => current ? { ...current, ...result.room } : current);
+      setError("");
+    } catch (err) { setError(err instanceof Error ? err.message : "تعذر تحديث قائمة اللاعبين."); }
+  }, [room?.code, hostToken]);
+
+  useEffect(() => {
+    if (!room || !hostToken) return;
+    void loadLobby();
+    const timer = window.setInterval(() => void loadLobby(), 3000);
+    return () => window.clearInterval(timer);
+  }, [room?.code, hostToken, loadLobby]);
+
+  async function hostAction(action: "close_join" | "start") {
+    if (!room || !hostToken) return;
+    setActionLoading(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/rooms/${encodeURIComponent(room.code)}/host`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-host-token": hostToken },
+        body: JSON.stringify({ action })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر تنفيذ الأمر.");
+      await loadLobby();
+      setNotice(action === "start" ? "بدأت الجلسة! تم إغلاق الانضمام والانتقال إلى حالة اللعب." : "تم إغلاق دخول اللاعبين.");
+    } catch (err) { setError(err instanceof Error ? err.message : "حدث خطأ، حاول مرة أخرى."); }
+    finally { setActionLoading(false); }
   }
 
   return <main className="subpage">
     <header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الصفحة الرئيسية ←</Link></header>
     <section className="panel">
       <span className="eyebrow">HOST CONTROL</span>
-      <h1>إنشاء جلسة</h1>
-      <p className="muted">جهّز الفرق وعدد اللاعبين، ثم شارك رمز الدخول مع العائلة.</p>
+      <h1>{room ? "لوحة المضيف" : "إنشاء جلسة"}</h1>
+      <p className="muted">{room ? "تابع دخول اللاعبين وجهّز الفرق قبل بدء التحدي." : "جهّز الفرق وعدد اللاعبين، ثم شارك رمز الدخول مع العائلة."}</p>
       {!room ? <>
         <label className="field-label" htmlFor="room-name">اسم الجلسة</label>
         <input id="room-name" className="field" value={name} onChange={event => setName(event.target.value)} maxLength={60} />
         <div className="settings-grid">
-          <div>
-            <label className="field-label" htmlFor="team-count">عدد الفرق</label>
+          <div><label className="field-label" htmlFor="team-count">عدد الفرق</label>
             <select id="team-count" className="field" value={teamCount} onChange={event => setTeamCount(event.target.value)}>
               {Array.from({ length: 9 }, (_, i) => i + 2).map(n => <option key={n} value={n}>{n} فرق</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="player-count">اللاعبون في كل فريق</label>
+            </select></div>
+          <div><label className="field-label" htmlFor="player-count">اللاعبون في كل فريق</label>
             <select id="player-count" className="field" value={playersPerTeam} onChange={event => setPlayersPerTeam(event.target.value)}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} لاعبين</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="win-target">الفوز عند</label>
+            </select></div>
+          <div><label className="field-label" htmlFor="win-target">الفوز عند</label>
             <select id="win-target" className="field" value={winTarget} onChange={event => setWinTarget(event.target.value)}>
               {[5, 6, 8].map(n => <option key={n} value={n}>أول فريق يحقق {n} انتصارات</option>)}
-            </select>
-          </div>
+            </select></div>
         </div>
-        <button className="primary" onClick={createRoom} disabled={loading || !name.trim()}>
-          {loading ? "جارٍ تجهيز الجلسة والفرق..." : "إنشاء الجلسة ←"}
-        </button>
-        {error && <p role="alert" className="error-message">{error}</p>}
+        <button className="primary" onClick={createRoom} disabled={loading || !name.trim()}>{loading ? "جارٍ تجهيز الجلسة والفرق..." : "إنشاء الجلسة ←"}</button>
       </> : <div className="session-box">
-        <span className="eyebrow">رمز دخول اللاعبين</span>
-        <strong>{room.code}</strong>
-        <p>أرسل الرمز للاعبين أو افتح شاشة التلفزيون لعرضه.</p>
+        <span className="eyebrow">رمز دخول اللاعبين</span><strong>{room.code}</strong><p>{room.name}</p>
         <div className="actions">
           <Link className="secondary" href={`/tv?code=${encodeURIComponent(room.code)}`}>شاشة التلفزيون</Link>
           <Link className="secondary" href={`/join?code=${encodeURIComponent(room.code)}`}>صفحة دخول اللاعبين</Link>
         </div>
-        <p className="muted">تم تجهيز {room.settings.teamCount} فرق، وبحد أقصى {room.settings.playersPerTeam} لاعبين لكل فريق. الفوز عند {room.settings.winTarget} انتصارات.</p>
         <button className="secondary" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/join?code=${room.code}`)}>نسخ رابط الانضمام</button>
+        <h2 style={{ marginTop: 28 }}>الفرق واللاعبون</h2>
+        <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+          {teams.map(team => <div key={team.id} style={{ padding: 14, border: "1px solid rgba(255,255,255,.12)", borderRadius: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+              <strong>{team.name}</strong><span>{team.players.length} / {team.capacity}</span>
+            </div>
+            <p style={{ margin: "8px 0 0", color: "var(--muted, #aaa)" }}>{team.players.length ? team.players.map(player => player.display_name).join("، ") : "بانتظار اللاعبين..."}</p>
+          </div>)}
+        </div>
+        <p className="muted" style={{ marginTop: 16 }}>الفوز عند {room.settings?.winTarget || winTarget} انتصارات. يتم تحديث القائمة تلقائياً.</p>
+        {room.status === "playing" ? <div style={{ marginTop: 20, padding: 16, borderRadius: 14, background: "rgba(255,255,255,.07)" }}>
+          <strong>تم بدء الجلسة</strong><p>حالة اللعب مفعّلة. شاشة الفقرة الأولى سنضيفها في المرحلة التالية.</p>
+        </div> : <>
+          {room.joinOpen !== false && <button className="secondary" style={{ width: "100%", marginTop: 18 }} onClick={() => hostAction("close_join")} disabled={actionLoading}>إغلاق دخول اللاعبين</button>}
+          <button className="primary" style={{ width: "100%", marginTop: 12 }} onClick={() => hostAction("start")} disabled={actionLoading}>{actionLoading ? "جارٍ التنفيذ..." : "ابدأ اللعبة ←"}</button>
+        </>}
       </div>}
+      {error && <p role="alert" className="error-message">{error}</p>}
+      {notice && <p role="status" style={{ marginTop: 14 }}>{notice}</p>}
     </section>
   </main>;
 }
