@@ -25,6 +25,7 @@ export default function ParagraphOneEditor() {
   const [acceptedAnswers, setAcceptedAnswers] = useState("");
 
   async function token() {
+    if (!supabase) throw new Error("إعدادات الاتصال غير مكتملة. تحقق من إعدادات Supabase.");
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token || "";
   }
