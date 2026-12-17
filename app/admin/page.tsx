@@ -10,6 +10,8 @@ export default function AdminPage() {
   const [view, setView] = useState<ViewState>("loading");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [code, setCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function verifyOwner() {
@@ -49,17 +51,26 @@ export default function AdminPage() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  async function sendLoginLink(event: React.FormEvent<HTMLFormElement>) {
+  async function sendLoginCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true);
     setMessage("");
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-    });
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
     setBusy(false);
-    setMessage(error ? "تعذر إرسال رابط الدخول. تأكد من إعدادات البريد في Supabase." : "أرسلنا رابط دخول إلى بريدك. افتح الرسالة من نفس الجهاز واضغط الرابط.");
+    if (error) setMessage("تعذر إرسال رمز الدخول. حاول بعد قليل أو تحقق من إعدادات البريد في Supabase.");
+    else { setCodeSent(true); setMessage("أرسلنا رمزاً من 6 أرقام إلى بريدك. اكتبه هنا."); }
+  }
+
+  async function verifyLoginCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) { setMessage("الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً."); return; }
+    await verifyOwner();
   }
 
   async function signOut() {
@@ -77,11 +88,11 @@ export default function AdminPage() {
         <h1>إدارة مكرك</h1>
         {view === "loading" || view === "checking" ? <p className="admin-muted">نتحقق من صلاحية الدخول...</p> : null}
         {view === "signed-out" || view === "denied" ? (
-          <form onSubmit={sendLoginLink}>
-            <p className="admin-muted">هذه المنطقة مخصصة لمالك المنصة فقط. سجّل الدخول عبر رابط تحقق يُرسل إلى بريدك الإلكتروني.</p>
+          <form onSubmit={codeSent ? verifyLoginCode : sendLoginCode}>
+            <p className="admin-muted">هذه المنطقة مخصصة لمالك المنصة فقط. سجّل الدخول برمز تحقق يُرسل إلى بريدك الإلكتروني.</p>
             <label className="field-label" htmlFor="owner-email">البريد الإلكتروني</label>
             <input id="owner-email" className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="اكتب بريد المالك" required autoComplete="email" />
-            <button className="primary" type="submit" disabled={busy}>{busy ? "جارٍ الإرسال..." : "أرسل رابط الدخول"}</button>
+            {codeSent ? <><label className="field-label" htmlFor="owner-code">رمز التحقق (6 أرقام)</label><input id="owner-code" className="field" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="123456" required /><button className="primary" type="submit" disabled={busy || code.length !== 6}>{busy ? "جارٍ التحقق..." : "تحقق وادخل"}</button><button className="secondary" type="button" onClick={() => { setCodeSent(false); setCode(""); setMessage(""); }}>تغيير البريد / إعادة الإرسال</button></> : <button className="primary" type="submit" disabled={busy}>{busy ? "جارٍ الإرسال..." : "أرسل رمز الدخول"}</button>}
           </form>
         ) : null}
         {view === "allowed" ? (
