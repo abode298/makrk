@@ -56,7 +56,7 @@ export default function AdminPage() {
     setMessage("");
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/admin` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     });
     setBusy(false);
     setMessage(error ? "تعذر إرسال رابط الدخول. تأكد من إعدادات البريد في Supabase." : "أرسلنا رابط دخول إلى بريدك. افتح الرسالة من نفس الجهاز واضغط الرابط.");
