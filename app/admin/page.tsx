@@ -100,7 +100,24 @@ export default function AdminPage() {
             <div className="admin-status">✓ تم التحقق من هويتك</div>
             <p>أهلاً بك في لوحة مالك مكرك.</p>
             <p className="admin-muted">الحساب المصرح به: <b dir="ltr">{email}</b></p>
-            <div className="admin-placeholder"><strong>مركز إدارة محتوى اللعبة</strong><span>سيتم إضافة أدوات تعديل الفقرات والأسئلة والصور والإجابات هنا في المرحلة التالية.</span></div>
+            <div className="admin-dashboard">
+              <div className="admin-dashboard-head">
+                <div><strong>فهرس فقرات مكرك</strong><p className="admin-muted">اختر الفقرة التي تريد إدارتها. ترتيب الأرقام هو ترتيب ظهورها في اللعبة.</p></div>
+                <Link className="admin-resume" id="admin-resume-link" href="/admin/paragraph/1">متابعة آخر فقرة ←</Link>
+              </div>
+              <div className="admin-paragraph-grid">
+                {[
+                  "شف الوقت ينقص ويزيد","اكشط وأخسر","ورط خويك","الشفرة","الأوسكاري بدون كلام",
+                  "الجواب المستخبي","التخاطر","وزع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام"
+                ].map((title, index) => (
+                  <Link className="admin-paragraph-card" href={`/admin/paragraph/${index + 1}`} key={title}>
+                    <span className="admin-paragraph-number">{String(index + 1).padStart(2, "0")}</span>
+                    <strong>{title}</strong>
+                    <span className="admin-card-open">فتح الإدارة ←</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
             <button className="secondary admin-logout" onClick={signOut}>تسجيل الخروج</button>
           </div>
         ) : null}
