@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { requireOwner } from "@/lib/supabase/require-owner";
+
+export const runtime = "nodejs";
+
+function db() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error("إعدادات قاعدة البيانات غير مكتملة.");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+function validParagraph(value: string | null) {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 1 && number <= 11 ? number : null;
+}
+
+export async function GET(request: NextRequest) {
+  const owner = await requireOwner(request);
+  if (owner.error) return owner.error;
+  try {
+    const paragraphNumber = validParagraph(new URL(request.url).searchParams.get("paragraph"));
+    if (!paragraphNumber) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
+    const { data, error } = await db().from("paragraph_content")
+      .select("paragraph_number,content,updated_at")
+      .eq("paragraph_number", paragraphNumber).maybeSingle();
+    if (error) throw error;
+    return NextResponse.json({ content: data?.content || { categories: [] }, updatedAt: data?.updated_at || null });
+  } catch (error) {
+    console.error("Paragraph content GET:", error);
+    return NextResponse.json({ error: "تعذر تحميل محتوى الفقرة." }, { status: 500 });
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  const owner = await requireOwner(request);
+  if (owner.error) return owner.error;
+  try {
+    const body = await request.json();
+    const paragraphNumber = validParagraph(String(body.paragraphNumber ?? ""));
+    const content = body.content;
+    if (!paragraphNumber) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
+    if (!content || typeof content !== "object" || !Array.isArray(content.categories) || content.categories.length > 100)
+      return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
+    for (const category of content.categories) {
+      if (typeof category.name !== "string" || !category.name.trim() || category.name.length > 80 || !Array.isArray(category.questions) || category.questions.length > 500)
+        return NextResponse.json({ error: "تأكد من أسماء الفئات والأسئلة." }, { status: 400 });
+      for (const question of category.questions) {
+        if (typeof question.prompt !== "string" || question.prompt.length > 1000 || typeof question.answer !== "string" || question.answer.length > 1000 || typeof question.imageUrl !== "string" || question.imageUrl.length > 2000)
+          return NextResponse.json({ error: "بيانات أحد الأسئلة غير صحيحة." }, { status: 400 });
+      }
+    }
+    const { data, error } = await db().from("paragraph_content").upsert({
+      paragraph_number: paragraphNumber,
+      content,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "paragraph_number" }).select("paragraph_number,updated_at").single();
+    if (error) throw error;
+    return NextResponse.json({ success: true, updatedAt: data.updated_at });
+  } catch (error) {
+    console.error("Paragraph content PUT:", error);
+    return NextResponse.json({ error: "تعذر حفظ محتوى الفقرة." }, { status: 500 });
+  }
+}
