@@ -17,3 +17,13 @@ select.field{appearance:auto;color-scheme:dark}
 .tv-waiting{margin-top:12px;font-weight:700}
 @media(max-width:800px){.tv-teams{grid-template-columns:repeat(2,minmax(120px,1fr))}}
 @media(max-width:500px){.settings-grid{grid-template-columns:1fr}.settings-grid>div:last-child{grid-column:auto}.tv-code{font-size:38px;letter-spacing:6px}.tv-center h1{font-size:58px}}
+
+.admin-panel{max-width:560px}
+.admin-muted{color:var(--muted);font-size:14px;line-height:2}
+.admin-panel .primary{width:100%}
+.admin-message{margin-top:18px;padding:13px;border:1px solid rgba(91,217,237,.25);border-radius:10px;color:var(--cyan);font-size:13px;line-height:1.8}
+.admin-welcome{margin-top:25px}
+.admin-status{color:#67e5a4;font-weight:800}
+.admin-placeholder{display:flex;flex-direction:column;gap:8px;margin-top:25px;padding:22px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.admin-placeholder span{color:var(--muted);font-size:13px;line-height:1.9}
+.admin-logout{margin-top:20px;background:transparent;color:var(--text);cursor:pointer}
