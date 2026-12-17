@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import ParagraphOneEditor from "./content-editor";
 
 const paragraphs = [
   { title: "شف الوقت ينقص ويزيد", summary: "مواجهات لاعب ضد لاعب، صور من فئات مختلفة، ووقت لكل لاعب." },
@@ -92,10 +93,12 @@ export default function AdminParagraphPage() {
             </div>
             <h2>{active.title}</h2>
             <p className="admin-muted">{active.description}</p>
-            <div className="admin-coming-soon">
-              <strong>مساحة إدارة {active.title}</strong>
-              <p>تم تجهيز ترتيب الأقسام وحفظ آخر مكان وصلت إليه. سنضيف أدوات تعديل محتوى هذه الفقرة هنا، مع حفظ التغييرات في قاعدة البيانات.</p>
-            </div>
+            {activeSection === "content" && id === "1" ? <ParagraphOneEditor /> : (
+              <div className="admin-coming-soon">
+                <strong>مساحة إدارة {active.title}</strong>
+                <p>{activeSection === "content" ? "سنجهز محرر المحتوى الخاص بهذه الفقرة بعد إكمال الفقرة الأولى." : "هذا القسم سنبنيه في المرحلة التالية، مع حفظ جميع التغييرات في قاعدة البيانات."}</p>
+              </div>
+            )}
             <div className="admin-section-navigation">
               <button type="button" className="secondary" disabled={sections.findIndex((section) => section.id === activeSection) === 0} onClick={() => chooseSection(sections[Math.max(0, sections.findIndex((section) => section.id === activeSection) - 1)].id)}>القسم السابق</button>
               <button type="button" className="primary" disabled={sections.findIndex((section) => section.id === activeSection) === sections.length - 1} onClick={() => chooseSection(sections[Math.min(sections.length - 1, sections.findIndex((section) => section.id === activeSection) + 1)].id)}>القسم التالي ←</button>
