@@ -12,7 +12,8 @@ export default function AdminPage() {
   const [message, setMessage] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
-  const [busy, setBusy] = useState(false);\n  const [lastParagraph, setLastParagraph] = useState("1");
+  const [busy, setBusy] = useState(false);
+  const [lastParagraph, setLastParagraph] = useState("1");
 
   async function verifyOwner() {
     if (!supabase) {
@@ -59,7 +60,7 @@ export default function AdminPage() {
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
     setBusy(false);
     if (error) setMessage("تعذر إرسال رمز الدخول. حاول بعد قليل أو تحقق من إعدادات البريد في Supabase.");
-    else { setCodeSent(true); setMessage("أرسلنا رمزاً من 6 أرقام إلى بريدك. اكتبه هنا."); }
+    else { setCodeSent(true); setMessage("أرسلنا رمز التحقق إلى بريدك. اكتبه هنا."); }
   }
 
   async function verifyLoginCode(event: React.FormEvent<HTMLFormElement>) {
