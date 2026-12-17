@@ -56,3 +56,33 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "تعذر حفظ الفقرة. تأكد من إعداد قاعدة البيانات." }, { status: 500 });
   }
 }
+
+
+export async function PATCH(request: NextRequest) {
+  const owner = await requireOwner(request);
+  if (owner.error) return owner.error;
+  try {
+    const body = await request.json();
+    const id = typeof body.id === "string" ? body.id : "";
+    const title = typeof body.title === "string" ? body.title.trim().slice(0, 80) : "";
+    const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
+    const rules = typeof body.rules === "string" ? body.rules.trim().slice(0, 10000) : "";
+    const gameMode = ["teams", "individual", "both"].includes(body.gameMode) ? body.gameMode : "teams";
+    const duration = body.duration === "" || body.duration == null ? null : Number(body.duration);
+    const rounds = body.rounds === "" || body.rounds == null ? null : Number(body.rounds);
+    const points = body.points === "" || body.points == null ? null : Number(body.points);
+    if (!id) return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
+    if (!title) return NextResponse.json({ error: "اكتب اسم الفقرة." }, { status: 400 });
+    if ([duration, rounds, points].some(value => value !== null && (!Number.isInteger(value) || value < 0 || value > 10000)))
+      return NextResponse.json({ error: "تأكد من صحة الوقت والجولات والنقاط." }, { status: 400 });
+    const { data, error } = await db().from("game_paragraphs").update({
+      title, description, rules, game_mode: gameMode,
+      duration_seconds: duration, rounds, points, updated_at: new Date().toISOString()
+    }).eq("id", id).select("id,title,position").single();
+    if (error) throw error;
+    return NextResponse.json({ paragraph: data });
+  } catch (error) {
+    console.error("Admin paragraphs PATCH:", error);
+    return NextResponse.json({ error: "تعذر تحديث الفقرة." }, { status: 500 });
+  }
+}
