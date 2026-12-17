@@ -69,23 +69,39 @@ export default function AdminPage() {
 
   useEffect(() => {
     const saveScrollPosition = () => {
-      window.localStorage.setItem("makrk_admin_scroll_y", String(window.scrollY));
+      try {
+        const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        window.localStorage.setItem("makrk_admin_scroll_y", String(y));
+      } catch {}
     };
+    const saveWhenHidden = () => { if (document.visibilityState === "hidden") saveScrollPosition(); };
     window.addEventListener("scroll", saveScrollPosition, { passive: true });
     window.addEventListener("pagehide", saveScrollPosition);
+    document.addEventListener("visibilitychange", saveWhenHidden);
     return () => {
       saveScrollPosition();
       window.removeEventListener("scroll", saveScrollPosition);
       window.removeEventListener("pagehide", saveScrollPosition);
+      document.removeEventListener("visibilitychange", saveWhenHidden);
     };
   }, []);
 
   useEffect(() => {
     if (view !== "allowed" || !customParagraphsLoaded) return;
-    const saved = Number(window.localStorage.getItem("makrk_admin_scroll_y") || "0");
-    if (!Number.isFinite(saved) || saved <= 0) return;
-    const frame = window.requestAnimationFrame(() => window.scrollTo(0, saved));
-    return () => window.cancelAnimationFrame(frame);
+    let cancelled = false;
+    const restore = () => {
+      if (cancelled) return;
+      const saved = Number(window.localStorage.getItem("makrk_admin_scroll_y") || "0");
+      if (Number.isFinite(saved) && saved > 0) window.scrollTo({ top: saved, left: 0, behavior: "auto" });
+    };
+    const timers = [100, 350, 800, 1400].map(delay => window.setTimeout(restore, delay));
+    const onPageShow = () => restore();
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      cancelled = true;
+      timers.forEach(timer => window.clearTimeout(timer));
+      window.removeEventListener("pageshow", onPageShow);
+    };
   }, [view, customParagraphsLoaded, customParagraphs.length]);
 
   async function loadCustomParagraphs(token?: string) {
