@@ -19,6 +19,8 @@ export default function ParagraphOneEditor() {
   const [notice, setNotice] = useState("");
   const [categoryName, setCategoryName] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [editingCategory, setEditingCategory] = useState(false);
+  const [editCategoryName, setEditCategoryName] = useState("");
   const [questionPrompt, setQuestionPrompt] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -93,6 +95,19 @@ export default function ParagraphOneEditor() {
     const category = { id: makeId(), name, questions: [] };
     const next = { categories: [...content.categories, category] };
     setCategoryName(""); setSelectedCategory(category.id); void save(next);
+  }
+
+  function startEditingCategory() {
+    if (!activeCategory) return;
+    setEditCategoryName(activeCategory.name);
+    setEditingCategory(true);
+  }
+
+  async function saveCategoryName() {
+    if (!activeCategory || !editCategoryName.trim()) return;
+    const next = { categories: content.categories.map(category => category.id === activeCategory.id ? { ...category, name: editCategoryName.trim() } : category) };
+    const saved = await save(next);
+    if (saved) setEditingCategory(false);
   }
 
   async function addQuestion(event: React.FormEvent<HTMLFormElement>) {
@@ -245,7 +260,14 @@ export default function ParagraphOneEditor() {
     </> : <div className="admin-coming-soon"><strong>لا توجد فئات حتى الآن</strong><p>ابدأ بإضافة أول فئة للفقرة.</p></div>}
     {activeCategory ? <>
       <div className="admin-content-category-head">
-        <strong>{activeCategory.name}</strong>
+        {editingCategory ? <div className="admin-inline-fields">
+          <input className="field" value={editCategoryName} onChange={event => setEditCategoryName(event.target.value)} maxLength={80} aria-label="اسم الفئة الجديد" />
+          <button type="button" className="primary" disabled={saving || !editCategoryName.trim()} onClick={() => void saveCategoryName()}>حفظ اسم الفئة</button>
+          <button type="button" className="secondary" disabled={saving} onClick={() => setEditingCategory(false)}>إلغاء</button>
+        </div> : <>
+          <strong>{activeCategory.name}</strong>
+          <button type="button" className="secondary" disabled={saving} onClick={startEditingCategory}>تعديل اسم الفئة</button>
+        </>}
         <button type="button" className="secondary" disabled={saving} onClick={() => deleteCategory(activeCategory.id)}>حذف الفئة</button>
       </div>
       <form className="admin-new-paragraph" onSubmit={addQuestion}>
