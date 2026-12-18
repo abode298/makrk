@@ -298,7 +298,13 @@ export default function ParagraphOneEditor() {
               </label>
               <button type="button" className="secondary" disabled={uploadingImage || saving} onClick={() => void removeQuestionImage(question)}>حذف الصورة</button>
             </div>
-          </div> : <span className="admin-muted">لا توجد صورة مضافة</span>}
+          </div> : <div className="admin-content-image-manager">
+            <p className="admin-muted">لا توجد صورة مضافة لهذا السؤال.</p>
+            <label className="secondary" style={{ display: "inline-flex", alignItems: "center", cursor: uploadingImage ? "wait" : "pointer", padding: "8px 12px" }}>
+              إضافة صورة من الجوال
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploadingImage || saving} style={{ display: "none" }} onChange={event => { void replaceQuestionImage(question, event.target.files?.[0]); event.currentTarget.value = ""; }} />
+            </label>
+          </div>}
         </article>)}
       </div> : <p className="admin-muted">ما أضفت أسئلة لهذه الفئة بعد.</p>}
     </> : null}
