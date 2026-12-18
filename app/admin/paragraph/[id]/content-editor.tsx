@@ -21,6 +21,8 @@ export default function ParagraphOneEditor() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [questionPrompt, setQuestionPrompt] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [answer, setAnswer] = useState("");
   const [acceptedAnswers, setAcceptedAnswers] = useState("");
 
@@ -79,15 +81,34 @@ export default function ParagraphOneEditor() {
     setCategoryName(""); setSelectedCategory(category.id); void save(next);
   }
 
-  function addQuestion(event: React.FormEvent<HTMLFormElement>) {
+  async function addQuestion(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!activeCategory || !answer.trim()) return;
+    if (!activeCategory || !answer.trim() || uploadingImage) return;
+    let finalImageUrl = imageUrl.trim();
+    if (imageFile) {
+      setUploadingImage(true); setError(""); setNotice("");
+      try {
+        const accessToken = await token();
+        if (!accessToken) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+        const formData = new FormData();
+        formData.append("file", imageFile);
+        const uploadResponse = await fetch("/api/admin/upload-image", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: formData });
+        const uploadResult = await uploadResponse.json();
+        if (!uploadResponse.ok || !uploadResult.url) throw new Error(uploadResult.error || "تعذر رفع الصورة.");
+        finalImageUrl = uploadResult.url;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "تعذر رفع الصورة.");
+        setUploadingImage(false);
+        return;
+      }
+      setUploadingImage(false);
+    }
     const question: Question = {
-      id: makeId(), prompt: questionPrompt.trim(), imageUrl: imageUrl.trim(), answer: answer.trim(),
+      id: makeId(), prompt: questionPrompt.trim(), imageUrl: finalImageUrl, answer: answer.trim(),
       acceptedAnswers: acceptedAnswers.split("،").map(value => value.trim()).filter(Boolean)
     };
     const next = { categories: content.categories.map(category => category.id === activeCategory.id ? { ...category, questions: [...category.questions, question] } : category) };
-    setQuestionPrompt(""); setImageUrl(""); setAnswer(""); setAcceptedAnswers("");
+    setQuestionPrompt(""); setImageUrl(""); setImageFile(null); setAnswer(""); setAcceptedAnswers("");
     void save(next);
   }
 
@@ -132,13 +153,16 @@ export default function ParagraphOneEditor() {
         <h3>3. إضافة سؤال إلى {activeCategory.name}</h3>
         <label className="field-label" htmlFor="question-prompt">نص السؤال أو التلميح (اختياري)</label>
         <textarea id="question-prompt" className="field" rows={2} value={questionPrompt} onChange={event => setQuestionPrompt(event.target.value)} placeholder="اكتب نص السؤال أو اتركه فارغاً إذا كانت الصورة هي السؤال." />
-        <label className="field-label" htmlFor="question-image">رابط الصورة (اختياري حالياً)</label>
-        <input id="question-image" className="field" type="url" dir="ltr" value={imageUrl} onChange={event => setImageUrl(event.target.value)} placeholder="https://..." />
+        <label className="field-label" htmlFor="question-image-file">اختيار صورة من الجوال (اختياري)</label>
+        <input id="question-image-file" className="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => { setImageFile(event.target.files?.[0] || null); setImageUrl(""); }} />
+        {imageFile ? <p className="admin-muted">الصورة المختارة: {imageFile.name}</p> : null}
+        <p className="admin-muted">أو أضف رابط صورة:</p>
+        <input className="field" type="url" dir="ltr" value={imageUrl} onChange={event => { setImageUrl(event.target.value); if (event.target.value) setImageFile(null); }} placeholder="https://..." />
         <label className="field-label" htmlFor="question-answer">الإجابة الصحيحة</label>
         <input id="question-answer" className="field" value={answer} onChange={event => setAnswer(event.target.value)} maxLength={1000} required placeholder="اكتب الإجابة الصحيحة" />
         <label className="field-label" htmlFor="question-alternatives">إجابات أخرى مقبولة (افصل بينها بفاصلة عربية)</label>
         <input id="question-alternatives" className="field" value={acceptedAnswers} onChange={event => setAcceptedAnswers(event.target.value)} placeholder="مثال: الاسم المختصر، الاسم بالإنجليزية" />
-        <button type="submit" className="primary" disabled={saving || !answer.trim()}>{saving ? "جارٍ الحفظ..." : "إضافة السؤال وحفظه"}</button>
+        <button type="submit" className="primary" disabled={saving || uploadingImage || !answer.trim()}>{uploadingImage ? "جارٍ رفع الصورة..." : saving ? "جارٍ الحفظ..." : "إضافة السؤال وحفظه"}</button>
       </form>
       <h3 className="admin-content-list-title">أسئلة الفئة ({activeCategory.questions.length})</h3>
       {activeCategory.questions.length ? <div className="admin-content-question-list">
