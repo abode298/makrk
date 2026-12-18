@@ -6,7 +6,8 @@ import { useParams } from "next/navigation";
 import ParagraphOneEditor from "./content-editor";
 import ParagraphTwoEditor from "./paragraph-two-editor";
 import ParagraphThreeEditor from "./paragraph-three-editor";
-import ParagraphFourEditor from "./paragraph-four-editor";\nimport ParagraphFiveEditor from "./paragraph-five-editor";
+import ParagraphFourEditor from "./paragraph-four-editor";
+import ParagraphFiveEditor from "./paragraph-five-editor";
 
 const paragraphs = [
   { title: "شف الوقت ينقص ويزيد", summary: "مواجهات لاعب ضد لاعب، صور من فئات مختلفة، ووقت لكل لاعب." },
