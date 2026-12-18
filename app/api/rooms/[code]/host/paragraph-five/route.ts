@@ -32,7 +32,7 @@ if(body.action==="correct")game.scores={...game.scores,[game.participants[game.a
 if(body.action==="pass"){if(game.currentWord&&!(game.skippedWordIds||[]).includes(game.currentWord.id)){game.skippedWords=[...(game.skippedWords||[]),game.currentWord];game.skippedWordIds=[...(game.skippedWordIds||[]),game.currentWord.id];}const n=game.remainingWords?.length?game.remainingWords.shift():null;if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];}else{game.currentWord=null;game.status="words_complete";}}
 else{const n=nextWord(game);if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];}else{game.currentWord=null;game.status="words_complete";}}
 }else if(body.action==="next_team"||body.action==="finish_turn"){
-if(Date.now()<new Date(game.deadlineAt).getTime()&&body.action!=="finish_turn")return NextResponse.json({error:"لم ينته الوقت بعد."},{status:409});
+if(Date.now()<new Date(game.deadlineAt).getTime()&&body.action==="next_team"&&game.status!=="words_complete")return NextResponse.json({error:"لم ينته الوقت بعد."},{status:409});
 if(game.activeTeamIndex===0){const n=nextWord(game);if(n){game.activeTeamIndex=1;game.deadlineAt=deadline();game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];game.status="playing";}else{game.status="paragraph_complete";game.currentWord=null;}}
 else{game.status="paragraph_complete";game.currentWord=null;}
 }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
