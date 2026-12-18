@@ -78,6 +78,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       );
       if (words.length < 5) return NextResponse.json({ error: "أضف خمس كلمات سرية على الأقل في إدارة الفقرة الرابعة." }, { status: 409 });
       const firstWord = pick(words);
+      if (!firstWord) return NextResponse.json({ error: "تعذر اختيار كلمة سرية. تحقق من محتوى الفقرة الرابعة." }, { status: 409 });
       game = {
         round: 1, wins: {}, usedWordIds: [firstWord.id], word: firstWord,
         participants, activeTeamIndex: 0, turnStartedAt: new Date().toISOString(),
