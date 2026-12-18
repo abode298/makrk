@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[] };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphFour?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
@@ -51,7 +51,13 @@ export default function TVPage() {
           <div className="tv-code">{code}</div>
           <h2 style={{ marginTop: 24 }}>بدأ التحدي!</h2>
           <p>الفقرة {gameState?.currentParagraph || 1} — الجولة {gameState?.currentRound || 1}</p>
-          <p className="tv-waiting">استعدوا، المضيف يجهّز الفقرة.</p>
+          {gameState?.currentParagraph===4 && gameState.paragraphFour ? <section style={{marginTop:24,width:"100%"}}>
+            <h2>الشفرة — الجولة {gameState.paragraphFour.round} من 5</h2>
+            <p>{gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.teamName} — {gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.playerName}</p>
+            {gameState.paragraphFour.visibleClue && <div className="tv-code" style={{fontSize:28,marginTop:18}}>{gameState.paragraphFour.visibleClue}</div>}
+            <div className="tv-teams">{gameState.paragraphFour.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphFour.wins?.[p.teamId]||0} انتصارات</span></div>)}</div>
+            <p className="tv-waiting">{gameState.paragraphFour.status==="submitted"?"المضيف يراجع التلميح":gameState.paragraphFour.status==="guessing"?"حاولوا معرفة الكلمة!":"استعدوا للتلميح التالي"}</p>
+          </section> : <p className="tv-waiting">استعدوا، المضيف يجهّز الفقرة.</p>}
         </> : <>
           <p>امسح رمز QR أو افتح رابط الانضمام واكتب اسمك واختر فريقك.</p>
           <div className="tv-code">{code}</div>

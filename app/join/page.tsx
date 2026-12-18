@@ -74,7 +74,7 @@ export default function JoinPage() {
       <span className="eyebrow">PLAYER ENTRY</span>
       <h1>انضم للتحدي</h1>
       <p className="muted">ما تحتاج حساب. اكتب رمز الجلسة واسمك واختر فريقك.</p>
-      {joined ? <div className="session-box"><span className="eyebrow">تم الانضمام</span><h2>{joined}</h2><p>انتظر المضيف حتى يبدأ اللعبة.</p></div> : <>
+      {joined ? <div className="session-box"><span className="eyebrow">تم الانضمام</span><h2>{joined}</h2><p>احتفظ بهذه الصفحة أو افتح واجهة اللاعب.</p><Link className="primary" href={`/play?code=${encodeURIComponent(code)}`}>فتح واجهة اللاعب ←</Link></div> : <>
         <label className="field-label" htmlFor="room-code">رمز الجلسة</label>
         <input id="room-code" className="field code-input" placeholder="MK-XXXX" value={code} onChange={event => { setCode(event.target.value.toUpperCase()); setLoaded(false); }} maxLength={7} />
         {!loaded && <button className="primary" onClick={findRoom} disabled={loading || !code.trim()}>{loading ? "جارٍ البحث..." : "العثور على الجلسة ←"}</button>}

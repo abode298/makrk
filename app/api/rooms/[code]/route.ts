@@ -42,7 +42,17 @@ export async function GET(_request: Request, context: { params: { code: string }
       currentParagraph: Number(rawState.currentParagraph) || 1,
       currentRound: Number(rawState.currentRound) || 1,
       scores: rawState.scores && typeof rawState.scores === "object" ? rawState.scores : {},
-      completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : []
+      completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : [],
+      paragraphFour: rawState.paragraphFour ? {
+        round: Number(rawState.paragraphFour.round) || 1,
+        status: String(rawState.paragraphFour.status || "writing"),
+        activeTeamIndex: Number(rawState.paragraphFour.activeTeamIndex) || 0,
+        participants: Array.isArray(rawState.paragraphFour.participants) ? rawState.paragraphFour.participants.map((p: any) => ({
+          teamId: p.teamId, teamName: p.teamName, playerName: p.playerName
+        })) : [],
+        visibleClue: String(rawState.paragraphFour.visibleClue || ""),
+        wins: rawState.paragraphFour.wins && typeof rawState.paragraphFour.wins === "object" ? rawState.paragraphFour.wins : {}
+      } : null
     } : null;
 
     const teamList = (teams || []).map(team => ({

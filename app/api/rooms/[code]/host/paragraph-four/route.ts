@@ -102,7 +102,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
       } else if (body.action === "next_turn") {
         if (game.round >= 5) return NextResponse.json({ error: "اكتملت الجولات الخمس." }, { status: 409 });
         const nextIndex = 1 - Number(game.activeTeamIndex || 0);
-        if (nextIndex === 0) {
+        const startsNewRound = game.status === "round_complete" || nextIndex === 0;
+        if (startsNewRound) {
           const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 4).maybeSingle();
           if (contentRow.error) throw contentRow.error;
           const used = new Set(game.usedWordIds || []);
@@ -116,7 +117,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
           const nextWord = pick(candidates);
           if (!nextWord) return NextResponse.json({ error: "نفدت الكلمات السرية غير المستخدمة. أضف كلمات جديدة." }, { status: 409 });
           game.round += 1; game.word = nextWord; game.usedWordIds = [...(game.usedWordIds || []), nextWord.id];
-          game.roundHistory = [...(game.roundHistory || []), { round: game.round - 1, result: "unfinished" }];
+          if (!game.roundHistory?.some((entry: any) => entry.round === game.round - 1))
+            game.roundHistory = [...(game.roundHistory || []), { round: game.round - 1, result: "unfinished" }];
         }
         game.activeTeamIndex = nextIndex;
         game.turnStartedAt = new Date().toISOString(); game.deadlineAt = deadline();
