@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphFour?: any };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphFour?: any; paragraphFive?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
@@ -51,7 +51,7 @@ export default function TVPage() {
           <div className="tv-code">{code}</div>
           <h2 style={{ marginTop: 24 }}>بدأ التحدي!</h2>
           <p>الفقرة {gameState?.currentParagraph || 1} — الجولة {gameState?.currentRound || 1}</p>
-          {gameState?.currentParagraph===4 && gameState.paragraphFour ? <section style={{marginTop:24,width:"100%"}}>
+          {gameState?.currentParagraph===5 && gameState.paragraphFive ? <section style={{marginTop:24,width:"100%"}}><h2>الأوسكاري بدون كلام</h2><p>الفريق الحالي: {gameState.paragraphFive.participants?.[gameState.paragraphFive.activeTeamIndex]?.teamName}</p><div className="tv-teams">{gameState.paragraphFive.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphFive.scores?.[p.teamId]||0} نقطة</span></div>)}</div><p className="tv-waiting">{gameState.paragraphFive.status==="paragraph_complete"?"انتهت الفقرة": "الممثل يشرح الكلمة بدون كلام!"}</p></section> : gameState?.currentParagraph===4 && gameState.paragraphFour ? <section style={{marginTop:24,width:"100%"}}>
             <h2>الشفرة — الجولة {gameState.paragraphFour.round} من 5</h2>
             <p>{gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.teamName} — {gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.playerName}</p>
             {gameState.paragraphFour.visibleClue && <div className="tv-code" style={{fontSize:28,marginTop:18}}>{gameState.paragraphFour.visibleClue}</div>}

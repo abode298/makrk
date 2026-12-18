@@ -43,7 +43,7 @@ export async function GET(_request: Request, context: { params: { code: string }
       currentRound: Number(rawState.currentRound) || 1,
       scores: rawState.scores && typeof rawState.scores === "object" ? rawState.scores : {},
       completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : [],
-      paragraphFour: rawState.paragraphFour ? {
+      paragraphFive: rawState.paragraphFive ? {\n        status: String(rawState.paragraphFive.status || "playing"),\n        activeTeamIndex: Number(rawState.paragraphFive.activeTeamIndex) || 0,\n        participants: Array.isArray(rawState.paragraphFive.participants) ? rawState.paragraphFive.participants.map((p: any) => ({ teamId: p.teamId, teamName: p.teamName, playerName: p.playerName })) : [],\n        scores: rawState.paragraphFive.scores && typeof rawState.paragraphFive.scores === "object" ? rawState.paragraphFive.scores : {},\n        deadlineAt: rawState.paragraphFive.deadlineAt || null\n      } : null,\n      paragraphFour: rawState.paragraphFour ? {
         round: Number(rawState.paragraphFour.round) || 1,
         status: String(rawState.paragraphFour.status || "writing"),
         activeTeamIndex: Number(rawState.paragraphFour.activeTeamIndex) || 0,
