@@ -4,10 +4,29 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 
 type Auction = { id: string; prompt: string; timeLimit: number };
-type Data = { auctions: Auction[] };
+type AuctionCategory = { id: string; name: string; auctions: Auction[] };
+type Data = { categories: AuctionCategory[] };
 
 const makeId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now() + Math.random());
-const defaults: Data = { auctions: [1, 2, 3].map((n) => ({ id: String(n), prompt: "", timeLimit: 30 })) };
+const makeAuctions = (): Auction[] => [1, 2, 3].map(() => ({ id: makeId(), prompt: "", timeLimit: 30 }));
+const defaults: Data = { categories: [{ id: makeId(), name: "الفئة الأولى", auctions: makeAuctions() }] };
+
+function normalizeCategory(item: any, index: number): AuctionCategory {
+  const savedAuctions = Array.isArray(item?.auctions) ? item.auctions : [];
+  const auctions = [0, 1, 2].map((n) => {
+    const auction = savedAuctions[n] || {};
+    return {
+      id: typeof auction.id === "string" ? auction.id : makeId(),
+      prompt: typeof auction.prompt === "string" ? auction.prompt : "",
+      timeLimit: Math.min(600, Math.max(1, Number(auction.timeLimit) || 30))
+    };
+  });
+  return {
+    id: typeof item?.id === "string" ? item.id : makeId(),
+    name: typeof item?.name === "string" && item.name.trim() ? item.name : `الفئة ${index + 1}`,
+    auctions
+  };
+}
 
 export default function ParagraphThreeEditor() {
   const [data, setData] = useState<Data>(defaults);
@@ -34,16 +53,16 @@ export default function ParagraphThreeEditor() {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "تعذر تحميل محتوى الفقرة.");
-        const saved = Array.isArray(result.content?.auctions) ? result.content.auctions : [];
-        const auctions = [1, 2, 3].map((n) => {
-          const item = saved.find((a: any) => Number(a.auctionNumber) === n) || saved[n - 1];
-          return {
-            id: item?.id || makeId(),
-            prompt: typeof item?.prompt === "string" ? item.prompt : "",
-            timeLimit: Math.min(600, Math.max(1, Number(item?.timeLimit) || 30))
-          };
-        });
-        if (alive) setData({ auctions });
+        const content = result.content || {};
+        let categories: AuctionCategory[];
+        if (Array.isArray(content.categories) && content.categories.length > 0 && content.categories.some((c: any) => Array.isArray(c?.auctions))) {
+          categories = content.categories.map(normalizeCategory);
+        } else {
+          const legacy = Array.isArray(content.auctions) ? content.auctions : [];
+          const oldAuctions = [0, 1, 2].map((n) => legacy.find((a: any) => Number(a.auctionNumber) === n + 1) || legacy[n] || {});
+          categories = [normalizeCategory({ id: makeId(), name: "الفئة الأولى", auctions: oldAuctions }, 0)];
+        }
+        if (alive) setData({ categories: categories.length ? categories : defaults.categories });
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : "تعذر تحميل المحتوى.");
       } finally {
@@ -58,17 +77,23 @@ export default function ParagraphThreeEditor() {
     setSaving(true); setError(""); setNotice("");
     try {
       const accessToken = await getToken();
+      const categories = data.categories.map((category) => ({
+        id: category.id,
+        name: category.name.trim(),
+        questions: [],
+        auctions: category.auctions.map((auction, index) => ({ ...auction, auctionNumber: index + 1 }))
+      }));
       const response = await fetch("/api/admin/paragraph-content", {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
           paragraphNumber: 3,
-          content: { categories: [], auctions: data.auctions.map((a, i) => ({ ...a, auctionNumber: i + 1 })) }
+          content: { categories, auctions: categories.flatMap((category) => category.auctions) }
         })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "تعذر حفظ التعديلات.");
-      setNotice("تم حفظ المزادات الثلاثة بنجاح.");
+      setNotice("تم حفظ الفئات ومزاداتها بنجاح.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذر الحفظ.");
     } finally {
@@ -76,37 +101,72 @@ export default function ParagraphThreeEditor() {
     }
   }
 
-  function update(index: number, patch: Partial<Auction>) {
+  function updateCategory(categoryIndex: number, patch: Partial<AuctionCategory>) {
+    setData((current) => ({ categories: current.categories.map((category, i) => i === categoryIndex ? { ...category, ...patch } : category) }));
+  }
+
+  function updateAuction(categoryIndex: number, auctionIndex: number, patch: Partial<Auction>) {
     setData((current) => ({
-      auctions: current.auctions.map((auction, i) => i === index ? { ...auction, ...patch } : auction)
+      categories: current.categories.map((category, i) => i !== categoryIndex ? category : ({
+        ...category,
+        auctions: category.auctions.map((auction, j) => j === auctionIndex ? { ...auction, ...patch } : auction)
+      }))
     }));
   }
 
-  if (loading) return <p className="admin-muted">جارٍ تحميل مزادات «ورّط خويك»...</p>;
+  function addCategory() {
+    setData((current) => ({ categories: [...current.categories, { id: makeId(), name: `الفئة ${current.categories.length + 1}`, auctions: makeAuctions() }] }));
+  }
+
+  function deleteCategory(index: number) {
+    if (!window.confirm("هل أنت متأكد من حذف هذه الفئة ومزاداتها الثلاثة؟")) return;
+    setData((current) => ({ categories: current.categories.filter((_, i) => i !== index) }));
+  }
+
+  if (loading) return <p className="admin-muted">جارٍ تحميل فئات «ورّط خويك»...</p>;
+
+  const hasInvalid = data.categories.length === 0 || data.categories.some((category) => !category.name.trim() || category.auctions.length !== 3 || category.auctions.some((auction) => !auction.prompt.trim()));
 
   return <div className="paragraph-content-editor">
-    <p className="admin-muted">أدخل سؤالاً مستقلاً لكل مزاد، وحدد الوقت المتاح لزميل الفريق لتنفيذ التحدي بعد الفوز.</p>
+    <p className="admin-muted">أضف أي عدد من الفئات. كل فئة تحتوي ثلاثة مزادات مستقلة، ولكل مزاد سؤال ووقت تنفيذ خاص به.</p>
     {error && <p className="error-message" role="alert">{error}</p>}
     {notice && <p className="admin-save-state" role="status">{notice}</p>}
-    {data.auctions.map((auction, index) => (
-      <section className="admin-content-question" key={auction.id}>
-        <h3>المزاد {index + 1}</h3>
+    {data.categories.map((category, categoryIndex) => (
+      <section className="admin-content-question" key={category.id}>
+        <div className="admin-detail-heading">
+          <h3>الفئة {categoryIndex + 1}</h3>
+          <button className="secondary" type="button" onClick={() => deleteCategory(categoryIndex)}>حذف الفئة</button>
+        </div>
         <label className="field-label">
-          سؤال المزاد
-          <textarea className="field" rows={3} maxLength={1000} value={auction.prompt}
-            onChange={(e) => update(index, { prompt: e.target.value })}
-            placeholder="مثال: كم فيلم تقدر تعدّد من ديزني؟" />
+          اسم الفئة
+          <input className="field" maxLength={80} value={category.name}
+            onChange={(e) => updateCategory(categoryIndex, { name: e.target.value })} placeholder="اكتب اسم الفئة" />
         </label>
-        <label className="field-label">
-          وقت تنفيذ التحدي (بالثواني)
-          <input className="field" type="number" min="1" max="600" value={auction.timeLimit}
-            onChange={(e) => update(index, { timeLimit: Math.min(600, Math.max(1, Number(e.target.value) || 1)) })} />
-        </label>
+        {category.auctions.map((auction, auctionIndex) => (
+          <div className="admin-content-question" key={auction.id}>
+            <h4>المزاد {auctionIndex + 1}</h4>
+            <label className="field-label">
+              سؤال المزاد
+              <textarea className="field" rows={3} maxLength={1000} value={auction.prompt}
+                onChange={(e) => updateAuction(categoryIndex, auctionIndex, { prompt: e.target.value })}
+                placeholder="مثال: كم فيلم تقدر تعدّد من ديزني؟" />
+            </label>
+            <label className="field-label">
+              وقت تنفيذ التحدي (بالثواني)
+              <input className="field" type="number" min="1" max="600" value={auction.timeLimit}
+                onChange={(e) => updateAuction(categoryIndex, auctionIndex, { timeLimit: Math.min(600, Math.max(1, Number(e.target.value) || 1)) })} />
+            </label>
+          </div>
+        ))}
       </section>
     ))}
-    <button className="primary" type="button" disabled={saving || data.auctions.some((a) => !a.prompt.trim())} onClick={() => void save()}>
-      {saving ? "جارٍ الحفظ..." : "حفظ المزادات الثلاثة"}
-    </button>
-    {data.auctions.some((a) => !a.prompt.trim()) && <p className="admin-muted">أكمل أسئلة المزادات الثلاثة قبل الحفظ.</p>}
+    <div className="admin-section-navigation">
+      <button className="secondary" type="button" onClick={addCategory}>+ إضافة فئة</button>
+      <button className="primary" type="button" disabled={saving || hasInvalid} onClick={() => void save()}>
+        {saving ? "جارٍ الحفظ..." : "حفظ الفئات والمزادات"}
+      </button>
+    </div>
+    {hasInvalid && <p className="admin-muted">أضف فئة واحدة على الأقل، واكتب اسمها وأسئلة مزاداتها الثلاثة قبل الحفظ.</p>}
+    <p className="admin-muted">اختيار المزادات عشوائياً ومنع تكرارها، وعلامة «ملعوبة» بعد اكتمال المزادات الثلاثة، سيتم ربطها بشاشة اللعب عند تنفيذ اللعبة الحية.</p>
   </div>;
 }
