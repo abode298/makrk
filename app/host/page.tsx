@@ -145,8 +145,43 @@ export default function HostPage() {
         </div>
         <p className="muted" style={{ marginTop: 16 }}>الفوز عند {room.settings?.winTarget || winTarget} انتصارات. يتم تحديث القائمة تلقائياً.</p>
         {room.status === "playing" ? <div style={{ marginTop: 20, padding: 16, borderRadius: 14, background: "rgba(255,255,255,.07)" }}>
-          <strong>تم بدء الجلسة</strong><p>اختر الفقرة التي ستديرها من لوحة المضيف.</p>
-          <Link className="primary" style={{display:"block",textAlign:"center",marginTop:14}} href={`/host/paragraph-four?code=${encodeURIComponent(room.code)}`}>إدارة فقرة الشفرة ←</Link><Link className="secondary" style={{display:"block",textAlign:"center",marginTop:10}} href={`/host/paragraph-five?code=${encodeURIComponent(room.code)}`}>إدارة الأوسكاري بدون كلام ←</Link>
+          <strong>اختر الفقرة التي ستديرها</strong>
+          <p className="muted">اختر واحدة من فقرات مكرك الـ11 لفتح لوحة إدارتها.</p>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10,marginTop:16}}>
+            {[
+              "شف الوقت ينقص ويزيد",
+              "اكشط وأخسر",
+              "ورط خويك",
+              "الشفرة",
+              "الأوسكاري بدون كلام",
+              "الجواب المستخبي",
+              "التخاطر",
+              "وزع يا ذيبان",
+              "عون ولا فرعون",
+              "ازهلني",
+              "اسكت بدون كلام"
+            ].map((title,index) => {
+              const paragraphNumber = index + 1;
+              const href = paragraphNumber === 4
+                ? `/host/paragraph-four?code=${encodeURIComponent(room.code)}`
+                : paragraphNumber === 5
+                  ? `/host/paragraph-five?code=${encodeURIComponent(room.code)}`
+                  : "";
+              return href ? (
+                <Link key={paragraphNumber} href={href} style={{display:"block",padding:"16px 12px",border:"1px solid rgba(255,255,255,.2)",borderRadius:14,background:"rgba(255,255,255,.07)",textAlign:"center",textDecoration:"none",color:"inherit",minHeight:92}}>
+                  <span style={{display:"block",fontSize:12,opacity:.7,marginBottom:8}}>الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
+                  <strong>{title}</strong>
+                  <span style={{display:"block",fontSize:12,color:"var(--cyan)",marginTop:10}}>فتح الإدارة ←</span>
+                </Link>
+              ) : (
+                <div key={paragraphNumber} aria-disabled="true" style={{padding:"16px 12px",border:"1px solid rgba(255,255,255,.1)",borderRadius:14,background:"rgba(255,255,255,.025)",textAlign:"center",opacity:.58,minHeight:92}}>
+                  <span style={{display:"block",fontSize:12,opacity:.7,marginBottom:8}}>الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
+                  <strong>{title}</strong>
+                  <span style={{display:"block",fontSize:12,marginTop:10}}>قيد التجهيز</span>
+                </div>
+              );
+            })}
+          </div>
         </div> : <>
           {room.joinOpen !== false && <button className="secondary" style={{ width: "100%", marginTop: 18 }} onClick={() => hostAction("close_join")} disabled={actionLoading}>إغلاق دخول اللاعبين</button>}
           <button className="primary" style={{ width: "100%", marginTop: 12 }} onClick={() => hostAction("start")} disabled={actionLoading}>{actionLoading ? "جارٍ التنفيذ..." : "ابدأ اللعبة ←"}</button>
