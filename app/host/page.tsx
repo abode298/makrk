@@ -146,7 +146,7 @@ export default function HostPage() {
         <p className="muted" style={{ marginTop: 16 }}>الفوز عند {room.settings?.winTarget || winTarget} انتصارات. يتم تحديث القائمة تلقائياً.</p>
         {room.status === "playing" ? <div style={{ marginTop: 20, padding: 16, borderRadius: 14, background: "rgba(255,255,255,.07)" }}>
           <strong>تم بدء الجلسة</strong><p>اختر الفقرة التي ستديرها من لوحة المضيف.</p>
-          <Link className="primary" style={{display:"block",textAlign:"center",marginTop:14}} href={`/host/paragraph-four?code=${encodeURIComponent(room.code)}`}>إدارة فقرة الشفرة ←</Link>
+          <Link className="primary" style={{display:"block",textAlign:"center",marginTop:14}} href={`/host/paragraph-four?code=${encodeURIComponent(room.code)}`}>إدارة فقرة الشفرة ←</Link><Link className="secondary" style={{display:"block",textAlign:"center",marginTop:10}} href={`/host/paragraph-five?code=${encodeURIComponent(room.code)}`}>إدارة الأوسكاري بدون كلام ←</Link>
         </div> : <>
           {room.joinOpen !== false && <button className="secondary" style={{ width: "100%", marginTop: 18 }} onClick={() => hostAction("close_join")} disabled={actionLoading}>إغلاق دخول اللاعبين</button>}
           <button className="primary" style={{ width: "100%", marginTop: 12 }} onClick={() => hostAction("start")} disabled={actionLoading}>{actionLoading ? "جارٍ التنفيذ..." : "ابدأ اللعبة ←"}</button>
