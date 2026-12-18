@@ -88,6 +88,7 @@ export default function ParagraphOneEditor() {
   }
 
   const activeCategory = content.categories.find(category => category.id === selectedCategory);
+  const activeImageCount = activeCategory?.questions.filter(question => Boolean(question.imageUrl && question.answer.trim())).length || 0;
 
   function addCategory() {
     const name = categoryName.trim();
@@ -255,7 +256,7 @@ export default function ParagraphOneEditor() {
     {content.categories.length ? <>
       <label className="field-label" htmlFor="content-category">2. اختر الفئة لإدارة أسئلتها</label>
       <select id="content-category" className="field" value={selectedCategory} onChange={event => setSelectedCategory(event.target.value)}>
-        {content.categories.map(category => <option key={category.id} value={category.id}>{category.name} ({category.questions.length} سؤال)</option>)}
+        {content.categories.map(category => <option key={category.id} value={category.id}>{category.name} ({category.questions.filter(question => Boolean(question.imageUrl && question.answer.trim())).length} صورة)</option>)}
       </select>
     </> : <div className="admin-coming-soon"><strong>لا توجد فئات حتى الآن</strong><p>ابدأ بإضافة أول فئة للفقرة.</p></div>}
     {activeCategory ? <>
@@ -266,6 +267,7 @@ export default function ParagraphOneEditor() {
           <button type="button" className="secondary" disabled={saving} onClick={() => setEditingCategory(false)}>إلغاء</button>
         </div> : <>
           <strong>{activeCategory.name}</strong>
+          <span className="admin-muted">الصور الجاهزة للعب: {activeImageCount} / 30 على الأقل للمحتوى الطويل</span>
           <button type="button" className="secondary" disabled={saving} onClick={startEditingCategory}>تعديل اسم الفئة</button>
         </>}
         <button type="button" className="secondary" disabled={saving} onClick={() => deleteCategory(activeCategory.id)}>حذف الفئة</button>
@@ -285,7 +287,7 @@ export default function ParagraphOneEditor() {
         <input id="question-alternatives" className="field" value={acceptedAnswers} onChange={event => setAcceptedAnswers(event.target.value)} placeholder="مثال: الاسم المختصر، الاسم بالإنجليزية" />
         <button type="submit" className="primary" disabled={saving || uploadingImage || !answer.trim()}>{uploadingImage ? "جارٍ رفع الصورة..." : saving ? "جارٍ الحفظ..." : "إضافة السؤال وحفظه"}</button>
       </form>
-      <h3 className="admin-content-list-title">أسئلة الفئة ({activeCategory.questions.length})</h3>
+      <h3 className="admin-content-list-title">أسئلة الفئة ({activeCategory.questions.length}) — الصور الجاهزة: {activeImageCount}</h3>
       {activeCategory.questions.length ? <div className="admin-content-question-list">
         {activeCategory.questions.map((question, index) => <article className="admin-content-question" key={question.id}>
           <div className="admin-content-question-top">

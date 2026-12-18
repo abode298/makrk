@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 type AnyState = Record<string, any>;
-type PictureQuestion = { id: string; prompt: string; imageUrl: string; answer: string; acceptedAnswers: string[]; categoryName: string };
+type PictureQuestion = { id: string; prompt: string; imageUrl: string; answer: string; acceptedAnswers: string[]; categoryId: string; categoryName: string };
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -40,6 +40,7 @@ function questionsFrom(content: any): PictureQuestion[] {
   return (content?.categories || []).flatMap((category: any) =>
     (Array.isArray(category.questions) ? category.questions : []).map((question: any) => ({
       id: String(question.id || ""),
+      categoryId: String(category.id || ""),
       prompt: String(question.prompt || ""),
       imageUrl: String(question.imageUrl || ""),
       answer: String(question.answer || "").trim(),
@@ -86,7 +87,13 @@ export async function GET(request: Request, context: { params: { code: string } 
   try {
     const auth = await hostRoom(request, context.params.code);
     if ("error" in auth) return auth.error;
-    return NextResponse.json({ game: auth.room.settings?.gameState?.paragraphOne || null });
+    const { data: contentRow, error } = await auth.supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
+    if (error) throw error;
+    const categories = (contentRow?.content?.categories || []).map((category: any) => ({
+      id: String(category.id || ""), name: String(category.name || ""),
+      imageCount: (Array.isArray(category.questions) ? category.questions : []).filter((q: any) => q?.imageUrl && String(q.answer || "").trim()).length
+    })).filter((category: any) => category.id && category.name);
+    return NextResponse.json({ game: auth.room.settings?.gameState?.paragraphOne || null, categories });
   } catch (error) {
     console.error("Paragraph one host GET:", error);
     return NextResponse.json({ error: "تعذر تحميل فقرة الصور." }, { status: 500 });
@@ -112,14 +119,18 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (contentError) throw contentError;
       if (teamsError) throw teamsError;
       if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
-      const questions = questionsFrom(contentRow?.content);
-      if (!questions.length) return NextResponse.json({ error: "أضف صوراً وإجابات في إدارة الفقرة الأولى قبل البدء." }, { status: 409 });
+      const categoryId = String(body.categoryId || "");
+      const questions = questionsFrom(contentRow?.content).filter(question => question.categoryId === categoryId);
+      if (!categoryId) return NextResponse.json({ error: "اختر الفئة أولاً." }, { status: 400 });
+      if (!questions.length) return NextResponse.json({ error: "الفئة المختارة لا تحتوي على صور وإجابات جاهزة. أضف محتوى لها من الإدارة." }, { status: 409 });
       const first = choose(questions);
       if (!first) return NextResponse.json({ error: "تعذر اختيار صورة." }, { status: 409 });
       const teamTimes: Record<string, number> = {};
       teams.forEach((team: any) => { teamTimes[team.id] = 40; });
       game = {
         status: "playing",
+        categoryId,
+        categoryName: first.categoryName,
         teams: teams.map((team: any) => ({ id: team.id, name: team.name })),
         activeTeamId: teams[0].id,
         teamTimes,
@@ -141,7 +152,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         if (secondsLeft <= 0) return NextResponse.json({ error: "انتهى وقت الفريق. سجّل انتهاء الوقت أولاً." }, { status: 409 });
         const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
         if (contentRow.error) throw contentRow.error;
-        const questions = questionsFrom(contentRow.data?.content);
+        const questions = questionsFrom(contentRow.data?.content).filter(question => question.categoryId === game.categoryId);
         const next = nextQuestion(questions, game.usedQuestionIds || [], game.currentQuestion?.id);
         if (!next) return NextResponse.json({ error: "لا توجد صور أخرى. أضف صوراً جديدة." }, { status: 409 });
         game.currentQuestion = next;
@@ -152,7 +163,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         game.teamTimes[activeTeamId] = nextSeconds;
         const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
         if (contentRow.error) throw contentRow.error;
-        const questions = questionsFrom(contentRow.data?.content);
+        const questions = questionsFrom(contentRow.data?.content).filter(question => question.categoryId === game.categoryId);
         const next = nextQuestion(questions, game.usedQuestionIds || [], game.currentQuestion?.id);
         if (!next) return NextResponse.json({ error: "لا توجد صور أخرى. أضف صوراً جديدة." }, { status: 409 });
         game.currentQuestion = next;
@@ -169,7 +180,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         game.eliminatedTeamIds = [...(game.eliminatedTeamIds || []), activeTeamId];
         const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
         if (contentRow.error) throw contentRow.error;
-        const questions = questionsFrom(contentRow.data?.content);
+        const questions = questionsFrom(contentRow.data?.content).filter(question => question.categoryId === game.categoryId);
         const next = nextQuestion(questions, game.usedQuestionIds || [], game.currentQuestion?.id);
         if (next) {
           game.currentQuestion = next;
