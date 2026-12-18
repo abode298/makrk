@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphFour?: any; paragraphFive?: any };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphOne?: any; paragraphFour?: any; paragraphFive?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
@@ -13,6 +13,7 @@ export default function TVPage() {
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [error, setError] = useState("");
+  const [paragraphOneSeconds, setParagraphOneSeconds] = useState(0);
 
   useEffect(() => {
     const roomCode = new URLSearchParams(window.location.search).get("code")?.toUpperCase() || "";
@@ -41,6 +42,15 @@ export default function TVPage() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
+  useEffect(() => {
+    const deadlineAt = gameState?.paragraphOne?.deadlineAt;
+    if (!deadlineAt || gameState?.paragraphOne?.status !== "playing") { setParagraphOneSeconds(0); return; }
+    const update = () => setParagraphOneSeconds(Math.max(0, Math.ceil((new Date(deadlineAt).getTime() - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [gameState?.paragraphOne?.deadlineAt, gameState?.paragraphOne?.status]);
+
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
     <div className="tv-center">
@@ -51,6 +61,14 @@ export default function TVPage() {
           <div className="tv-code">{code}</div>
           <h2 style={{ marginTop: 24 }}>بدأ التحدي!</h2>
           <p>الفقرة {gameState?.currentParagraph || 1} — الجولة {gameState?.currentRound || 1}</p>
+          {gameState?.currentParagraph===1 && gameState.paragraphOne ? <section style={{marginTop:24,width:"100%"}}>
+            <h2>شف الوقت ينقص ويزيد</h2>
+            <p>الفريق الحالي: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.activeTeamId)?.name || "—"}</p>
+            <div className="tv-code" style={{fontSize:34,marginTop:12}}>{paragraphOneSeconds} ثانية</div>
+            {gameState.paragraphOne.currentQuestion?.imageUrl ? <img src={gameState.paragraphOne.currentQuestion.imageUrl} alt="صورة التحدي" style={{display:"block",width:"100%",maxHeight:"48vh",objectFit:"contain",borderRadius:16,margin:"18px auto",background:"rgba(0,0,0,.2)"}} /> : <p>بانتظار الصورة...</p>}
+            {gameState.paragraphOne.currentQuestion?.categoryName ? <p>{gameState.paragraphOne.currentQuestion.categoryName}</p> : null}
+            {gameState.paragraphOne.status==="paragraph_complete" ? <p className="tv-waiting">الفائز: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.winnerTeamId)?.name || "—"}</p> : <p className="tv-waiting">جاوبوا قبل انتهاء الوقت!</p>}
+          </section> : null}
           {gameState?.currentParagraph===5 && gameState.paragraphFive ? <section style={{marginTop:24,width:"100%"}}><h2>الأوسكاري بدون كلام</h2><p>الفريق الحالي: {gameState.paragraphFive.participants?.[gameState.paragraphFive.activeTeamIndex]?.teamName}</p><div className="tv-teams">{gameState.paragraphFive.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphFive.scores?.[p.teamId]||0} نقطة</span></div>)}</div><p className="tv-waiting">{gameState.paragraphFive.status==="paragraph_complete"?"انتهت الفقرة": "الممثل يشرح الكلمة بدون كلام!"}</p></section> : gameState?.currentParagraph===4 && gameState.paragraphFour ? <section style={{marginTop:24,width:"100%"}}>
             <h2>الشفرة — الجولة {gameState.paragraphFour.round} من 5</h2>
             <p>{gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.teamName} — {gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.playerName}</p>

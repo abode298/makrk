@@ -43,6 +43,21 @@ export async function GET(_request: Request, context: { params: { code: string }
       currentRound: Number(rawState.currentRound) || 1,
       scores: rawState.scores && typeof rawState.scores === "object" ? rawState.scores : {},
       completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : [],
+      paragraphOne: rawState.paragraphOne ? {
+        status: String(rawState.paragraphOne.status || "playing"),
+        teams: Array.isArray(rawState.paragraphOne.teams) ? rawState.paragraphOne.teams.map((team: any) => ({ id: team.id, name: team.name })) : [],
+        activeTeamId: String(rawState.paragraphOne.activeTeamId || ""),
+        teamTimes: rawState.paragraphOne.teamTimes && typeof rawState.paragraphOne.teamTimes === "object" ? rawState.paragraphOne.teamTimes : {},
+        eliminatedTeamIds: Array.isArray(rawState.paragraphOne.eliminatedTeamIds) ? rawState.paragraphOne.eliminatedTeamIds : [],
+        winnerTeamId: rawState.paragraphOne.winnerTeamId || null,
+        deadlineAt: rawState.paragraphOne.deadlineAt || null,
+        currentQuestion: rawState.paragraphOne.currentQuestion ? {
+          id: rawState.paragraphOne.currentQuestion.id,
+          prompt: rawState.paragraphOne.currentQuestion.prompt,
+          imageUrl: rawState.paragraphOne.currentQuestion.imageUrl,
+          categoryName: rawState.paragraphOne.currentQuestion.categoryName
+        } : null
+      } : null,
       paragraphFive: rawState.paragraphFive ? {
         status: String(rawState.paragraphFive.status || "playing"),
         activeTeamIndex: Number(rawState.paragraphFive.activeTeamIndex) || 0,

@@ -162,11 +162,13 @@ export default function HostPage() {
               "اسكت بدون كلام"
             ].map((title,index) => {
               const paragraphNumber = index + 1;
-              const href = paragraphNumber === 4
-                ? `/host/paragraph-four?code=${encodeURIComponent(room.code)}`
-                : paragraphNumber === 5
-                  ? `/host/paragraph-five?code=${encodeURIComponent(room.code)}`
-                  : "";
+              const href = paragraphNumber === 1
+                ? `/host/paragraph-one?code=${encodeURIComponent(room.code)}`
+                : paragraphNumber === 4
+                  ? `/host/paragraph-four?code=${encodeURIComponent(room.code)}`
+                  : paragraphNumber === 5
+                    ? `/host/paragraph-five?code=${encodeURIComponent(room.code)}`
+                    : "";
               return href ? (
                 <Link key={paragraphNumber} href={href} style={{display:"block",padding:"16px 12px",border:"1px solid rgba(255,255,255,.2)",borderRadius:14,background:"rgba(255,255,255,.07)",textAlign:"center",textDecoration:"none",color:"inherit",minHeight:92}}>
                   <span style={{display:"block",fontSize:12,opacity:.7,marginBottom:8}}>الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
