@@ -150,23 +150,31 @@ export async function PATCH(request: Request, context: { params: { code: string 
       } else if (body.action === "skip") {
         const nextSeconds = Math.max(0, secondsLeft - 3);
         game.teamTimes[activeTeamId] = nextSeconds;
+        const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
+        if (contentRow.error) throw contentRow.error;
+        const questions = questionsFrom(contentRow.data?.content);
+        const next = nextQuestion(questions, game.usedQuestionIds || [], game.currentQuestion?.id);
+        if (!next) return NextResponse.json({ error: "لا توجد صور أخرى. أضف صوراً جديدة." }, { status: 409 });
+        game.currentQuestion = next;
+        game.usedQuestionIds = [...(game.usedQuestionIds || []), next.id];
         if (nextSeconds <= 0) {
           game.eliminatedTeamIds = [...(game.eliminatedTeamIds || []), activeTeamId];
           if (!finishIfOneLeft(game)) moveToNextTeam(game, activeTeamId);
         } else {
-          const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
-          if (contentRow.error) throw contentRow.error;
-          const questions = questionsFrom(contentRow.data?.content);
-          const next = nextQuestion(questions, game.usedQuestionIds || [], game.currentQuestion?.id);
-          if (!next) return NextResponse.json({ error: "لا توجد صور أخرى. أضف صوراً جديدة." }, { status: 409 });
-          game.currentQuestion = next;
-          game.usedQuestionIds = [...(game.usedQuestionIds || []), next.id];
           activateTeam(game, activeTeamId);
         }
       } else if (body.action === "timeout") {
         if (secondsLeft > 0) return NextResponse.json({ error: "لم ينته وقت الفريق بعد." }, { status: 409 });
         game.teamTimes[activeTeamId] = 0;
         game.eliminatedTeamIds = [...(game.eliminatedTeamIds || []), activeTeamId];
+        const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
+        if (contentRow.error) throw contentRow.error;
+        const questions = questionsFrom(contentRow.data?.content);
+        const next = nextQuestion(questions, game.usedQuestionIds || [], game.currentQuestion?.id);
+        if (next) {
+          game.currentQuestion = next;
+          game.usedQuestionIds = [...(game.usedQuestionIds || []), next.id];
+        }
         if (!finishIfOneLeft(game)) moveToNextTeam(game, activeTeamId);
       } else {
         return NextResponse.json({ error: "الأمر غير معروف." }, { status: 400 });
