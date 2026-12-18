@@ -22,9 +22,9 @@ export default function ParagraphOneEditor() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [editCategoryName, setEditCategoryName] = useState("");
   const [editingCategory, setEditingCategory] = useState(false);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imageUrl, setImageUrl] = useState("");
-  const [preview, setPreview] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   async function token() {
     if (!supabase) throw new Error("إعدادات الاتصال غير مكتملة. تحقق من إعدادات Supabase.");
@@ -48,12 +48,6 @@ export default function ParagraphOneEditor() {
   }
 
   useEffect(() => { void load(); }, []);
-  useEffect(() => {
-    if (!imageFile) { setPreview(""); return; }
-    const url = URL.createObjectURL(imageFile); setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
-
   async function save(next: Content) {
     setSaving(true); setError(""); setNotice("");
     try {
@@ -94,15 +88,36 @@ export default function ParagraphOneEditor() {
   }
 
   async function addPicture(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!active || (!imageFile && !imageUrl.trim()) || uploading) return;
-    setUploading(true); setError(""); setNotice("");
+    event.preventDefault();
+    if (!active || (!imageFiles.length && !imageUrl.trim()) || uploading) return;
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (imageFiles.some(file => !allowed.includes(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024)) {
+      setError("تأكد أن كل الصور بصيغة JPG أو PNG أو WEBP أو GIF، وحجم كل صورة لا يتجاوز 5 ميجابايت.");
+      return;
+    }
+    setUploading(true); setUploadProgress(0); setError(""); setNotice("");
+    const uploadedUrls: string[] = [];
     try {
-      const url = imageFile ? await upload(imageFile) : imageUrl.trim();
-      const picture: Picture = { id: makeId(), imageUrl: url, prompt: "", answer: "", acceptedAnswers: [] };
-      const next = { categories: content.categories.map(category => category.id === active.id ? { ...category, questions: [...category.questions, picture] } : category) };
-      if (await save(next)) { setImageFile(null); setImageUrl(""); }
-    } catch (err) { setError(err instanceof Error ? err.message : "تعذر إضافة الصورة."); }
-    finally { setUploading(false); }
+      const pictures: Picture[] = [];
+      if (imageFiles.length) {
+        for (let index = 0; index < imageFiles.length; index++) {
+          const url = await upload(imageFiles[index]);
+          uploadedUrls.push(url);
+          pictures.push({ id: makeId(), imageUrl: url, prompt: "", answer: "", acceptedAnswers: [] });
+          setUploadProgress(index + 1);
+        }
+      } else {
+        pictures.push({ id: makeId(), imageUrl: imageUrl.trim(), prompt: "", answer: "", acceptedAnswers: [] });
+      }
+      const next = { categories: content.categories.map(category => category.id === active.id ? { ...category, questions: [...category.questions, ...pictures] } : category) };
+      if (await save(next)) { setImageFiles([]); setImageUrl(""); setUploadProgress(0); }
+      else {
+        await Promise.all(uploadedUrls.map(url => deleteStoredImage(url)));
+      }
+    } catch (err) {
+      await Promise.all(uploadedUrls.map(url => deleteStoredImage(url)));
+      setError(err instanceof Error ? err.message : "تعذر إضافة الصور.");
+    } finally { setUploading(false); }
   }
 
   async function replacePicture(picture: Picture, file?: File) {
@@ -176,12 +191,19 @@ export default function ParagraphOneEditor() {
       </div>
       <form className="admin-new-paragraph" onSubmit={addPicture}>
         <h3>3. إضافة صورة إلى {active.name}</h3>
-        <label className="field-label" htmlFor="picture-file">اختيار صورة من الجوال</label>
-        <input id="picture-file" className="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => { setImageFile(event.target.files?.[0] || null); setImageUrl(""); }} />
-        {imageFile ? <><p className="admin-muted">{imageFile.name}</p>{preview ? <img src={preview} alt="معاينة الصورة" style={{ maxWidth: "100%", maxHeight: 180, objectFit: "contain", borderRadius: 12 }} /> : null}</> : null}
-        <p className="admin-muted">أو أضف رابط صورة:</p>
-        <input className="field" type="url" dir="ltr" value={imageUrl} onChange={event => { setImageUrl(event.target.value); if (event.target.value) setImageFile(null); }} placeholder="https://..." />
-        <button type="submit" className="primary" disabled={saving || uploading || (!imageFile && !imageUrl.trim())}>{uploading ? "جارٍ رفع الصورة..." : saving ? "جارٍ الحفظ..." : "إضافة الصورة وحفظها"}</button>
+        <label className="field-label" htmlFor="picture-file">اختيار صورة واحدة أو عدة صور من الجوال</label>
+        <input id="picture-file" className="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={uploading || saving} onChange={event => { setImageFiles(Array.from(event.target.files || [])); setImageUrl(""); }} />
+        {imageFiles.length ? <div className="admin-muted">
+          <strong>تم اختيار {imageFiles.length} صورة</strong>
+          <p>سيتم رفع الصور وإضافتها كلها إلى فئة {active.name} تلقائياً.</p>
+          <ul>{imageFiles.slice(0, 5).map((file, index) => <li key={index}>{file.name}</li>)}</ul>
+          {imageFiles.length > 5 ? <p>و{imageFiles.length - 5} صور أخرى...</p> : null}
+        </div> : null}
+        <p className="admin-muted">يمكنك تحديد 30 صورة أو أكثر دفعة واحدة. الحد الأقصى لكل صورة 5 ميجابايت.</p>
+        <p className="admin-muted">أو أضف رابط صورة واحدة:</p>
+        <input className="field" type="url" dir="ltr" value={imageUrl} disabled={uploading || saving} onChange={event => { setImageUrl(event.target.value); if (event.target.value) setImageFiles([]); }} placeholder="https://..." />
+        {uploading ? <p className="admin-muted">جارٍ رفع الصورة {uploadProgress} من {imageFiles.length}...</p> : null}
+        <button type="submit" className="primary" disabled={saving || uploading || (!imageFiles.length && !imageUrl.trim())}>{uploading ? "جارٍ رفع الصور..." : saving ? "جارٍ الحفظ..." : imageFiles.length > 1 ? `إضافة ${imageFiles.length} صورة وحفظها` : "إضافة الصورة وحفظها"}</button>
       </form>
       <h3 className="admin-content-list-title">صور الفئة ({imageCount(active)})</h3>
       {active.questions.length ? <div className="admin-content-question-list">
