@@ -46,7 +46,7 @@ function questionsFrom(content: any): PictureQuestion[] {
       answer: String(question.answer || "").trim(),
       acceptedAnswers: Array.isArray(question.acceptedAnswers) ? question.acceptedAnswers.map(String) : [],
       categoryName: String(category.name || "")
-    })).filter((question: PictureQuestion) => question.id && question.imageUrl && question.answer)
+    })).filter((question: PictureQuestion) => question.id && question.imageUrl)
   );
 }
 function nextQuestion(questions: PictureQuestion[], usedIds: string[], currentId?: string) {
@@ -91,7 +91,7 @@ export async function GET(request: Request, context: { params: { code: string } 
     if (error) throw error;
     const categories = (contentRow?.content?.categories || []).map((category: any) => ({
       id: String(category.id || ""), name: String(category.name || ""),
-      imageCount: (Array.isArray(category.questions) ? category.questions : []).filter((q: any) => q?.imageUrl && String(q.answer || "").trim()).length
+      imageCount: (Array.isArray(category.questions) ? category.questions : []).filter((q: any) => Boolean(q?.imageUrl)).length
     })).filter((category: any) => category.id && category.name);
     return NextResponse.json({ game: auth.room.settings?.gameState?.paragraphOne || null, categories });
   } catch (error) {
@@ -122,7 +122,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const categoryId = String(body.categoryId || "");
       const questions = questionsFrom(contentRow?.content).filter(question => question.categoryId === categoryId);
       if (!categoryId) return NextResponse.json({ error: "اختر الفئة أولاً." }, { status: 400 });
-      if (!questions.length) return NextResponse.json({ error: "الفئة المختارة لا تحتوي على صور وإجابات جاهزة. أضف محتوى لها من الإدارة." }, { status: 409 });
+      if (!questions.length) return NextResponse.json({ error: "الفئة المختارة لا تحتوي على صور. أضف صوراً لها من الإدارة." }, { status: 409 });
       const first = choose(questions);
       if (!first) return NextResponse.json({ error: "تعذر اختيار صورة." }, { status: 409 });
       const teamTimes: Record<string, number> = {};

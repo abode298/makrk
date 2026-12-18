@@ -67,7 +67,7 @@ export default function ParagraphOneHostPage() {
       if (!response.ok) throw new Error(result.error || "تعذر تنفيذ الأمر.");
       timeoutSent.current = false;
       setGame(result.game || null);
-      setNotice(actionName === "correct" ? "تم تسجيل الإجابة الصحيحة وانتقل الدور." : actionName === "skip" ? "تم خصم 3 ثوانٍ وتغيير الصورة." : actionName === "timeout" ? "انتهى وقت الفريق وانتقل الدور." : "بدأت الفقرة.");
+      setNotice(actionName === "correct" ? "انتقل الدور إلى الفريق التالي." : actionName === "skip" ? "تم خصم 3 ثوانٍ وتغيير الصورة." : actionName === "timeout" ? "انتهى وقت الفريق وانتقل الدور." : "بدأت الفقرة.");
     } catch (e) {
       timeoutSent.current = false;
       setError(e instanceof Error ? e.message : "حدث خطأ.");
@@ -104,16 +104,11 @@ export default function ParagraphOneHostPage() {
             <div style={{ height: 9, borderRadius: 20, background: "rgba(255,255,255,.12)", overflow: "hidden", marginTop: 8 }}>
               <div style={{ height: "100%", width: ((seconds / 40) * 100) + "%", background: seconds <= 10 ? "#ff6868" : "#55d6c2", transition: "width .2s" }} />
             </div>
-            {game.currentQuestion?.imageUrl ? <img src={game.currentQuestion.imageUrl} alt="الصورة المعروضة للاعبين" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 16, margin: "22px auto", background: "rgba(0,0,0,.2)" }} /> : <p className="error-message">لا توجد صورة لهذا السؤال.</p>}
+            {game.currentQuestion?.imageUrl ? <img src={game.currentQuestion.imageUrl} alt="الصورة المعروضة للاعبين" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 16, margin: "22px auto", background: "rgba(0,0,0,.2)" }} /> : <p className="error-message">لا توجد صورة معروضة.</p>}
             <p className="muted">الفئة: {game.currentQuestion?.categoryName || "—"}</p>
-            {game.currentQuestion?.prompt ? <p>{game.currentQuestion.prompt}</p> : null}
-            <div style={{ padding: 14, border: "1px solid rgba(255,255,255,.15)", borderRadius: 12, marginTop: 14 }}>
-              <span className="eyebrow">الإجابة الصحيحة — للمضيف فقط</span>
-              <strong style={{ display: "block", fontSize: 22, marginTop: 6 }}>{game.currentQuestion?.answer}</strong>
-              {game.currentQuestion?.acceptedAnswers?.length ? <small className="muted">إجابات مقبولة: {game.currentQuestion.acceptedAnswers.join("، ")}</small> : null}
-            </div>
+            
             <div className="actions" style={{ marginTop: 18 }}>
-              <button className="primary" disabled={busy || seconds <= 0} onClick={() => action("correct")}>✓ إجابة صحيحة — الفريق التالي</button>
+              <button className="primary" disabled={busy || seconds <= 0} onClick={() => action("correct")}>انتقال للفريق التالي</button>
               <button className="secondary" disabled={busy || seconds <= 0} onClick={() => action("skip")}>تخطي −3 ثوانٍ</button>
             </div>
           </> : <div style={{ marginTop: 18 }}>
