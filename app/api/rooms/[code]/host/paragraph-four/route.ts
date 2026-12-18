@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 type AnyState = Record<string, any>;
+type SecretWord = { id: string; answer: string; categoryName: string };
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -69,7 +70,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         return player ? { teamId: team.id, teamName: team.name, playerId: player.id, playerName: player.display_name } : null;
       });
       if (participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يكون في كل فريق لاعب واحد على الأقل." }, { status: 409 });
-      const words = (contentRow?.content?.categories || []).flatMap((category: any) =>
+      const words: SecretWord[] = (contentRow?.content?.categories || []).flatMap((category: any) =>
         (Array.isArray(category.questions) ? category.questions : []).map((word: any) => ({
           id: String(word.id || word.prompt || word.answer || ""),
           answer: String(word.answer || word.prompt || "").trim(),
@@ -77,7 +78,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
         })).filter((word: any) => word.id && word.answer)
       );
       if (words.length < 5) return NextResponse.json({ error: "أضف خمس كلمات سرية على الأقل في إدارة الفقرة الرابعة." }, { status: 409 });
-      const firstWord = pick(words)!;
+      const firstWord = pick<SecretWord>(words);
+      if (!firstWord) return NextResponse.json({ error: "تعذر اختيار كلمة سرية." }, { status: 409 });
       game = {
         round: 1, wins: {}, usedWordIds: [firstWord.id], word: firstWord,
         participants, activeTeamIndex: 0, turnStartedAt: new Date().toISOString(),
@@ -113,14 +115,14 @@ export async function PATCH(request: Request, context: { params: { code: string 
           const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 4).maybeSingle();
           if (contentRow.error) throw contentRow.error;
           const used = new Set(game.usedWordIds || []);
-          const candidates = (contentRow.data?.content?.categories || []).flatMap((category: any) =>
+          const candidates: SecretWord[] = (contentRow.data?.content?.categories || []).flatMap((category: any) =>
             (Array.isArray(category.questions) ? category.questions : []).map((word: any) => ({
               id: String(word.id || word.prompt || word.answer || ""),
               answer: String(word.answer || word.prompt || "").trim(),
               categoryName: String(category.name || "")
             })).filter((word: any) => word.id && word.answer && !used.has(word.id))
           );
-          const nextWord = pick(candidates);
+          const nextWord = pick<SecretWord>(candidates);
           if (!nextWord) return NextResponse.json({ error: "نفدت الكلمات السرية غير المستخدمة. أضف كلمات جديدة." }, { status: 409 });
           game.round += 1; game.word = nextWord; game.usedWordIds = [...(game.usedWordIds || []), nextWord.id];
           if (!game.roundHistory?.some((entry: any) => entry.round === game.round - 1))
