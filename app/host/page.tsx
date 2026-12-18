@@ -179,7 +179,7 @@ export default function HostPage() {
                 </Link>
               ) : (
                 <div key={paragraphNumber} aria-disabled="true" className="host-paragraph-card disabled">
-                  <span style={{display:"block",fontSize:12,opacity:.7,marginBottom:8}}>الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
+                  <span className="host-paragraph-number">الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
                   <strong>{title}</strong>
                   <span className="host-paragraph-open">قيد التجهيز</span>
                 </div>
