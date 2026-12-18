@@ -35,13 +35,28 @@ export async function GET(_request: Request, context: { params: { code: string }
       .eq("room_id", room.id);
     if (playersError) throw playersError;
 
+    const rawState = room.settings?.gameState || null;
+    const publicGameState = rawState ? {
+      phase: rawState.phase || "ready",
+      currentParagraph: Number(rawState.currentParagraph) || 1,
+      currentRound: Number(rawState.currentRound) || 1,
+      scores: rawState.scores && typeof rawState.scores === "object" ? rawState.scores : {},
+      completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : []
+    } : null;
+
     const teamList = (teams || []).map(team => ({
       ...team,
       playerCount: (players || []).filter(player => player.team_id === team.id).length
     }));
 
     return NextResponse.json({
-      room: { code: room.code, name: room.name, status: room.status, joinOpen: room.join_open },
+      room: {
+        code: room.code,
+        name: room.name,
+        status: room.status,
+        joinOpen: room.join_open,
+        gameState: publicGameState
+      },
       teams: teamList
     });
   } catch (error) {

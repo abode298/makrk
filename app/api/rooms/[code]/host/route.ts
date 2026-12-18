@@ -63,6 +63,29 @@ export async function PATCH(request: Request, context: { params: { code: string 
     if ("error" in auth) return auth.error;
     const { supabase, room } = auth;
     const body = await request.json();
+
+    if (body.action === "start") {
+      if (room.status !== "waiting")
+        return NextResponse.json({ error: "اللعبة بدأت بالفعل." }, { status: 409 });
+      const settings = {
+        ...(room.settings || {}),
+        currentSegment: 1,
+        gameState: {
+          phase: "ready",
+          currentParagraph: 1,
+          currentRound: 1,
+          scores: {},
+          completedParagraphs: [],
+          startedAt: new Date().toISOString()
+        }
+      };
+      const { error } = await supabase.from("rooms")
+        .update({ status: "playing", join_open: false, settings })
+        .eq("id", room.id);
+      if (error) throw error;
+      return NextResponse.json({ success: true, status: "playing", gameState: settings.gameState });
+    }
+
     if (room.status !== "waiting")
       return NextResponse.json({ error: "اللعبة بدأت بالفعل." }, { status: 409 });
 
@@ -70,15 +93,6 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const { error } = await supabase.from("rooms").update({ join_open: false }).eq("id", room.id);
       if (error) throw error;
       return NextResponse.json({ success: true, joinOpen: false });
-    }
-
-    if (body.action === "start") {
-      const settings = { ...(room.settings || {}), currentSegment: 1 };
-      const { error } = await supabase.from("rooms")
-        .update({ status: "playing", join_open: false, settings })
-        .eq("id", room.id);
-      if (error) throw error;
-      return NextResponse.json({ success: true, status: "playing", currentSegment: 1 });
     }
 
     return NextResponse.json({ error: "الأمر غير معروف." }, { status: 400 });
