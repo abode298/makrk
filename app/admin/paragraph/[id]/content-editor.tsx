@@ -74,8 +74,10 @@ export default function ParagraphOneEditor() {
       if (!response.ok) throw new Error(result.error || "تعذر حفظ التعديلات.");
       setContent(next);
       setNotice("تم حفظ التعديلات بنجاح.");
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "حدث خطأ أثناء الحفظ.");
+      return false;
     } finally { setSaving(false); }
   }
 
@@ -118,6 +120,69 @@ export default function ParagraphOneEditor() {
     const next = { categories: content.categories.map(category => category.id === activeCategory.id ? { ...category, questions: [...category.questions, question] } : category) };
     setQuestionPrompt(""); setImageUrl(""); setImageFile(null); setAnswer(""); setAcceptedAnswers("");
     void save(next);
+  }
+
+  async function removeQuestionImage(question: Question) {
+    if (!activeCategory || !question.imageUrl || !window.confirm("حذف الصورة من هذا السؤال؟")) return;
+    const nextContent = { categories: content.categories.map(category => category.id === activeCategory.id ? {
+      ...category, questions: category.questions.map(item => item.id === question.id ? { ...item, imageUrl: "" } : item)
+    } : category) };
+    const saved = await save(nextContent);
+    if (!saved) return;
+    try {
+      const accessToken = await token();
+      const response = await fetch("/api/admin/manage-image", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ url: question.imageUrl })
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        setError(result.error || "تم حذف الصورة من السؤال، لكن تعذر حذف الملف من التخزين.");
+      }
+    } catch {
+      setError("تم حذف الصورة من السؤال، لكن تعذر حذف الملف من التخزين.");
+    }
+  }
+
+  async function replaceQuestionImage(question: Question, file: File | undefined) {
+    if (!activeCategory || !file) return;
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowed.includes(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024) {
+      setError("اختر صورة JPG أو PNG أو WEBP أو GIF بحجم لا يتجاوز 5 ميجابايت.");
+      return;
+    }
+    setUploadingImage(true); setError(""); setNotice("");
+    try {
+      const accessToken = await token();
+      if (!accessToken) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+      const formData = new FormData();
+      formData.append("file", file);
+      const uploadResponse = await fetch("/api/admin/upload-image", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: formData });
+      const uploadResult = await uploadResponse.json();
+      if (!uploadResponse.ok || !uploadResult.url) throw new Error(uploadResult.error || "تعذر رفع الصورة الجديدة.");
+      const nextContent = { categories: content.categories.map(category => category.id === activeCategory.id ? {
+        ...category, questions: category.questions.map(item => item.id === question.id ? { ...item, imageUrl: uploadResult.url } : item)
+      } : category) };
+      const saved = await save(nextContent);
+      if (!saved) {
+        await fetch("/api/admin/manage-image", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({ url: uploadResult.url })
+        });
+        return;
+      }
+      if (question.imageUrl) {
+        await fetch("/api/admin/manage-image", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({ url: question.imageUrl })
+        });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر استبدال الصورة.");
+    } finally { setUploadingImage(false); }
   }
 
   function deleteQuestion(questionId: string) {
@@ -177,7 +242,19 @@ export default function ParagraphOneEditor() {
         {activeCategory.questions.map((question, index) => <article className="admin-content-question" key={question.id}>
           <div className="admin-content-question-top"><strong>السؤال {index + 1}</strong><button type="button" className="secondary" disabled={saving} onClick={() => deleteQuestion(question.id)}>حذف السؤال</button></div>
           {question.prompt ? <p>{question.prompt}</p> : <p className="admin-muted">السؤال يعتمد على الصورة.</p>}
-          {question.imageUrl ? <a href={question.imageUrl} target="_blank" rel="noreferrer" className="admin-content-image-link">فتح الصورة ↗</a> : <span className="admin-muted">لا توجد صورة مضافة</span>}
+          {question.imageUrl ? <div className="admin-content-image-manager">
+            <a href={question.imageUrl} target="_blank" rel="noreferrer" className="admin-content-image-link">
+              <img src={question.imageUrl} alt={`صورة السؤال ${index + 1}`} style={{ display: "block", maxWidth: "100%", maxHeight: 150, objectFit: "contain", borderRadius: 10, marginBottom: 8 }} />
+              فتح الصورة ↗
+            </a>
+            <div className="admin-inline-fields">
+              <label className="secondary" style={{ display: "inline-flex", alignItems: "center", cursor: uploadingImage ? "wait" : "pointer", padding: "8px 12px" }}>
+                استبدال الصورة
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploadingImage || saving} style={{ display: "none" }} onChange={event => { void replaceQuestionImage(question, event.target.files?.[0]); event.currentTarget.value = ""; }} />
+              </label>
+              <button type="button" className="secondary" disabled={uploadingImage || saving} onClick={() => void removeQuestionImage(question)}>حذف الصورة</button>
+            </div>
+          </div> : <span className="admin-muted">لا توجد صورة مضافة</span>}
           <p><b>الإجابة:</b> {question.answer}</p>
           {question.acceptedAnswers?.length ? <p className="admin-muted">إجابات مقبولة: {question.acceptedAnswers.join("، ")}</p> : null}
         </article>)}
