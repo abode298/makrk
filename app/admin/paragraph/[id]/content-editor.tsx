@@ -23,6 +23,7 @@ export default function ParagraphOneEditor() {
   const [imageUrl, setImageUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [imagePreview, setImagePreview] = useState("");
   const [answer, setAnswer] = useState("");
   const [acceptedAnswers, setAcceptedAnswers] = useState("");
 
@@ -51,6 +52,13 @@ export default function ParagraphOneEditor() {
   }
 
   useEffect(() => { void load(); }, []);
+
+  useEffect(() => {
+    if (!imageFile) { setImagePreview(""); return; }
+    const previewUrl = URL.createObjectURL(imageFile);
+    setImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [imageFile]);
 
   async function save(next: Content) {
     setSaving(true); setError(""); setNotice("");
@@ -155,7 +163,7 @@ export default function ParagraphOneEditor() {
         <textarea id="question-prompt" className="field" rows={2} value={questionPrompt} onChange={event => setQuestionPrompt(event.target.value)} placeholder="اكتب نص السؤال أو اتركه فارغاً إذا كانت الصورة هي السؤال." />
         <label className="field-label" htmlFor="question-image-file">اختيار صورة من الجوال (اختياري)</label>
         <input id="question-image-file" className="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => { setImageFile(event.target.files?.[0] || null); setImageUrl(""); }} />
-        {imageFile ? <p className="admin-muted">الصورة المختارة: {imageFile.name}</p> : null}
+        {imageFile ? <><p className="admin-muted">الصورة المختارة: {imageFile.name}</p>{imagePreview ? <img src={imagePreview} alt="معاينة الصورة المختارة" style={{ maxWidth: "100%", maxHeight: 180, objectFit: "contain", borderRadius: 12 }} /> : null}</> : null}
         <p className="admin-muted">أو أضف رابط صورة:</p>
         <input className="field" type="url" dir="ltr" value={imageUrl} onChange={event => { setImageUrl(event.target.value); if (event.target.value) setImageFile(null); }} placeholder="https://..." />
         <label className="field-label" htmlFor="question-answer">الإجابة الصحيحة</label>
