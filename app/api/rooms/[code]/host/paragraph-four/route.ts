@@ -102,6 +102,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
         game.submittedClue = null;
         game.status = "writing";
       } else if (body.action === "next_turn") {
+        if (game.status === "paragraph_complete")
+          return NextResponse.json({ error: "انتهت فقرة الشفرة بفوز أحد الفريقين." }, { status: 409 });
         if (game.status === "submitted")
           return NextResponse.json({ error: "راجع التلميح المرسل أولاً." }, { status: 409 });
         if (game.status === "writing" && Date.now() < new Date(game.deadlineAt).getTime())
@@ -144,7 +146,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
           return NextResponse.json({ error: "تم تسجيل نتيجة هذه الجولة مسبقاً." }, { status: 409 });
         game.roundHistory = [...(game.roundHistory || []), { round: game.round, result: "won", winnerTeamId }];
         game.paragraphWinner = Object.entries(wins).find(([, count]) => Number(count) >= 3)?.[0] || null;
-        game.status = "round_complete";
+        game.status = game.paragraphWinner ? "paragraph_complete" : "round_complete";
       } else {
         return NextResponse.json({ error: "الأمر غير معروف." }, { status: 400 });
       }
