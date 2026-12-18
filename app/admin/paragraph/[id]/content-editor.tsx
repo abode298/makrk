@@ -26,6 +26,10 @@ export default function ParagraphOneEditor() {
   const [imagePreview, setImagePreview] = useState("");
   const [answer, setAnswer] = useState("");
   const [acceptedAnswers, setAcceptedAnswers] = useState("");
+  const [editingQuestionId, setEditingQuestionId] = useState("");
+  const [editPrompt, setEditPrompt] = useState("");
+  const [editAnswer, setEditAnswer] = useState("");
+  const [editAcceptedAnswers, setEditAcceptedAnswers] = useState("");
 
   async function token() {
     if (!supabase) throw new Error("إعدادات الاتصال غير مكتملة. تحقق من إعدادات Supabase.");
@@ -185,6 +189,28 @@ export default function ParagraphOneEditor() {
     } finally { setUploadingImage(false); }
   }
 
+  function startEditingQuestion(question: Question) {
+    setEditingQuestionId(question.id);
+    setEditPrompt(question.prompt || "");
+    setEditAnswer(question.answer || "");
+    setEditAcceptedAnswers((question.acceptedAnswers || []).join("، "));
+  }
+
+  async function saveQuestionEdits(questionId: string) {
+    if (!activeCategory || !editAnswer.trim()) return;
+    const next = { categories: content.categories.map(category => category.id === activeCategory.id ? {
+      ...category,
+      questions: category.questions.map(question => question.id === questionId ? {
+        ...question,
+        prompt: editPrompt.trim(),
+        answer: editAnswer.trim(),
+        acceptedAnswers: editAcceptedAnswers.split("،").map(value => value.trim()).filter(Boolean)
+      } : question)
+    } : category) };
+    const saved = await save(next);
+    if (saved) setEditingQuestionId("");
+  }
+
   function deleteQuestion(questionId: string) {
     if (!activeCategory || !window.confirm("هل تريد حذف هذا السؤال؟")) return;
     const next = { categories: content.categories.map(category => category.id === activeCategory.id ? { ...category, questions: category.questions.filter(question => question.id !== questionId) } : category) };
@@ -240,8 +266,26 @@ export default function ParagraphOneEditor() {
       <h3 className="admin-content-list-title">أسئلة الفئة ({activeCategory.questions.length})</h3>
       {activeCategory.questions.length ? <div className="admin-content-question-list">
         {activeCategory.questions.map((question, index) => <article className="admin-content-question" key={question.id}>
-          <div className="admin-content-question-top"><strong>السؤال {index + 1}</strong><button type="button" className="secondary" disabled={saving} onClick={() => deleteQuestion(question.id)}>حذف السؤال</button></div>
-          {question.prompt ? <p>{question.prompt}</p> : <p className="admin-muted">السؤال يعتمد على الصورة.</p>}
+          <div className="admin-content-question-top">
+            <strong>السؤال {index + 1}</strong>
+            <div className="admin-inline-fields">
+              <button type="button" className="secondary" disabled={saving || uploadingImage} onClick={() => editingQuestionId === question.id ? setEditingQuestionId("") : startEditingQuestion(question)}>{editingQuestionId === question.id ? "إلغاء التعديل" : "تعديل السؤال"}</button>
+              <button type="button" className="secondary" disabled={saving || uploadingImage} onClick={() => deleteQuestion(question.id)}>حذف السؤال</button>
+            </div>
+          </div>
+          {editingQuestionId === question.id ? <div className="admin-new-paragraph">
+            <label className="field-label">نص السؤال أو التلميح</label>
+            <textarea className="field" rows={2} value={editPrompt} onChange={event => setEditPrompt(event.target.value)} maxLength={1000} />
+            <label className="field-label">الإجابة الصحيحة</label>
+            <input className="field" value={editAnswer} onChange={event => setEditAnswer(event.target.value)} maxLength={1000} required />
+            <label className="field-label">إجابات أخرى مقبولة (افصل بينها بفاصلة عربية)</label>
+            <input className="field" value={editAcceptedAnswers} onChange={event => setEditAcceptedAnswers(event.target.value)} />
+            <button type="button" className="primary" disabled={saving || !editAnswer.trim()} onClick={() => void saveQuestionEdits(question.id)}>حفظ تعديل السؤال</button>
+          </div> : <>
+            {question.prompt ? <p>{question.prompt}</p> : <p className="admin-muted">السؤال يعتمد على الصورة.</p>}
+            <p><b>الإجابة:</b> {question.answer}</p>
+            {question.acceptedAnswers?.length ? <p className="admin-muted">إجابات مقبولة: {question.acceptedAnswers.join("، ")}</p> : null}
+          </>}
           {question.imageUrl ? <div className="admin-content-image-manager">
             <a href={question.imageUrl} target="_blank" rel="noreferrer" className="admin-content-image-link">
               <img src={question.imageUrl} alt={`صورة السؤال ${index + 1}`} style={{ display: "block", maxWidth: "100%", maxHeight: 150, objectFit: "contain", borderRadius: 10, marginBottom: 8 }} />
@@ -255,8 +299,6 @@ export default function ParagraphOneEditor() {
               <button type="button" className="secondary" disabled={uploadingImage || saving} onClick={() => void removeQuestionImage(question)}>حذف الصورة</button>
             </div>
           </div> : <span className="admin-muted">لا توجد صورة مضافة</span>}
-          <p><b>الإجابة:</b> {question.answer}</p>
-          {question.acceptedAnswers?.length ? <p className="admin-muted">إجابات مقبولة: {question.acceptedAnswers.join("، ")}</p> : null}
         </article>)}
       </div> : <p className="admin-muted">ما أضفت أسئلة لهذه الفئة بعد.</p>}
     </> : null}
