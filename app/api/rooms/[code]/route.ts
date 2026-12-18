@@ -58,6 +58,25 @@ export async function GET(_request: Request, context: { params: { code: string }
           categoryName: rawState.paragraphOne.currentQuestion.categoryName
         } : null
       } : null,
+      paragraphTwo: rawState.paragraphTwo ? (() => {
+        const g = rawState.paragraphTwo;
+        const team = g.teams?.[g.activeTeamIndex];
+        const q = team?.questions?.[team?.questionIndex];
+        return {
+          status: String(g.status || "playing"),
+          teams: Array.isArray(g.teams) ? g.teams.map((t: any) => ({ id: t.id, name: t.name, total: Number(t.total || 0), completed: Number(t.questionIndex || 0) })) : [],
+          activeTeamId: team?.id || null,
+          activeTeamName: team?.name || null,
+          questionNumber: Number(team?.questionIndex || 0) + 1,
+          prompt: q?.prompt || "",
+          currentPoints: Number(team?.currentPoints ?? 70),
+          attemptsLeft: Number(team?.attemptsLeft ?? 3),
+          revealedHints: Array.isArray(team?.revealedHints) ? team.revealedHints.map((i: number) => ({ index: i, text: q?.hints?.[i] || "" })) : [],
+          message: String(g.message || ""),
+          finalScores: Array.isArray(g.finalScores) ? g.finalScores : null,
+          winnerTeamId: g.winnerTeamId || null
+        };
+      })() : null,
       paragraphFive: rawState.paragraphFive ? {
         status: String(rawState.paragraphFive.status || "playing"),
         activeTeamIndex: Number(rawState.paragraphFive.activeTeamIndex) || 0,

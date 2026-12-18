@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphOne?: any; paragraphFour?: any; paragraphFive?: any };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphOne?: any; paragraphTwo?: any; paragraphFour?: any; paragraphFive?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
@@ -68,6 +68,21 @@ export default function TVPage() {
             {gameState.paragraphOne.currentQuestion?.imageUrl ? <img src={gameState.paragraphOne.currentQuestion.imageUrl} alt="صورة التحدي" style={{display:"block",width:"100%",maxHeight:"48vh",objectFit:"contain",borderRadius:16,margin:"18px auto",background:"rgba(0,0,0,.2)"}} /> : <p>بانتظار الصورة...</p>}
             {gameState.paragraphOne.currentQuestion?.categoryName ? <p>{gameState.paragraphOne.currentQuestion.categoryName}</p> : null}
             {gameState.paragraphOne.status==="paragraph_complete" ? <p className="tv-waiting">الفائز: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.winnerTeamId)?.name || "—"}</p> : <p className="tv-waiting">جاوبوا قبل انتهاء الوقت!</p>}
+          </section> : null}
+          {gameState?.currentParagraph===2 && gameState.paragraphTwo ? <section style={{marginTop:24,width:"100%"}}>
+            <h2>اكشط وأخسر</h2>
+            {gameState.paragraphTwo.status==="paragraph_complete" ? <>
+              <h3 className="tv-waiting">انتهت الفقرة — {gameState.paragraphTwo.message}</h3>
+              <div className="tv-teams">{gameState.paragraphTwo.finalScores?.map((s:any)=><div className="tv-team" key={s.teamId}><strong>{s.teamName}</strong><span>{s.total} نقطة</span></div>)}</div>
+            </> : <>
+              <h3>الفريق الحالي: {gameState.paragraphTwo.activeTeamName}</h3>
+              <p>السؤال {gameState.paragraphTwo.questionNumber} من 3</p>
+              <div className="tv-code" style={{fontSize:25,marginTop:14}}>{gameState.paragraphTwo.prompt}</div>
+              <div className="tv-teams" style={{marginTop:16}}>{gameState.paragraphTwo.teams?.map((t:any)=><div className="tv-team" key={t.id}><strong>{t.name}</strong><span>{t.total} نقطة</span><small>{t.completed}/3 أسئلة</small></div>)}</div>
+              <p>رصيد السؤال: {gameState.paragraphTwo.currentPoints} نقطة — المحاولات: {gameState.paragraphTwo.attemptsLeft}</p>
+              <div style={{display:"grid",gap:8,marginTop:12}}>{[0,1,2,3,4,5].map((i:number)=><div key={i} style={{padding:12,border:"1px solid rgba(255,255,255,.16)",borderRadius:10}}>{gameState.paragraphTwo.revealedHints?.some((h:any)=>h.index===i) ? gameState.paragraphTwo.revealedHints.find((h:any)=>h.index===i)?.text : "التلميح "+(i+1)+" — مقفل"}</div>)}</div>
+              {gameState.paragraphTwo.message ? <p className="tv-waiting">{gameState.paragraphTwo.message}</p> : <p className="tv-waiting">الإجابة عند المضيف — فكروا في الحل!</p>}
+            </>}
           </section> : null}
           {gameState?.currentParagraph===5 && gameState.paragraphFive ? <section style={{marginTop:24,width:"100%"}}><h2>الأوسكاري بدون كلام</h2><p>الفريق الحالي: {gameState.paragraphFive.participants?.[gameState.paragraphFive.activeTeamIndex]?.teamName}</p><div className="tv-teams">{gameState.paragraphFive.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphFive.scores?.[p.teamId]||0} نقطة</span></div>)}</div><p className="tv-waiting">{gameState.paragraphFive.status==="paragraph_complete"?"انتهت الفقرة": "الممثل يشرح الكلمة بدون كلام!"}</p></section> : gameState?.currentParagraph===4 && gameState.paragraphFour ? <section style={{marginTop:24,width:"100%"}}>
             <h2>الشفرة — الجولة {gameState.paragraphFour.round} من 5</h2>
