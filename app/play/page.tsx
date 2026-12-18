@@ -24,7 +24,7 @@ export default function PlayPage(){
   update();const timer=window.setInterval(update,250);return()=>window.clearInterval(timer);
  },[game?.deadlineAt]);
  useEffect(()=>{
-  if(!activeRef.current||game?.status!=="writing"||!draft.trim()||!code||!token)return;
+  if(!activeRef.current||game?.status!=="writing"||!code||!token)return;
   const timer=window.setTimeout(async()=>{
    try{await fetch(`/api/rooms/${encodeURIComponent(code)}/player/paragraph-four`,{method:"PATCH",headers:{"Content-Type":"application/json","x-player-token":token},body:JSON.stringify({action:"draft",text:draft})});}
    catch{}

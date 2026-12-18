@@ -100,10 +100,16 @@ export async function PATCH(request: Request, context: { params: { code: string 
         game.submittedClue = null;
         game.status = "writing";
       } else if (body.action === "next_turn") {
-        if (game.round >= 5) return NextResponse.json({ error: "اكتملت الجولات الخمس." }, { status: 409 });
+        if (game.status === "submitted")
+          return NextResponse.json({ error: "راجع التلميح المرسل أولاً." }, { status: 409 });
+        if (game.status === "writing" && Date.now() < new Date(game.deadlineAt).getTime())
+          return NextResponse.json({ error: "لم ينته وقت اللاعب بعد." }, { status: 409 });
         const nextIndex = 1 - Number(game.activeTeamIndex || 0);
         const startsNewRound = game.status === "round_complete" || nextIndex === 0;
-        if (startsNewRound) {
+        if (startsNewRound && game.round >= 5) {
+          game.status = "paragraph_complete";
+          game.activeTeamIndex = nextIndex;
+        } else if (startsNewRound) {
           const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 4).maybeSingle();
           if (contentRow.error) throw contentRow.error;
           const used = new Set(game.usedWordIds || []);
@@ -125,6 +131,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
         game.draft = ""; game.submittedClue = null; game.visibleClue = ""; game.status = "writing";
         gameState.currentRound = game.round;
       } else if (body.action === "award_round") {
+        if (game.status !== "guessing")
+          return NextResponse.json({ error: "لا يمكن تسجيل فوز قبل اعتماد التلميح." }, { status: 409 });
         const winnerTeamId = typeof body.winnerTeamId === "string" ? body.winnerTeamId : "";
         if (!game.participants.some((p: any) => p.teamId === winnerTeamId))
           return NextResponse.json({ error: "الفريق الفائز غير صحيح." }, { status: 400 });

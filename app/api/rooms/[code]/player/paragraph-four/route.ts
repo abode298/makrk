@@ -71,7 +71,6 @@ export async function PATCH(request: Request, context: { params: { code: string 
     const nextGame = { ...game };
     if (body.action === "draft") {
       const draft = typeof body.text === "string" ? body.text.slice(0, 240) : "";
-      if (!draft.trim()) return NextResponse.json({ error: "اكتب التلميح أولاً." }, { status: 400 });
       nextGame.draft = draft;
     } else if (body.action === "submit") {
       const clue = typeof body.text === "string" ? body.text.trim().slice(0, 240) : "";

@@ -49,7 +49,7 @@ export default function ParagraphFourHostPage() {
   }
   const participants=game?.participants||[];
   const active=participants[game?.activeTeamIndex||0];
-  const finished=game?.round>=5&&game?.status==="round_complete";
+  const finished=game?.status==="paragraph_complete"||(game?.round>=5&&game?.status==="round_complete");
   return <main className="subpage">
     <header className="subnav"><Link href="/host" className="brand">MAKRK<span>مكرك</span></Link><Link href="/host" className="back">لوحة المضيف ←</Link></header>
     <section className="panel">
