@@ -20,19 +20,20 @@ if(participants.some(x=>!x))return NextResponse.json({error:"يجب وجود ل�
 const words:Word[]=(row?.content?.categories||[]).flatMap((c:any)=>(Array.isArray(c.questions)?c.questions:[]).map((q:any)=>({id:String(q.id||q.prompt||q.answer||""),answer:String(q.answer||q.prompt||"").trim(),categoryName:String(c.name||"")})).filter((w:Word)=>w.id&&w.answer));
 if(!words.length)return NextResponse.json({error:"أضف كلمات في إدارة الفقرة الخامسة أولاً."},{status:409});
 const first=pick(words)!;const remaining=words.filter(w=>w.id!==first.id);
-game={status:"playing",activeTeamIndex:0,participants,scores:{},deadlineAt:deadline(),currentWord:first,remainingWords:remaining,skippedWords:[],usedWordIds:[first.id],startedAt:new Date().toISOString()};
+game={status:"playing",activeTeamIndex:0,participants,scores:{},deadlineAt:deadline(),currentWord:first,remainingWords:remaining,skippedWords:[],skippedWordIds:[],usedWordIds:[first.id],startedAt:new Date().toISOString()};
 state={...state,phase:"paragraph5",currentParagraph:5,currentRound:1,paragraphFive:game};
 }else{
 if(state.currentParagraph!==5||!game.participants)return NextResponse.json({error:"فقرة الأوسكاري لم تبدأ."},{status:409});
-if(game.status!=="playing")return NextResponse.json({error:"انتهت الفقرة."},{status:409});
+if(game.status!=="playing"&&!(game.status==="words_complete"&&(body.action==="next_team"||body.action==="finish_turn")))return NextResponse.json({error:"انتهت الفقرة."},{status:409});
 if(body.action==="correct"||body.action==="pass"){
+if(game.status!=="playing")return NextResponse.json({error:"لا توجد كلمات متبقية."},{status:409});
 if(Date.now()>=new Date(game.deadlineAt).getTime())return NextResponse.json({error:"انتهى وقت الفريق."},{status:409});
 if(body.action==="correct")game.scores={...game.scores,[game.participants[game.activeTeamIndex].teamId]:Number(game.scores?.[game.participants[game.activeTeamIndex].teamId]||0)+1};
-if(body.action==="pass"){if(game.currentWord)game.skippedWords=[...(game.skippedWords||[]),game.currentWord];const n=game.remainingWords?.length?game.remainingWords.shift():(game.skippedWords?.length>1?game.skippedWords.shift():null);if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];}else{game.currentWord=null;game.status="words_complete";}}
+if(body.action==="pass"){if(game.currentWord&&!(game.skippedWordIds||[]).includes(game.currentWord.id)){game.skippedWords=[...(game.skippedWords||[]),game.currentWord];game.skippedWordIds=[...(game.skippedWordIds||[]),game.currentWord.id];}const n=game.remainingWords?.length?game.remainingWords.shift():null;if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];}else{game.currentWord=null;game.status="words_complete";}}
 else{const n=nextWord(game);if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];}else{game.currentWord=null;game.status="words_complete";}}
 }else if(body.action==="next_team"||body.action==="finish_turn"){
 if(Date.now()<new Date(game.deadlineAt).getTime()&&body.action!=="finish_turn")return NextResponse.json({error:"لم ينته الوقت بعد."},{status:409});
-if(game.activeTeamIndex===0){game.activeTeamIndex=1;game.deadlineAt=deadline();const n=nextWord(game);if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];game.status="playing";}else game.status="words_complete";}
+if(game.activeTeamIndex===0){const n=nextWord(game);if(n){game.activeTeamIndex=1;game.deadlineAt=deadline();game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];game.status="playing";}else{game.status="paragraph_complete";game.currentWord=null;}}
 else{game.status="paragraph_complete";game.currentWord=null;}
 }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
 }
