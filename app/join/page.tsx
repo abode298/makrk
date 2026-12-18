@@ -52,6 +52,13 @@ export default function JoinPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "تعذر الانضمام.");
+      if (typeof result.playerToken !== "string" || !result.player?.id) throw new Error("تعذر حفظ صلاحية اللاعب. حاول الانضمام مرة أخرى.");
+      localStorage.setItem(`makrk-player-${code.trim().toUpperCase()}`, JSON.stringify({
+        token: result.playerToken,
+        playerId: result.player.id,
+        displayName: result.player.display_name,
+        teamId: result.player.team_id
+      }));
       setJoined(`أهلاً ${result.player.display_name}! انضممت إلى ${result.teamName}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "حدث خطأ.");

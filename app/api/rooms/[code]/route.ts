@@ -100,14 +100,16 @@ export async function POST(request: Request, context: { params: { code: string }
     if ((count || 0) >= team.capacity)
       return NextResponse.json({ error: "هذا الفريق اكتمل. اختر فريقاً آخر." }, { status: 409 });
 
+    const playerToken = randomBytes(32).toString("hex");
+    const playerTokenHash = createHash("sha256").update(playerToken).digest("hex");
     const { data: player, error: insertError } = await supabase
       .from("players")
-      .insert({ room_id: room.id, team_id: team.id, display_name: name })
+      .insert({ room_id: room.id, team_id: team.id, display_name: name, player_token_hash: playerTokenHash })
       .select("id, display_name, team_id")
       .single();
     if (insertError) throw insertError;
 
-    return NextResponse.json({ player, teamName: team.name }, { status: 201 });
+    return NextResponse.json({ player, playerToken, teamName: team.name }, { status: 201 });
   } catch (error) {
     console.error("Player join failed:", error);
     return NextResponse.json({ error: "تعذر الانضمام. حاول مرة أخرى." }, { status: 500 });
