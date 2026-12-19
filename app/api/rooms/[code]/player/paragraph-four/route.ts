@@ -42,6 +42,8 @@ export async function GET(request: Request, context: { params: { code: string } 
         round: game.round, status: game.status, activeTeamIndex: game.activeTeamIndex,
         participants: game.participants?.map((p: any) => ({ teamId: p.teamId, teamName: p.teamName, playerId: p.playerId, playerName: p.playerName })),
         deadlineAt: isActivePlayer ? game.deadlineAt : null,
+        paused: Boolean(game.paused),
+        remainingMs: isActivePlayer && game.paused ? Number(game.remainingMs) || 0 : null,
         draft: isActivePlayer ? game.draft : "",
         visibleClue: game.visibleClue || "",
         wins: game.wins || {}
@@ -63,7 +65,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
     const active = game.participants?.[game.activeTeamIndex];
     if (active?.playerId !== auth.player.id)
       return NextResponse.json({ error: "ليس دورك الحالي في إعطاء التلميح." }, { status: 403 });
-    if (Date.now() >= new Date(game.deadlineAt).getTime())
+    if (game.paused) return NextResponse.json({ error: "المؤقت متوقف مؤقتاً." }, { status: 409 });
+    if (!game.deadlineAt || Date.now() >= new Date(game.deadlineAt).getTime())
       return NextResponse.json({ error: "انتهى وقت التلميح." }, { status: 409 });
     if (game.status !== "writing")
       return NextResponse.json({ error: "لا يمكن تعديل التلميح في هذه المرحلة." }, { status: 409 });

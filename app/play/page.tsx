@@ -19,10 +19,11 @@ export default function PlayPage(){
  },[]);
  useEffect(()=>{if(!code||!token)return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),1100);return()=>window.clearInterval(timer);},[code,token]);
  useEffect(()=>{
+  if(game?.paused){setSeconds(Math.ceil((Number(game.remainingMs)||0)/1000));return;}
   if(!game?.deadlineAt){setSeconds(30);return;}
   const update=()=>setSeconds(Math.max(0,Math.ceil((new Date(game.deadlineAt).getTime()-Date.now())/1000)));
   update();const timer=window.setInterval(update,250);return()=>window.clearInterval(timer);
- },[game?.deadlineAt]);
+ },[game?.deadlineAt,game?.paused,game?.remainingMs]);
  useEffect(()=>{
   if(!activeRef.current||game?.status!=="writing"||!code||!token)return;
   const timer=window.setTimeout(async()=>{
@@ -43,7 +44,7 @@ export default function PlayPage(){
  {!game?<p className="muted">{error||"بانتظار بدء الفقرة من المضيف..."}</p>:<>
  <h2>الجولة {game.round} من 5</h2>
  <p className="muted">{isActive?"أنت صاحب الدور. أعطِ زميلك تلميحاً دون كشف الكلمة.":"انتظر دور فريقك، وتابع التلميح المعروض."}</p>
- <p>الوقت المتبقي: <strong>{isActive?seconds:"—"}</strong></p>
+ <p>الوقت المتبقي: <strong>{isActive?seconds:"—"}</strong> {isActive&&game.paused?"(المؤقت متوقف)":""}</p>
  {game.visibleClue&&<div className="session-box"><strong>التلميح المعتمد</strong><p>{game.visibleClue}</p></div>}
  {isActive&&game.status==="writing"?<>
  <label className="field-label" htmlFor="clue">اكتب تلميحك</label>
