@@ -70,12 +70,18 @@ export async function PUT(request: NextRequest) {
             !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex > 6))
         return NextResponse.json({ error: "أضف سؤالاً واحداً على الأقل، وأكمل السؤال والخيارات السبعة وحدد الإجابة الصحيحة لكل سؤال." }, { status: 400 });
     } else if (paragraphNumber === 10) {
-      if (!Array.isArray(content.questions) || content.questions.length !== 3 ||
-          content.questions.some((q: any) => typeof q.id !== "string" || !q.id.trim() ||
-            typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 ||
-            !Array.isArray(q.options) || q.options.length !== 5 ||
-            q.options.some((option: any) => typeof option !== "string" || !option.trim() || option.length > 300)))
-        return NextResponse.json({ error: "أكمل الأسئلة الثلاثة والخيارات الخمسة لكل سؤال." }, { status: 400 });
+      const validQuestion = (q: any) => typeof q.id === "string" && Boolean(q.id.trim()) &&
+        typeof q.prompt === "string" && Boolean(q.prompt.trim()) && q.prompt.length <= 1000 &&
+        Array.isArray(q.options) && q.options.length === 5 &&
+        q.options.every((option: any) => typeof option === "string" && Boolean(option.trim()) && option.length <= 300);
+      const validCategories = Array.isArray(content.categories) && content.categories.length > 0 &&
+        content.categories.every((category: any) => typeof category.id === "string" && Boolean(category.id.trim()) &&
+          typeof category.name === "string" && Boolean(category.name.trim()) && category.name.length <= 80 &&
+          Array.isArray(category.questions) && category.questions.length === 3 && category.questions.every(validQuestion));
+      const validLegacyQuestions = Array.isArray(content.questions) && content.questions.length === 3 &&
+        content.questions.every(validQuestion);
+      if (!validCategories && !validLegacyQuestions)
+        return NextResponse.json({ error: "أكمل فئة واحدة على الأقل، وفي كل فئة ثلاثة أسئلة وخمسة خيارات لكل سؤال." }, { status: 400 });
     } else if (paragraphNumber === 9) {
       if (!Array.isArray(content.categories) || content.categories.length < 1 ||
           content.categories.some((category: any) => typeof category.id !== "string" || !category.id.trim() ||
