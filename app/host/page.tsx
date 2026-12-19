@@ -28,8 +28,11 @@ export default function HostPage() {
     let active = true;
     async function restoreSession() {
       try {
+        const requestedCode = new URLSearchParams(window.location.search).get("code")?.trim().toUpperCase() || "";
         const keys = Object.keys(sessionStorage).filter(key => key.startsWith("makrk-host-"));
-        const key = keys[keys.length - 1];
+        const key = requestedCode
+          ? `makrk-host-${requestedCode}`
+          : keys[keys.length - 1];
         if (!key) return;
         const code = key.replace("makrk-host-", "");
         const token = sessionStorage.getItem(key) || "";
