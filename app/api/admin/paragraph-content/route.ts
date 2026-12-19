@@ -46,8 +46,9 @@ export async function PUT(request: NextRequest) {
     if (paragraphNumber === 11) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
-            !Array.isArray(c.questions) || c.questions.length !== 6 || c.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 300)))
-        return NextResponse.json({ error: "كل فئة تحتاج اسماً وست كلمات أو عبارات مكتملة." }, { status: 400 });
+            !Array.isArray(c.questions) || c.questions.length !== 6 || c.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 300) ||
+            !Array.isArray(c.risks) || c.risks.length !== 10 || c.risks.some((word: any) => typeof word !== "string" || !word.trim() || word.length > 300)))
+        return NextResponse.json({ error: "كل فئة تحتاج اسماً وست كلمات عادية وعشر كلمات مخاطرة مكتملة." }, { status: 400 });
     } else if (paragraphNumber === 6) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
