@@ -177,7 +177,8 @@ select.field{appearance:auto;color-scheme:dark}
 .paragraph-two-actions button{margin:0;min-width:0;padding:12px 8px}
 @media(max-width:600px){
   .paragraph-two-host-controls{padding:13px;margin-top:20px}
-  .paragraph-two-hints{grid-template-columns:1fr}
+  .paragraph-two-hints{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .paragraph-two-hint{padding:9px 5px;text-align:center;font-size:12px;line-height:1.6}
   .paragraph-two-stats{grid-template-columns:1fr}
   .paragraph-two-actions{grid-template-columns:1fr}
   .paragraph-two-actions button{width:100%}
