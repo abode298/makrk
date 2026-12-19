@@ -52,8 +52,14 @@ export async function PUT(request: NextRequest) {
             !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex > 6))
         return NextResponse.json({ error: "أضف سؤالاً واحداً على الأقل، وأكمل السؤال والخيارات السبعة وحدد الإجابة الصحيحة لكل سؤال." }, { status: 400 });
     } else if (paragraphNumber === 9) {
-      if (!Array.isArray(content.questions) || content.questions.length < 1 || content.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 || !Number.isSafeInteger(Number(q.answer)) || Math.abs(Number(q.answer)) > 1000000000))
-        return NextResponse.json({ error: "أضف سؤالاً واحداً على الأقل، ولكل سؤال إجابة رقمية صحيحة." }, { status: 400 });
+      if (!Array.isArray(content.categories) || content.categories.length < 1 || content.categories.length > 100 ||
+          content.categories.some((category: any) => typeof category.id !== "string" || !category.id.trim() ||
+            typeof category.name !== "string" || !category.name.trim() || category.name.length > 80 ||
+            !Array.isArray(category.questions) || category.questions.length !== 5 ||
+            category.questions.some((q: any) => typeof q.id !== "string" || !q.id.trim() ||
+              typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 ||
+              !Number.isSafeInteger(Number(q.answer)) || Math.abs(Number(q.answer)) > 1000000000)))
+        return NextResponse.json({ error: "أضف فئة واحدة على الأقل، ولكل فئة خمسة أسئلة مكتملة بإجابات رقمية صحيحة." }, { status: 400 });
     } else if (paragraphNumber === 7) {
       if (!Array.isArray(content.questions) || content.questions.length < 1 || content.questions.length > 100 || content.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 || !["together", "against"].includes(q.type)))
         return NextResponse.json({ error: "أضف أسئلة صحيحة وحدد نوع التخاطر لكل سؤال." }, { status: 400 });
