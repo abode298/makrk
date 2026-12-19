@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
+type RoomPlayer = { id: string; display_name: string; team_id: string };
 type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any };
 
 export default function TVPage() {
@@ -12,6 +13,9 @@ export default function TVPage() {
   const [roomStatus, setRoomStatus] = useState("waiting");
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [selection, setSelection] = useState<any>(null);
+  const lastSelectionKey = useRef("");
   const [error, setError] = useState("");
   const [paragraphOneSeconds, setParagraphOneSeconds] = useState(0);
 
@@ -31,6 +35,7 @@ export default function TVPage() {
           setRoomStatus(result.room.status);
           setGameState(result.room.gameState || null);
           setTeams(result.teams);
+          setPlayers(result.players || []);
           setError("");
         }
       } catch (err) {
@@ -43,6 +48,32 @@ export default function TVPage() {
   }, []);
 
   useEffect(() => {
+    const paragraph = gameState?.currentParagraph;
+    const game = paragraph === 3 ? gameState?.paragraphThree : paragraph === 4 ? gameState?.paragraphFour : paragraph === 5 ? gameState?.paragraphFive : null;
+    const participants = Array.isArray(game?.participants) ? game.participants : [];
+    if (participants.length < 2 || !participants.every((p: any) => p?.playerName && p?.teamId)) return;
+    const key = `${paragraph}:${game.round || game.status}:${participants.map((p: any) => p.playerId || p.playerName).join("|")}`;
+    if (lastSelectionKey.current === key) return;
+    lastSelectionKey.current = key;
+    const sides = participants.slice(0, 2).map((p: any) => ({
+      teamName: p.teamName,
+      selectedName: p.playerName,
+      names: players.filter(player => player.team_id === p.teamId).map(player => player.display_name)
+    }));
+    if (sides.some((side: any) => !side.names.length)) return;
+    setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false });
+    const spin = window.setInterval(() => {
+      setSelection((current: any) => current ? ({ ...current, names: current.sides.map((side: any) => side.names[Math.floor(Math.random() * side.names.length)]) }) : current);
+    }, 85);
+    const finish = window.setTimeout(() => {
+      window.clearInterval(spin);
+      setSelection((current: any) => current ? ({ ...current, names: current.sides.map((side: any) => side.selectedName), done: true }) : current);
+      window.setTimeout(() => setSelection(null), 2400);
+    }, 3000);
+    return () => { window.clearInterval(spin); window.clearTimeout(finish); };
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.status, players]);
+
+  useEffect(() => {
     const deadlineAt = gameState?.paragraphOne?.deadlineAt;
     if (!deadlineAt || gameState?.paragraphOne?.status !== "playing") { setParagraphOneSeconds(0); return; }
     const update = () => setParagraphOneSeconds(Math.max(0, Math.ceil((new Date(deadlineAt).getTime() - Date.now()) / 1000)));
@@ -53,6 +84,7 @@ export default function TVPage() {
 
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
+    {selection ? <div className="tv-selection-overlay" dir="rtl"><div className="tv-selection-title">{selection.done ? "تم اختيار المشاركين!" : "اختيار المشاركين"}</div><div className="tv-selection-sides">{selection.sides.map((side:any,index:number)=><div className={`tv-selection-side ${selection.done ? "selected" : "spinning"}`} key={side.teamName}><span>{side.teamName}</span><strong>{selection.names[index]}</strong><small>{selection.done ? "المشارك المختار" : "جارٍ الاختيار..."}</small></div>)}</div></div> : null}
     <div className="tv-center">
       <span className="eyebrow">غرفة اللعب</span>
       <h1>{roomName || "جاهزين؟"}<br /><em>للتحدي!</em></h1>

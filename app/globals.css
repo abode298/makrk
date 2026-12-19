@@ -183,3 +183,19 @@ select.field{appearance:auto;color-scheme:dark}
   .paragraph-two-actions{grid-template-columns:1fr}
   .paragraph-two-actions button{width:100%}
 }
+
+/* Synchronized two-team random player draw on the TV */
+.tv-selection-overlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:5vw;background:radial-gradient(ellipse at center,#241743 0%,rgba(7,7,13,.98) 72%);animation:tv-selection-in .35s ease-out}
+.tv-selection-title{font-size:clamp(28px,5vw,58px);font-weight:900;color:var(--cyan);text-shadow:0 0 24px rgba(91,217,237,.25)}
+.tv-selection-sides{direction:rtl;width:min(1100px,100%);display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3vw,34px)}
+.tv-selection-side{min-height:clamp(190px,32vh,330px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 12px;border:2px solid rgba(255,255,255,.16);border-radius:24px;background:linear-gradient(145deg,rgba(147,100,255,.18),rgba(255,255,255,.035));box-shadow:0 18px 70px rgba(0,0,0,.25)}
+.tv-selection-side strong{font-size:clamp(25px,5vw,58px);font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.tv-selection-side span{font-size:clamp(16px,2.4vw,25px);color:var(--muted)}
+.tv-selection-side small{font-size:clamp(12px,1.8vw,17px);color:var(--cyan)}
+.tv-selection-side.spinning strong{animation:tv-name-pulse .2s infinite alternate}
+.tv-selection-side.selected{border-color:var(--cyan);background:linear-gradient(145deg,rgba(91,217,237,.18),rgba(147,100,255,.12));box-shadow:0 0 45px rgba(91,217,237,.18)}
+.tv-selection-side.selected strong{color:#fff;text-shadow:0 0 24px rgba(91,217,237,.4);animation:tv-name-reveal .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes tv-selection-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@keyframes tv-name-pulse{from{opacity:.7;transform:scale(.98)}to{opacity:1;transform:scale(1.02)}}
+@keyframes tv-name-reveal{from{opacity:.25;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
+@media(max-width:600px){.tv-selection-overlay{gap:20px;padding:18px}.tv-selection-sides{gap:10px}.tv-selection-side{min-height:210px;padding:15px 8px;border-radius:16px;gap:12px}.tv-selection-side strong{font-size:clamp(20px,5vw,32px)}}

@@ -77,11 +77,11 @@ export async function GET(_request: Request, context: { params: { code: string }
           winnerTeamId: g.winnerTeamId || null
         };
       })() : null,
-      paragraphThree: rawState.paragraphThree ? (() => { const g = rawState.paragraphThree; return { round:Number(g.round)||1, status:String(g.status||"bidding"), participants:Array.isArray(g.participants)?g.participants.map((p:any)=>({teamId:p.teamId,teamName:p.teamName,playerName:p.playerName})):[], activeBidderIndex:Number(g.activeBidderIndex)||0, bids:g.bids&&typeof g.bids==="object"?g.bids:{}, highBid:Number(g.highBid)||0, highBidTeamId:g.highBidTeamId||null, challengeCount:Number(g.challengeCount)||0, deadlineAt:g.deadlineAt||null, message:String(g.message||""), roundWinnerTeamId:g.roundWinnerTeamId||null, winnerTeamId:g.winnerTeamId||null, history:Array.isArray(g.history)?g.history:[], auction:g.currentAuction||g.auctions?.[g.round-1] ? {prompt:(g.currentAuction||g.auctions?.[g.round-1])?.prompt||"",categoryName:(g.currentAuction||g.auctions?.[g.round-1])?.categoryName||""}:null }; })() : null,
+      paragraphThree: rawState.paragraphThree ? (() => { const g = rawState.paragraphThree; return { round:Number(g.round)||1, status:String(g.status||"bidding"), participants:Array.isArray(g.participants)?g.participants.map((p:any)=>({teamId:p.teamId,teamName:p.teamName,playerId:p.playerId,playerName:p.playerName})):[], activeBidderIndex:Number(g.activeBidderIndex)||0, bids:g.bids&&typeof g.bids==="object"?g.bids:{}, highBid:Number(g.highBid)||0, highBidTeamId:g.highBidTeamId||null, challengeCount:Number(g.challengeCount)||0, deadlineAt:g.deadlineAt||null, message:String(g.message||""), roundWinnerTeamId:g.roundWinnerTeamId||null, winnerTeamId:g.winnerTeamId||null, history:Array.isArray(g.history)?g.history:[], auction:g.currentAuction||g.auctions?.[g.round-1] ? {prompt:(g.currentAuction||g.auctions?.[g.round-1])?.prompt||"",categoryName:(g.currentAuction||g.auctions?.[g.round-1])?.categoryName||""}:null }; })() : null,
       paragraphFive: rawState.paragraphFive ? {
         status: String(rawState.paragraphFive.status || "playing"),
         activeTeamIndex: Number(rawState.paragraphFive.activeTeamIndex) || 0,
-        participants: Array.isArray(rawState.paragraphFive.participants) ? rawState.paragraphFive.participants.map((p: any) => ({ teamId: p.teamId, teamName: p.teamName, playerName: p.playerName })) : [],
+        participants: Array.isArray(rawState.paragraphFive.participants) ? rawState.paragraphFive.participants.map((p: any) => ({ teamId: p.teamId, teamName: p.teamName, playerId: p.playerId, playerName: p.playerName })) : [],
         scores: rawState.paragraphFive.scores && typeof rawState.paragraphFive.scores === "object" ? rawState.paragraphFive.scores : {},
         deadlineAt: rawState.paragraphFive.deadlineAt || null
       } : null,
@@ -90,7 +90,7 @@ export async function GET(_request: Request, context: { params: { code: string }
         status: String(rawState.paragraphFour.status || "writing"),
         activeTeamIndex: Number(rawState.paragraphFour.activeTeamIndex) || 0,
         participants: Array.isArray(rawState.paragraphFour.participants) ? rawState.paragraphFour.participants.map((p: any) => ({
-          teamId: p.teamId, teamName: p.teamName, playerName: p.playerName
+          teamId: p.teamId, teamName: p.teamName, playerId: p.playerId, playerName: p.playerName
         })) : [],
         visibleClue: String(rawState.paragraphFour.visibleClue || ""),
         wins: rawState.paragraphFour.wins && typeof rawState.paragraphFour.wins === "object" ? rawState.paragraphFour.wins : {}
@@ -110,7 +110,8 @@ export async function GET(_request: Request, context: { params: { code: string }
         joinOpen: room.join_open,
         gameState: publicGameState
       },
-      teams: teamList
+      teams: teamList,
+      players: (players || []).map((player: any) => ({ id: player.id, display_name: player.display_name, team_id: player.team_id }))
     });
   } catch (error) {
     console.error("Room lookup failed:", error);
