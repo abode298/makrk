@@ -169,7 +169,9 @@ export default function HostPage() {
                 ? `/host/paragraph-one?code=${encodeURIComponent(room.code)}`
                 : paragraphNumber === 2
                   ? `/host/paragraph-two?code=${encodeURIComponent(room.code)}`
-                  : paragraphNumber === 4
+                  : paragraphNumber === 3
+                    ? `/host/paragraph-three?code=${encodeURIComponent(room.code)}`
+                    : paragraphNumber === 4
                     ? `/host/paragraph-four?code=${encodeURIComponent(room.code)}`
                     : paragraphNumber === 5
                       ? `/host/paragraph-five?code=${encodeURIComponent(room.code)}`

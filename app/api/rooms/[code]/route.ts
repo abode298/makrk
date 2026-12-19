@@ -77,6 +77,7 @@ export async function GET(_request: Request, context: { params: { code: string }
           winnerTeamId: g.winnerTeamId || null
         };
       })() : null,
+      paragraphThree: rawState.paragraphThree ? (() => { const g = rawState.paragraphThree; return { round:Number(g.round)||1, status:String(g.status||"bidding"), participants:Array.isArray(g.participants)?g.participants.map((p:any)=>({teamId:p.teamId,teamName:p.teamName,playerName:p.playerName})):[], activeBidderIndex:Number(g.activeBidderIndex)||0, bids:g.bids&&typeof g.bids==="object"?g.bids:{}, highBid:Number(g.highBid)||0, highBidTeamId:g.highBidTeamId||null, challengeCount:Number(g.challengeCount)||0, deadlineAt:g.deadlineAt||null, message:String(g.message||""), roundWinnerTeamId:g.roundWinnerTeamId||null, winnerTeamId:g.winnerTeamId||null, history:Array.isArray(g.history)?g.history:[], auction:g.currentAuction||g.auctions?.[g.round-1] ? {prompt:(g.currentAuction||g.auctions?.[g.round-1])?.prompt||"",categoryName:(g.currentAuction||g.auctions?.[g.round-1])?.categoryName||""}:null }; })() : null,
       paragraphFive: rawState.paragraphFive ? {
         status: String(rawState.paragraphFive.status || "playing"),
         activeTeamIndex: Number(rawState.paragraphFive.activeTeamIndex) || 0,

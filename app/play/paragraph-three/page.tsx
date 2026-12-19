@@ -1,0 +1,18 @@
+"use client";
+import Link from "next/link";
+import {useEffect,useState} from "react";
+export default function ParagraphThreePlayerPage(){
+ const [code,setCode]=useState("");const [token,setToken]=useState("");const [game,setGame]=useState<any>(null);const [player,setPlayer]=useState<any>(null);const [value,setValue]=useState("2");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ async function load(c=code,t=token){if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/paragraph-three`,{headers:{"x-player-token":t},cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error||"تعذر تحميل حالة اللاعب.");setGame(j.game);setPlayer(j.player);}
+ useEffect(()=>{const c=new URLSearchParams(location.search).get("code")?.toUpperCase()||"";let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}setCode(c);setToken(t);if(c&&t)load(c,t).catch(e=>setError(e.message));else setError("تعذر العثور على رمز دخولك.");},[]);
+ useEffect(()=>{if(!code||!token)return;const id=setInterval(()=>load().catch(e=>setError(e.message)),1000);return()=>clearInterval(id);},[code,token]);
+ async function act(action:string){setBusy(true);setError("");try{const r=await fetch(`/api/rooms/${encodeURIComponent(code)}/player/paragraph-three`,{method:"PATCH",headers:{"Content-Type":"application/json","x-player-token":token},body:JSON.stringify({action,value:Number(value)})});const j=await r.json();if(!r.ok)throw new Error(j.error||"تعذر تنفيذ المزايدة.");await load();}catch(e){setError(e instanceof Error?e.message:"حدث خطأ.");}finally{setBusy(false);}}
+ const mine=game?.participants?.find((p:any)=>p.playerId===player?.id);const active=game?.participants?.[game?.activeBidderIndex];const myTurn=mine&&active?.teamId===mine.teamId;const high=game?.participants?.find((p:any)=>p.teamId===game?.highBidTeamId);
+ return <main className="subpage"><header className="subnav"><Link className="brand" href="/">MAKRK<span>مكرك</span></Link><span className="back">ورّط خويك</span></header><section className="panel join-panel"><span className="eyebrow">PARAGRAPH 03</span><h1>ورّط خويك</h1>
+ {!game?<p className="muted">{error||"بانتظار بدء الفقرة..."}</p>:<><h2>السؤال {game.round} من 5</h2><div className="session-box"><strong>{game.auction?.prompt}</strong><p>الفئة: {game.auction?.categoryName}</p></div>
+ {mine?<p>أنت ممثل فريق <strong>{mine.teamName}</strong></p>:<p className="muted">أنت تتابع المزاد من جوالك. المشارك المختار من فريقك هو الذي يزايد.</p>}
+ {game.status==="bidding"&&mine&&<><h2>أعلى مزايدة: {game.highBid} — {high?.teamName}</h2>{myTurn?<><p>دورك الآن: ارفع الرقم أو انسحب.</p><label className="field-label">رقم أعلى من {game.highBid}</label><input className="field" type="number" min={Number(game.highBid)+1} max="100" value={value} onChange={e=>setValue(e.target.value)}/><button className="primary" disabled={busy||Number(value)<=Number(game.highBid)} onClick={()=>act("raise")}>أرفع إلى {value}</button><button className="secondary" disabled={busy} onClick={()=>act("withdraw")}>أنسحب من المزاد</button></>:<p className="muted">انتظر دورك. المزايدة الحالية: {active?.teamName}</p>}</>}
+ {game.status==="challenge"&&<div className="session-box"><h2>بدأ التحدي!</h2><p>الفريق المنفذ: {high?.teamName}</p><h2>{game.challengeCount} / {game.highBid}</h2><p>تابع شاشة التلفزيون، والمضيف يسجل الإجابات الصحيحة.</p></div>}
+ {game.status==="round_complete"&&<h2>{game.message}</h2>}{game.status==="paragraph_complete"&&<h2>انتهت الفقرة</h2>}</>}
+ {error&&<p className="error-message">{error}</p>}</section></main>;
+}
