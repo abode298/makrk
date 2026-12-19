@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useState} from "react";
-export default function ParagraphSevenPlayer(){const[code,setCode]=useState(""),[token,setToken]=useState(""),[data,setData]=useState<any>(null),[draft,setDraft]=useState(""),[error,setError]=useState(""),[now,setNow]=useState(Date.now());
-async function load(c=code,t=token){if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/paragraph-seven`,{headers:{"x-player-token":t},cache:"no-store"}),j=await r.json();if(!r.ok)throw new Error(j.error||"تعذر تحميل الفقرة.");setData(j);setDraft((old:string)=>j.game.myAnswer===old?old:j.game.myAnswer);}
+import {useEffect,useRef,useState} from "react";
+export default function ParagraphSevenPlayer(){const[code,setCode]=useState(""),[token,setToken]=useState(""),[data,setData]=useState<any>(null),[draft,setDraft]=useState(""),[error,setError]=useState(""),[now,setNow]=useState(Date.now());const questionKey=useRef("");
+async function load(c=code,t=token){if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/paragraph-seven`,{headers:{"x-player-token":t},cache:"no-store"}),j=await r.json();if(!r.ok)throw new Error(j.error||"تعذر تحميل الفقرة.");setData(j);const key=String(j.game.questionIndex)+":"+String(j.game.status);if(questionKey.current!==key){questionKey.current=key;setDraft(j.game.myAnswer||"");}}
 useEffect(()=>{const c=new URLSearchParams(location.search).get("code")?.toUpperCase()||"";let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}setCode(c);setToken(t);if(c&&t)load(c,t).catch(e=>setError(e.message));else setError("ارجع لصفحة الانضمام وسجّل دخولك.");},[]);
 useEffect(()=>{if(!code||!token)return;const id=setInterval(()=>load().catch(e=>setError(e.message)),800);return()=>clearInterval(id);},[code,token]);
 useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),200);return()=>clearInterval(id);},[]);
