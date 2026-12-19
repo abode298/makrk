@@ -116,6 +116,7 @@ export async function GET(_request: Request, context: { params: { code: string }
           winnerTeamId: g.winnerTeamId || null
         };
       })() : null,
+      paragraphEight: rawState.paragraphEight ? (() => { const g = rawState.paragraphEight; return { status: String(g.status || "distributing"), prompt: String(g.prompt || ""), options: Array.isArray(g.options) ? g.options : [], correctIndex: g.status === "complete" ? Number(g.correctIndex) : null, scores: g.status === "complete" && g.scores ? g.scores : {}, revealedAllocations: g.status === "complete" ? g.revealedAllocations : null, winnerTeamId: g.status === "complete" ? g.winnerTeamId : null, message: String(g.message || "") }; })() : null,
       paragraphFour: rawState.paragraphFour ? {
         round: Number(rawState.paragraphFour.round) || 1,
         status: String(rawState.paragraphFour.status || "writing"),
