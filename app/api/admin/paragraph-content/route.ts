@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
             !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex > 6))
         return NextResponse.json({ error: "أضف سؤالاً واحداً على الأقل، وأكمل السؤال والخيارات السبعة وحدد الإجابة الصحيحة لكل سؤال." }, { status: 400 });
     } else if (paragraphNumber === 9) {
-      if (!Array.isArray(content.categories) || content.categories.length < 1 || content.categories.length > 100 ||
+      if (!Array.isArray(content.categories) || content.categories.length < 1 ||
           content.categories.some((category: any) => typeof category.id !== "string" || !category.id.trim() ||
             typeof category.name !== "string" || !category.name.trim() || category.name.length > 80 ||
             !Array.isArray(category.questions) || category.questions.length !== 5 ||
