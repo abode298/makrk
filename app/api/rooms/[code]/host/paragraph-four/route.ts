@@ -79,11 +79,13 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
       const participants = makeParticipants(teams, players || []);
       if (participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يكون في كل فريق لاعب واحد على الأقل." }, { status: 409 });
-      const words = wordsFrom(contentRow?.content);
-      if (words.length < 5) return NextResponse.json({ error: "أضف خمس كلمات سرية على الأقل في إدارة الفقرة الرابعة." }, { status: 409 });
+      const categories = Array.isArray(contentRow?.content?.categories) ? contentRow.content.categories.filter((category: any) => Array.isArray(category.questions) && category.questions.filter((q: any) => String(q.answer || q.prompt || "").trim()).length >= 5) : [];
+      const category = pick(categories);
+      const words = category ? wordsFrom({ categories: [category] }) : [];
+      if (!category || words.length < 5) return NextResponse.json({ error: "أضف فئة تحتوي على خمس كلمات سرية على الأقل في إدارة الفقرة الرابعة." }, { status: 409 });
       const firstWord = pick(words)!;
       game = {
-        round: 1, wins: {}, usedWordIds: [firstWord.id], word: firstWord,
+        round: 1, categoryId: String(category.id), categoryName: String(category.name || ""), wins: {}, usedWordIds: [firstWord.id], word: firstWord,
         participants, activeTeamIndex: 0, turnStartedAt: new Date().toISOString(),
         deadlineAt: deadline(), paused: false, remainingMs: 30_000,
         draft: "", submittedClue: null, visibleClue: "", clueNumber: 1,

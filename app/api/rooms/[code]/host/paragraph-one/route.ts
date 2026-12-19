@@ -119,10 +119,11 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (contentError) throw contentError;
       if (teamsError) throw teamsError;
       if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
-      const categoryId = String(body.categoryId || "");
+      const categories = Array.isArray(contentRow?.content?.categories) ? contentRow.content.categories.filter((category: any) => Array.isArray(category.questions) && category.questions.some((q: any) => q?.imageUrl)) : [];
+      const category = categories.length ? categories[Math.floor(Math.random() * categories.length)] : null;
+      const categoryId = String(category?.id || "");
       const questions = questionsFrom(contentRow?.content).filter(question => question.categoryId === categoryId);
-      if (!categoryId) return NextResponse.json({ error: "اختر الفئة أولاً." }, { status: 400 });
-      if (!questions.length) return NextResponse.json({ error: "الفئة المختارة لا تحتوي على صور. أضف صوراً لها من الإدارة." }, { status: 409 });
+      if (!category || !questions.length) return NextResponse.json({ error: "أضف فئة تحتوي على صور من لوحة الإدارة." }, { status: 409 });
       const first = choose(questions);
       if (!first) return NextResponse.json({ error: "تعذر اختيار صورة." }, { status: 409 });
       const teamTimes: Record<string, number> = {};

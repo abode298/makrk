@@ -113,18 +113,21 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (contentError) throw contentError;
       if (teamsError) throw teamsError;
       if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
-      const pool: Puzzle[] = (row?.content?.categories || []).flatMap((category: any) =>
-        (Array.isArray(category.questions) ? category.questions : []).map((q: any) => ({
-          id: String(q.id || ""), prompt: String(q.prompt || "").trim(),
-          answer: String(q.answer || "").trim(), categoryName: String(category.name || ""),
-          hints: Array.isArray(q.hints) ? q.hints.slice(0, 6).map((h: any) => String(h || "").trim()) : []
-        })).filter((q: Puzzle) => q.id && q.prompt && q.answer && q.hints.length === 6 && q.hints.every(Boolean))
-      );
+      const categories = Array.isArray(row?.content?.categories) ? row.content.categories : [];
+      const eligible = categories.filter((category: any) => Array.isArray(category.questions) &&
+        category.questions.filter((q: any) => q?.id && q?.prompt?.trim() && q?.answer?.trim() && Array.isArray(q.hints) && q.hints.length === 6 && q.hints.every((h: any) => String(h || "").trim())).length >= teams.length * 3);
+      const category = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)] : null;
+      const pool: Puzzle[] = (category?.questions || []).map((q: any) => ({
+        id: String(q.id || ""), prompt: String(q.prompt || "").trim(),
+        answer: String(q.answer || "").trim(), categoryName: String(category?.name || ""),
+        hints: Array.isArray(q.hints) ? q.hints.slice(0, 6).map((h: any) => String(h || "").trim()) : []
+      })).filter((q: Puzzle) => q.id && q.prompt && q.answer && q.hints.length === 6 && q.hints.every(Boolean));
       const needed = teams.length * 3;
-      if (pool.length < needed) return NextResponse.json({ error: `تحتاج إلى ${needed} سؤالاً مكتملاً على الأقل؛ لديك ${pool.length}.` }, { status: 409 });
+      if (!category || pool.length < needed) return NextResponse.json({ error: `لا توجد فئة مكتملة تحتوي على ${needed} سؤالاً على الأقل لجميع الفرق. أضف الأسئلة داخل فئة واحدة.` }, { status: 409 });
       const shuffled = shuffle(pool);
       game = {
         status: "playing",
+        categoryId: String(category.id), categoryName: String(category.name || ""),
         activeTeamIndex: 0,
         teams: teams.map((team: any, i: number) => ({
           id: team.id, name: team.name, questions: shuffled.slice(i * 3, i * 3 + 3),

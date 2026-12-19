@@ -8,7 +8,6 @@ export default function ParagraphOneHostPage() {
   const [token, setToken] = useState("");
   const [game, setGame] = useState<Game>(null);
   const [categories, setCategories] = useState<{id:string;name:string;imageCount:number}[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -24,7 +23,6 @@ export default function ParagraphOneHostPage() {
     if (!response.ok) throw new Error(result.error || "تعذر تحميل الفقرة.");
     setGame(result.game || null);
     setCategories(result.categories || []);
-    setSelectedCategory(current => (result.categories || []).some((item:any) => item.id === current) ? current : (result.categories || [])[0]?.id || "");
   }
 
   useEffect(() => {
@@ -61,7 +59,7 @@ export default function ParagraphOneHostPage() {
       const response = await fetch("/api/rooms/" + encodeURIComponent(code) + "/host/paragraph-one", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", "x-host-token": token },
-        body: JSON.stringify({ action: actionName, categoryId: selectedCategory })
+        body: JSON.stringify({ action: actionName })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "تعذر تنفيذ الأمر.");
@@ -76,7 +74,6 @@ export default function ParagraphOneHostPage() {
 
   const active = game?.teams?.find((team: any) => team.id === game.activeTeamId);
   const complete = game?.status === "paragraph_complete";
-  const selectedCategoryInfo = categories.find(category => category.id === selectedCategory);
   const winner = game?.teams?.find((team: any) => team.id === game.winnerTeamId);
 
   return <main className="subpage">
@@ -85,13 +82,9 @@ export default function ParagraphOneHostPage() {
       <span className="eyebrow">PARAGRAPH 01 · PICTURE RACE</span>
       <h1>شف الوقت ينقص ويزيد</h1>
       {!code || !token ? <p className="error-message">{error || "صلاحية المضيف غير متاحة."}</p> : !game ? <>
-        <p className="muted">اختر الفئة أولاً. ستظهر صور هذه الفئة فقط، بترتيب عشوائي دون تكرار.</p>
-        <label className="field-label" htmlFor="paragraph-one-category">فئة الصور</label>
-        <select id="paragraph-one-category" className="field" value={selectedCategory} onChange={event => setSelectedCategory(event.target.value)} disabled={!categories.length || busy}>
-          {categories.map(category => <option key={category.id} value={category.id}>{category.name} — {category.imageCount} صورة</option>)}
-        </select>
-        {selectedCategoryInfo ? <p className="muted">في هذه الفئة {selectedCategoryInfo.imageCount} صورة جاهزة. الأفضل توفير 30 صورة أو أكثر للجولة الطويلة.</p> : <p className="error-message">لا توجد فئات بعد. أضف فئة وصوراً من لوحة الإدارة.</p>}
-        <button className="primary" disabled={busy || !selectedCategory || !selectedCategoryInfo?.imageCount} onClick={() => action("start")}>{busy ? "جارٍ تجهيز الصور..." : "ابدأ الفقرة ←"}</button>
+        <p className="muted">سيختار النظام فئة عشوائياً عند بدء الفقرة، وتبقى ثابتة حتى نهايتها. ستظهر صور الفئة بترتيب عشوائي دون تكرار.</p>
+        {categories.length ? <p className="muted">الفئات الجاهزة: {categories.map(category => category.name).join("، ")}</p> : <p className="error-message">لا توجد فئات بعد. أضف فئة وصوراً من لوحة الإدارة.</p>}
+        <button className="primary" disabled={busy || !categories.some(category => category.imageCount > 0)} onClick={() => action("start")}>{busy ? "جارٍ اختيار الفئة..." : "ابدأ الفقرة ←"}</button>
       </> : <>
         <div className="session-box">
           <span className="eyebrow">الفريق صاحب الدور</span>
