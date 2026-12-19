@@ -183,7 +183,9 @@ export default function HostPage() {
                             ? `/host/paragraph-eight?code=${encodeURIComponent(room.code)}`
                             : paragraphNumber === 9
                               ? `/host/paragraph-nine?code=${encodeURIComponent(room.code)}`
-                              : "";
+                              : paragraphNumber === 10
+                                ? `/host/paragraph-ten?code=${encodeURIComponent(room.code)}`
+                                : "";
               return href ? (
                 <Link key={paragraphNumber} href={href} className="host-paragraph-card">
                   <span className="host-paragraph-number">الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
