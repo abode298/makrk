@@ -51,6 +51,13 @@ export async function PUT(request: NextRequest) {
             q.options.some((x: any) => typeof x !== "string" || !x.trim() || x.length > 300) ||
             !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex > 6))
         return NextResponse.json({ error: "أضف سؤالاً واحداً على الأقل، وأكمل السؤال والخيارات السبعة وحدد الإجابة الصحيحة لكل سؤال." }, { status: 400 });
+    } else if (paragraphNumber === 10) {
+      if (!Array.isArray(content.questions) || content.questions.length !== 3 ||
+          content.questions.some((q: any) => typeof q.id !== "string" || !q.id.trim() ||
+            typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 ||
+            !Array.isArray(q.options) || q.options.length !== 5 ||
+            q.options.some((option: any) => typeof option !== "string" || !option.trim() || option.length > 300)))
+        return NextResponse.json({ error: "أكمل الأسئلة الثلاثة والخيارات الخمسة لكل سؤال." }, { status: 400 });
     } else if (paragraphNumber === 9) {
       if (!Array.isArray(content.categories) || content.categories.length < 1 ||
           content.categories.some((category: any) => typeof category.id !== "string" || !category.id.trim() ||
