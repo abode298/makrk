@@ -81,9 +81,16 @@ export async function GET(_request: Request, context: { params: { code: string }
       paragraphFive: rawState.paragraphFive ? {
         status: String(rawState.paragraphFive.status || "playing"),
         activeTeamIndex: Number(rawState.paragraphFive.activeTeamIndex) || 0,
-        participants: Array.isArray(rawState.paragraphFive.participants) ? rawState.paragraphFive.participants.map((p: any) => ({ teamId: p.teamId, teamName: p.teamName, playerId: p.playerId, playerName: p.playerName })) : [],
+        participants: Array.isArray(rawState.paragraphFive.participants) ? rawState.paragraphFive.participants.map((p: any) => p ? ({ teamId: p.teamId, teamName: p.teamName, playerId: p.playerId, playerName: p.playerName }) : null) : [],
+        activePlayerName: String(rawState.paragraphFive.activePlayer?.playerName || ""),
+        activeTeamName: String(rawState.paragraphFive.activePlayer?.teamName || ""),
+        turnNumber: Number(rawState.paragraphFive.turnNumber || 0),
+        totalTurns: Array.isArray(rawState.paragraphFive.turns) ? rawState.paragraphFive.turns.length : 0,
+        wordNumber: Number(rawState.paragraphFive.wordIndex || 0) + 1,
+        selectionCycle: Number(rawState.paragraphFive.selectionCycle || 0),
         scores: rawState.paragraphFive.scores && typeof rawState.paragraphFive.scores === "object" ? rawState.paragraphFive.scores : {},
-        deadlineAt: rawState.paragraphFive.deadlineAt || null
+        deadlineAt: rawState.paragraphFive.deadlineAt || null,
+        winnerTeamId: rawState.paragraphFive.winnerTeamId || null
       } : null,
       paragraphFour: rawState.paragraphFour ? {
         round: Number(rawState.paragraphFour.round) || 1,

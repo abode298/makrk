@@ -4,38 +4,41 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 type AnyState = Record<string, any>;
 type Word = { id: string; answer: string; categoryName: string };
+type Player = { id: string; display_name: string; team_id: string };
 function db(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.SUPABASE_SECRET_KEY;if(!url||!key)throw new Error("إعدادات قاعدة البيانات غير مكتملة.");return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});}
 function matches(token:string,hash:string){const a=createHash("sha256").update(token).digest();const b=Buffer.from(hash,"hex");return a.length===b.length&&timingSafeEqual(a,b);}
 async function auth(request:Request,param:string){const token=request.headers.get("x-host-token")||"";if(!token)return{error:NextResponse.json({error:"صلاحية المضيف مطلوبة."},{status:401})};const supabase=db();const code=decodeURIComponent(param).trim().toUpperCase();const {data:room,error}=await supabase.from("rooms").select("id,code,status,settings,host_token_hash").eq("code",code).maybeSingle();if(error||!room)return{error:NextResponse.json({error:"الجلسة غير موجودة."},{status:404})};if(!room.host_token_hash||!matches(token,room.host_token_hash))return{error:NextResponse.json({error:"رمز المضيف غير صحيح."},{status:403})};return{supabase,room};}
 function pick<T>(items:T[]):T|null{return items.length?items[Math.floor(Math.random()*items.length)]:null;}
-function deadline(){return new Date(Date.now()+60000).toISOString();}
-function nextWord(game:AnyState):Word|null{const next=game.remainingWords?.shift()||game.skippedWords?.shift()||null;return next;}
+function shuffle<T>(items:T[]):T[]{const result=[...items];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;}
+function deadline(){return new Date(Date.now()+50000).toISOString();}
+function wordsFrom(content:any):Word[]{return(content?.categories||[]).flatMap((c:any)=>(Array.isArray(c.questions)?c.questions:[]).map((q:any)=>({id:String(q.id||q.prompt||q.answer||""),answer:String(q.answer||q.prompt||"").trim(),categoryName:String(c.name||"")})).filter((w:Word)=>w.id&&w.answer));}
+function activateTurn(game:AnyState,index:number){const turn=game.turns[index];if(!turn){game.status="paragraph_complete";game.currentWord=null;game.activePlayer=null;game.deadlineAt=null;const [a,b]=game.teamInfo;const sa=Number(game.scores?.[a.id]||0),sb=Number(game.scores?.[b.id]||0);game.winnerTeamId=sa===sb?null:sa>sb?a.id:b.id;return;}game.turnIndex=index;game.turnNumber=index+1;game.turnPairIndex=turn.pairIndex;game.activeTeamIndex=turn.teamIndex;game.participants=game.pairs[turn.pairIndex].participants;game.activePlayer={teamId:turn.teamId,teamName:turn.teamName,playerId:turn.playerId,playerName:turn.playerName};game.wordIndex=0;game.currentWord=turn.words[0]||null;game.deadlineAt=deadline();game.status="playing";}
 export async function GET(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;return NextResponse.json({gameState:a.room.settings?.gameState||null});}catch{return NextResponse.json({error:"تعذر تحميل حالة الفقرة."},{status:500});}}
-export async function PATCH(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;const {supabase,room}=a;const body=await request.json();const settings:AnyState={...(room.settings||{})};let state:AnyState={...(settings.gameState||{})};let game:AnyState={...(state.paragraphFive||{})};
-if(body.action==="start"){if(room.status!=="playing")return NextResponse.json({error:"ابدأ الجلسة أولاً."},{status:409});
-const [{data:row,error:ce},{data:teams,error:te},{data:players,error:pe}]=await Promise.all([supabase.from("paragraph_content").select("content").eq("paragraph_number",5).maybeSingle(),supabase.from("teams").select("id,name").eq("room_id",room.id).order("name"),supabase.from("players").select("id,display_name,team_id").eq("room_id",room.id)]);
-if(ce)throw ce;if(te)throw te;if(pe)throw pe;if(!teams||teams.length<2)return NextResponse.json({error:"تحتاج الفقرة إلى فريقين على الأقل."},{status:409});
-const participants=teams.slice(0,2).map(team=>{const p=pick((players||[]).filter(x=>x.team_id===team.id));return p?{teamId:team.id,teamName:team.name,playerId:p.id,playerName:p.display_name}:null;});
-if(participants.some(x=>!x))return NextResponse.json({error:"يجب وجود لاعب واحد على الأقل في كل فريق."},{status:409});
-const words:Word[]=(row?.content?.categories||[]).flatMap((c:any)=>(Array.isArray(c.questions)?c.questions:[]).map((q:any)=>({id:String(q.id||q.prompt||q.answer||""),answer:String(q.answer||q.prompt||"").trim(),categoryName:String(c.name||"")})).filter((w:Word)=>w.id&&w.answer));
-if(!words.length)return NextResponse.json({error:"أضف كلمات في إدارة الفقرة الخامسة أولاً."},{status:409});
-const first=pick(words)!;const remaining=words.filter(w=>w.id!==first.id);
-game={status:"playing",activeTeamIndex:0,participants,scores:{},deadlineAt:deadline(),currentWord:first,remainingWords:remaining,skippedWords:[],skippedWordIds:[],usedWordIds:[first.id],startedAt:new Date().toISOString()};
-state={...state,phase:"paragraph5",currentParagraph:5,currentRound:1,paragraphFive:game};
+export async function PATCH(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;const{supabase,room}=a;const body=await request.json();const settings:AnyState={...(room.settings||{})};let state:AnyState={...(settings.gameState||{})};let game:AnyState={...(state.paragraphFive||{})};
+if(body.action==="start"){
+ if(room.status!=="playing")return NextResponse.json({error:"ابدأ الجلسة أولاً."},{status:409});
+ const [{data:row,error:ce},{data:teams,error:te},{data:players,error:pe}]=await Promise.all([supabase.from("paragraph_content").select("content").eq("paragraph_number",5).maybeSingle(),supabase.from("teams").select("id,name").eq("room_id",room.id).order("name"),supabase.from("players").select("id,display_name,team_id").eq("room_id",room.id)]);
+ if(ce)throw ce;if(te)throw te;if(pe)throw pe;if(!teams||teams.length<2)return NextResponse.json({error:"تحتاج الفقرة إلى فريقين على الأقل."},{status:409});
+ const selectedTeams=teams.slice(0,2);const allPlayers=(players||[]) as Player[];const rosters=selectedTeams.map(team=>shuffle(allPlayers.filter(p=>p.team_id===team.id)));
+ if(rosters.some(list=>!list.length))return NextResponse.json({error:"يجب وجود لاعب واحد على الأقل في كل فريق."},{status:409});
+ const pool=wordsFrom(row?.content);if(pool.length<5)return NextResponse.json({error:"أضف خمس كلمات على الأقل في إدارة الفقرة الخامسة."},{status:409});
+ const pairCount=Math.max(rosters[0].length,rosters[1].length);const pairs=Array.from({length:pairCount},(_,i)=>({participants:selectedTeams.map((team,teamIndex)=>{const p=rosters[teamIndex][i];return p?{teamId:team.id,teamName:team.name,playerId:p.id,playerName:p.display_name}:null;})}));
+ const turns:any[]=[];for(let i=0;i<pairCount;i++){for(let teamIndex=0;teamIndex<2;teamIndex++){const player=rosters[teamIndex][i];if(!player)continue;turns.push({pairIndex:i,teamIndex,teamId:selectedTeams[teamIndex].id,teamName:selectedTeams[teamIndex].name,playerId:player.id,playerName:player.display_name,words:shuffle(pool).slice(0,5)});}}
+ game={status:"playing",pairs,turns,turnIndex:0,turnNumber:1,turnPairIndex:0,selectionCycle:1,teamInfo:selectedTeams.map(t=>({id:t.id,name:t.name})),scores:{},startedAt:new Date().toISOString(),deadlineAt:null,currentWord:null,wordIndex:0};
+ activateTurn(game,0);state={...state,phase:"paragraph5",currentParagraph:5,currentRound:1,paragraphFive:game};
 }else{
-if(state.currentParagraph!==5||!game.participants)return NextResponse.json({error:"فقرة الأوسكاري لم تبدأ."},{status:409});
-if(game.status!=="playing"&&!(game.status==="words_complete"&&(body.action==="next_team"||body.action==="finish_turn")))return NextResponse.json({error:"انتهت الفقرة."},{status:409});
-if(body.action==="correct"||body.action==="pass"){
-if(game.status!=="playing")return NextResponse.json({error:"لا توجد كلمات متبقية."},{status:409});
-if(Date.now()>=new Date(game.deadlineAt).getTime())return NextResponse.json({error:"انتهى وقت الفريق."},{status:409});
-if(body.action==="correct")game.scores={...game.scores,[game.participants[game.activeTeamIndex].teamId]:Number(game.scores?.[game.participants[game.activeTeamIndex].teamId]||0)+1};
-if(body.action==="pass"){if(game.currentWord&&!(game.skippedWordIds||[]).includes(game.currentWord.id)){game.skippedWords=[...(game.skippedWords||[]),game.currentWord];game.skippedWordIds=[...(game.skippedWordIds||[]),game.currentWord.id];}const n=game.remainingWords?.length?game.remainingWords.shift():null;if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];}else{game.currentWord=null;game.status="words_complete";}}
-else{const n=nextWord(game);if(n){game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];}else{game.currentWord=null;game.status="words_complete";}}
-}else if(body.action==="next_team"||body.action==="finish_turn"){
-if(Date.now()<new Date(game.deadlineAt).getTime()&&body.action==="next_team"&&game.status!=="words_complete")return NextResponse.json({error:"لم ينته الوقت بعد."},{status:409});
-if(game.activeTeamIndex===0){const n=nextWord(game);if(n){game.activeTeamIndex=1;game.deadlineAt=deadline();game.currentWord=n;game.usedWordIds=[...(game.usedWordIds||[]),n.id];game.status="playing";}else{game.status="paragraph_complete";game.currentWord=null;}}
-else{game.status="paragraph_complete";game.currentWord=null;}
-}else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
+ if(state.currentParagraph!==5||!Array.isArray(game.turns))return NextResponse.json({error:"فقرة الأوسكاري لم تبدأ."},{status:409});
+ if(game.status!=="playing")return NextResponse.json({error:"انتهت الفقرة."},{status:409});
+ const current=game.turns[game.turnIndex];if(!current)return NextResponse.json({error:"لا يوجد دور نشط."},{status:409});
+ if(body.action!=="finish_turn"&&Date.now()>=new Date(game.deadlineAt).getTime())return NextResponse.json({error:"انتهى وقت اللاعب. أنهِ دوره للانتقال إلى اللاعب التالي."},{status:409});
+ if(body.action==="correct"||body.action==="pass"){
+  if(body.action==="correct")game.scores={...game.scores,[current.teamId]:Number(game.scores?.[current.teamId]||0)+1};
+  game.wordIndex=Number(game.wordIndex||0)+1;
+  if(game.wordIndex>=5){const oldPair=game.turnPairIndex;activateTurn(game,game.turnIndex+1);if(game.status==="playing"&&game.turnPairIndex!==oldPair)game.selectionCycle=Number(game.selectionCycle||0)+1;}
+  else game.currentWord=current.words[game.wordIndex]||null;
+ }else if(body.action==="finish_turn"){
+  const oldPair=game.turnPairIndex;activateTurn(game,game.turnIndex+1);if(game.status==="playing"&&game.turnPairIndex!==oldPair)game.selectionCycle=Number(game.selectionCycle||0)+1;
+ }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
 }
-state={...state,paragraphFive:game};settings.gameState=state;const {error}=await supabase.from("rooms").update({settings}).eq("id",room.id);if(error)throw error;return NextResponse.json({success:true,gameState:state});
+state={...state,paragraphFive:game,currentRound:Number(game.turnNumber||1)};settings.gameState=state;const{error}=await supabase.from("rooms").update({settings}).eq("id",room.id);if(error)throw error;return NextResponse.json({success:true,gameState:state});
 }catch(error){console.error("Paragraph five host PATCH:",error);return NextResponse.json({error:"تعذر تحديث فقرة الأوسكاري."},{status:500});}}
