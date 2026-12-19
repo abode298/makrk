@@ -175,7 +175,7 @@ export default function HostPage() {
                 <Link key={paragraphNumber} href={href} className="host-paragraph-card">
                   <span className="host-paragraph-number">الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
                   <strong>{title}</strong>
-                  <span className="host-paragraph-open">فتح الإدارة ←</span>
+                  <span className="host-paragraph-open">إدارة الفقرة ←</span>
                 </Link>
               ) : (
                 <div key={paragraphNumber} aria-disabled="true" className="host-paragraph-card disabled">

@@ -135,3 +135,50 @@ select.field{appearance:auto;color-scheme:dark}
   .host-paragraph-card{grid-template-columns:64px minmax(0,1fr);gap:5px 9px}
   .host-paragraph-open{grid-column:2}
 }
+
+/* Host paragraph cards: keep paragraph names and actions on separate lines on phones */
+@media(max-width:700px){
+  .host-paragraph-card{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    gap:4px;
+    min-height:0;
+    padding:13px 15px;
+    text-align:right;
+  }
+  .host-paragraph-card strong{
+    display:block;
+    width:100%;
+    font-size:15px;
+    line-height:1.7;
+    overflow-wrap:anywhere;
+  }
+  .host-paragraph-open{
+    display:block;
+    margin-top:3px;
+    white-space:normal;
+    font-size:12px;
+  }
+}
+
+/* Paragraph two host: one clear control panel below the question */
+.paragraph-two-host-controls{margin-top:24px;padding:18px;border:1px solid rgba(147,100,255,.32);border-radius:16px;background:rgba(147,100,255,.055);text-align:right}
+.paragraph-two-host-controls h3{margin:0 0 12px}
+.paragraph-two-hints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.paragraph-two-hint{min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.14);font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.paragraph-two-answer{margin-top:14px;padding:14px;border:1px solid rgba(91,217,237,.25);border-radius:11px;background:rgba(91,217,237,.055)}
+.paragraph-two-answer p{margin:7px 0 0;color:var(--text);font-size:16px;font-weight:800}
+.paragraph-two-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.paragraph-two-stats span{padding:10px 8px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12px;text-align:center}
+.paragraph-two-stats strong{display:block;color:var(--text);margin-top:4px}
+.paragraph-two-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.paragraph-two-actions button{margin:0;min-width:0;padding:12px 8px}
+@media(max-width:600px){
+  .paragraph-two-host-controls{padding:13px;margin-top:20px}
+  .paragraph-two-hints{grid-template-columns:1fr}
+  .paragraph-two-stats{grid-template-columns:1fr}
+  .paragraph-two-actions{grid-template-columns:1fr}
+  .paragraph-two-actions button{width:100%}
+}

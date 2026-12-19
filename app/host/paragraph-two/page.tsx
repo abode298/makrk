@@ -44,23 +44,28 @@ export default function ParagraphTwoHostPage() {
           <span className="eyebrow">السؤال {team.questionIndex+1} من 3</span>
           <h2>{team.name}</h2><p>{question?.categoryName}</p>
           <h3 style={{fontSize:24,marginTop:16}}>{question?.prompt}</h3>
-          <div style={{padding:14,border:"1px solid rgba(255,255,255,.14)",borderRadius:12,marginTop:16}}>
-            <p><strong>الإجابة الصحيحة — للمضيف فقط:</strong> {question?.answer}</p>
-            <p><strong>النقاط الحالية:</strong> {team.currentPoints} من 70</p>
-            <p><strong>المحاولات المتبقية:</strong> {team.attemptsLeft} من 3</p>
-            <p><strong>مجموع الفريق:</strong> {team.total}</p>
-          </div>
-          <h3 style={{marginTop:20}}>التلميحات الستة</h3>
-          <div style={{display:"grid",gap:8,marginTop:10}}>
-            {question?.hints?.map((hint:string,i:number)=><div key={i} style={{padding:12,border:"1px solid rgba(255,255,255,.12)",borderRadius:10,opacity:team.revealedHints.includes(i)?1:.65}}>
-              <strong>التلميح {i+1}:</strong> {team.revealedHints.includes(i)?hint:"مقفل"}
-            </div>)}
-          </div>
-          <div className="actions" style={{marginTop:18}}>
-            <button className="secondary" disabled={busy||team.revealedHints.length>=6} onClick={()=>action("reveal_hint")}>اكشف التلميح التالي (−10)</button>
-            <button className="primary" disabled={busy} onClick={()=>action("correct")}>صح ✓</button>
-            <button className="secondary" disabled={busy} onClick={()=>action("wrong")}>خطأ ✕</button>
-          </div>
+          <section className="paragraph-two-host-controls" aria-label="لوحة تحكم المضيف">
+            <h3>التلميحات</h3>
+            <div className="paragraph-two-hints">
+              {question?.hints?.map((hint:string,i:number)=><div key={i} className="paragraph-two-hint" style={{opacity:team.revealedHints.includes(i)?1:.65}}>
+                <strong>التلميح {i+1}:</strong> {team.revealedHints.includes(i)?hint:"مقفل"}
+              </div>)}
+            </div>
+            <div className="paragraph-two-answer">
+              <strong>الإجابة الصحيحة — للمضيف فقط</strong>
+              <p>{question?.answer}</p>
+            </div>
+            <div className="paragraph-two-stats">
+              <span>النقاط الحالية: <strong>{team.currentPoints} من 70</strong></span>
+              <span>المحاولات المتبقية: <strong>{team.attemptsLeft} من 3</strong></span>
+              <span>مجموع الفريق: <strong>{team.total}</strong></span>
+            </div>
+            <div className="paragraph-two-actions">
+              <button className="secondary" disabled={busy||team.revealedHints.length>=6} onClick={()=>action("reveal_hint")}>اكشف التلميح التالي (−10)</button>
+              <button className="primary" disabled={busy} onClick={()=>action("correct")}>صح ✓</button>
+              <button className="secondary" disabled={busy} onClick={()=>action("wrong")}>خطأ ✕</button>
+            </div>
+          </section>
           <h3 style={{marginTop:20}}>نتائج الفرق</h3>
           {game.teams.map((t:any)=><p key={t.id}>{t.name}: {t.total} نقطة — {Math.min(t.questionIndex,3)}/3 أسئلة</p>)}
           <p className="muted">الإجابة شفهية، والمضيف وحده يسجل صح أو خطأ.</p>
