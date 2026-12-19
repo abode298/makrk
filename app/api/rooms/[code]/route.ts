@@ -93,6 +93,11 @@ export async function GET(_request: Request, context: { params: { code: string }
           teamId: p.teamId, teamName: p.teamName, playerId: p.playerId, playerName: p.playerName
         })) : [],
         visibleClue: String(rawState.paragraphFour.visibleClue || ""),
+        deadlineAt: rawState.paragraphFour.deadlineAt || null,
+        paused: Boolean(rawState.paragraphFour.paused),
+        remainingMs: Number(rawState.paragraphFour.remainingMs) || 0,
+        clueNumber: Number(rawState.paragraphFour.clueNumber) || 1,
+        bonusCluesByTeam: rawState.paragraphFour.bonusCluesByTeam && typeof rawState.paragraphFour.bonusCluesByTeam === "object" ? rawState.paragraphFour.bonusCluesByTeam : {},
         wins: rawState.paragraphFour.wins && typeof rawState.paragraphFour.wins === "object" ? rawState.paragraphFour.wins : {}
       } : null
     } : null;

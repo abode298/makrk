@@ -52,7 +52,7 @@ export default function TVPage() {
     const game = paragraph === 3 ? gameState?.paragraphThree : paragraph === 4 ? gameState?.paragraphFour : paragraph === 5 ? gameState?.paragraphFive : null;
     const participants = Array.isArray(game?.participants) ? game.participants : [];
     if (participants.length < 2 || !participants.every((p: any) => p?.playerName && p?.teamId)) return;
-    const cycle = paragraph === 3 ? game.round : "initial";
+    const cycle = paragraph === 3 || paragraph === 4 ? game.round : "initial";
     const key = `${paragraph}:${cycle}:${participants.map((p: any) => p.playerId || p.playerName).join("|")}`;
     if (lastSelectionKey.current === key) return;
     lastSelectionKey.current = key;
