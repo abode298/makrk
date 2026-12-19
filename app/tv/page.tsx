@@ -63,15 +63,26 @@ export default function TVPage() {
     }));
     if (sides.some((side: any) => !side.names.length)) return;
     setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false });
-    const spin = window.setInterval(() => {
+    let step = 0;
+    let cancelled = false;
+    let spinTimer: number;
+    const spin = () => {
+      if (cancelled) return;
       setSelection((current: any) => current ? ({ ...current, names: current.sides.map((side: any) => side.names[Math.floor(Math.random() * side.names.length)]) }) : current);
-    }, 85);
+      step += 1;
+      if (step < 30) {
+        const delay = step < 15 ? 65 : step < 23 ? 115 : step < 27 ? 210 : 340;
+        spinTimer = window.setTimeout(spin, delay);
+      }
+    };
+    spinTimer = window.setTimeout(spin, 65);
     const finish = window.setTimeout(() => {
-      window.clearInterval(spin);
+      cancelled = true;
+      window.clearTimeout(spinTimer);
       setSelection((current: any) => current ? ({ ...current, names: current.sides.map((side: any) => side.selectedName), done: true }) : current);
       window.setTimeout(() => setSelection(null), 2400);
-    }, 3000);
-    return () => { window.clearInterval(spin); window.clearTimeout(finish); };
+    }, 3500);
+    return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); };
   }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.startedAt]);
 
   useEffect(() => {
