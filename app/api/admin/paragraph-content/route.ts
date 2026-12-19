@@ -43,7 +43,12 @@ export async function PUT(request: NextRequest) {
     if (!paragraphNumber) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
     if (!content || typeof content !== "object")
       return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
-    if (paragraphNumber === 6) {
+    if (paragraphNumber === 11) {
+      if (!Array.isArray(content.categories) || !content.categories.length ||
+          content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
+            !Array.isArray(c.questions) || c.questions.length !== 6 || c.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 300)))
+        return NextResponse.json({ error: "كل فئة تحتاج اسماً وست كلمات أو عبارات مكتملة." }, { status: 400 });
+    } else if (paragraphNumber === 6) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
             !Array.isArray(c.rounds) || c.rounds.length !== 3 || c.rounds.some((r: any) =>
