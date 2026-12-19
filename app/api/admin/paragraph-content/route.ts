@@ -41,14 +41,34 @@ export async function PUT(request: NextRequest) {
     const paragraphNumber = validParagraph(String(body.paragraphNumber ?? ""));
     const content = body.content;
     if (!paragraphNumber) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
-    if (!content || typeof content !== "object" || !Array.isArray(content.categories) || content.categories.length > 100)
+    if (!content || typeof content !== "object")
       return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
-    for (const category of content.categories) {
-      if (typeof category.name !== "string" || !category.name.trim() || category.name.length > 80 || !Array.isArray(category.questions) || category.questions.length > 500)
-        return NextResponse.json({ error: "تأكد من أسماء الفئات والأسئلة." }, { status: 400 });
-      for (const question of category.questions) {
-        if (typeof question.prompt !== "string" || question.prompt.length > 1000 || typeof question.answer !== "string" || question.answer.length > 1000 || typeof question.imageUrl !== "string" || question.imageUrl.length > 2000)
-          return NextResponse.json({ error: "بيانات أحد الأسئلة غير صحيحة." }, { status: 400 });
+    if (paragraphNumber === 6) {
+      if (!Array.isArray(content.rounds) || content.rounds.length !== 3)
+        return NextResponse.json({ error: "يجب إعداد ثلاث جولات." }, { status: 400 });
+      for (const round of content.rounds) {
+        if (typeof round.title !== "string" || !round.title.trim() || round.title.length > 80 ||
+            !Array.isArray(round.questions) || round.questions.length < 1 || round.questions.length > 100 ||
+            typeof round.finalAnswer !== "string" || !round.finalAnswer.trim() || round.finalAnswer.length > 1000 ||
+            !Number.isInteger(Number(round.points)) || Number(round.points) < 1 || Number(round.points) > 100000)
+          return NextResponse.json({ error: "تأكد من عنوان الجولة وأسئلتها والجواب النهائي ونقاطها." }, { status: 400 });
+        for (const question of round.questions) {
+          if (typeof question.prompt !== "string" || !question.prompt.trim() || question.prompt.length > 1000 ||
+              typeof question.answer !== "string" || !question.answer.trim() || question.answer.length > 1000 ||
+              typeof question.imageUrl !== "string" || question.imageUrl.length > 2000)
+            return NextResponse.json({ error: "بيانات أحد أسئلة القرائن غير صحيحة." }, { status: 400 });
+        }
+      }
+    } else {
+      if (!Array.isArray(content.categories) || content.categories.length > 100)
+        return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
+      for (const category of content.categories) {
+        if (typeof category.name !== "string" || !category.name.trim() || category.name.length > 80 || !Array.isArray(category.questions) || category.questions.length > 500)
+          return NextResponse.json({ error: "تأكد من أسماء الفئات والأسئلة." }, { status: 400 });
+        for (const question of category.questions) {
+          if (typeof question.prompt !== "string" || question.prompt.length > 1000 || typeof question.answer !== "string" || question.answer.length > 1000 || typeof question.imageUrl !== "string" || question.imageUrl.length > 2000)
+            return NextResponse.json({ error: "بيانات أحد الأسئلة غير صحيحة." }, { status: 400 });
+        }
       }
     }
     const { data, error } = await db().from("paragraph_content").upsert({
