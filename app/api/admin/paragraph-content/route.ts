@@ -44,8 +44,13 @@ export async function PUT(request: NextRequest) {
     if (!content || typeof content !== "object")
       return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
     if (paragraphNumber === 8) {
-      if (typeof content.prompt !== "string" || !content.prompt.trim() || content.prompt.length > 1000 || !Array.isArray(content.options) || content.options.length !== 7 || content.options.some((x: any) => typeof x !== "string" || !x.trim() || x.length > 300) || !Number.isInteger(content.correctIndex) || content.correctIndex < 0 || content.correctIndex > 6)
-        return NextResponse.json({ error: "أدخل السؤال والخيارات السبعة وحدد الإجابة الصحيحة." }, { status: 400 });
+      if (!Array.isArray(content.questions) || content.questions.length < 1 || content.questions.length > 300 ||
+          content.questions.some((q: any) => typeof q.id !== "string" || !q.id.trim() || q.id.length > 100 ||
+            typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 ||
+            !Array.isArray(q.options) || q.options.length !== 7 ||
+            q.options.some((x: any) => typeof x !== "string" || !x.trim() || x.length > 300) ||
+            !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex > 6))
+        return NextResponse.json({ error: "أضف سؤالاً واحداً على الأقل، وأكمل السؤال والخيارات السبعة وحدد الإجابة الصحيحة لكل سؤال." }, { status: 400 });
     } else if (paragraphNumber === 9) {
       if (!Array.isArray(content.questions) || content.questions.length !== 5 || content.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 || !Number.isSafeInteger(Number(q.answer)) || Math.abs(Number(q.answer)) > 1000000000))
         return NextResponse.json({ error: "أدخل خمسة أسئلة ولكل سؤال إجابة رقمية صحيحة." }, { status: 400 });
