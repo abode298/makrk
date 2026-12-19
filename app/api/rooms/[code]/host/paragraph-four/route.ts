@@ -147,8 +147,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
             const participants = makeParticipants(teams || [], players || []);
             if (participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يبقى في كل فريق لاعب واحد على الأقل." }, { status: 409 });
             game.round += 1; game.word = nextWord; game.usedWordIds = [...(game.usedWordIds || []), nextWord.id];
-            game.participants = participants; game.activeTeamIndex = 0;
-            game.clueNumber = 1; game.roundHistory = [...(game.roundHistory || []), { round: game.round - 1, result: "played" }];
+            game.participants = participants; game.activeTeamIndex = nextIndex;
+            game.clueNumber = 1;
             game.draft = ""; game.submittedClue = null; game.visibleClue = "";
             game.status = "writing"; game.paused = false; game.remainingMs = 30_000; game.deadlineAt = deadline();
           }
