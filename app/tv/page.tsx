@@ -52,7 +52,8 @@ export default function TVPage() {
     const game = paragraph === 3 ? gameState?.paragraphThree : paragraph === 4 ? gameState?.paragraphFour : paragraph === 5 ? gameState?.paragraphFive : null;
     const participants = Array.isArray(game?.participants) ? game.participants : [];
     if (participants.length < 2 || !participants.every((p: any) => p?.playerName && p?.teamId)) return;
-    const key = `${paragraph}:${game.round || game.status}:${participants.map((p: any) => p.playerId || p.playerName).join("|")}`;
+    const cycle = paragraph === 3 ? game.round : "initial";
+    const key = `${paragraph}:${cycle}:${participants.map((p: any) => p.playerId || p.playerName).join("|")}`;
     if (lastSelectionKey.current === key) return;
     lastSelectionKey.current = key;
     const sides = participants.slice(0, 2).map((p: any) => ({
@@ -71,7 +72,7 @@ export default function TVPage() {
       window.setTimeout(() => setSelection(null), 2400);
     }, 3000);
     return () => { window.clearInterval(spin); window.clearTimeout(finish); };
-  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.status, players]);
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.startedAt]);
 
   useEffect(() => {
     const deadlineAt = gameState?.paragraphOne?.deadlineAt;

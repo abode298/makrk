@@ -32,7 +32,7 @@ export async function GET(_request: Request, context: { params: { code: string }
 
     const { data: players, error: playersError } = await supabase
       .from("players")
-      .select("team_id")
+      .select("id, display_name, team_id")
       .eq("room_id", room.id);
     if (playersError) throw playersError;
 
