@@ -143,7 +143,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
             if (teamsError) throw teamsError;
             if (playersError) throw playersError;
             const used = new Set(game.usedWordIds || []);
-            const candidates = wordsFrom(contentRow?.content).filter(word => !used.has(word.id));
+            const candidates = wordsFrom({ categories: (contentRow?.content?.categories || []).filter((category: any) => String(category.id) === String(game.categoryId)) }).filter(word => !used.has(word.id));
             const nextWord = pick(candidates);
             if (!nextWord) return NextResponse.json({ error: "نفدت الكلمات السرية غير المستخدمة. أضف كلمات جديدة." }, { status: 409 });
             const participants = makeParticipants(teams || [], players || []);

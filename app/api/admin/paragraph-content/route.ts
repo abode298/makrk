@@ -43,7 +43,20 @@ export async function PUT(request: NextRequest) {
     if (!paragraphNumber) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
     if (!content || typeof content !== "object")
       return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
-    if (paragraphNumber === 8) {
+    if (paragraphNumber === 6) {
+      if (!Array.isArray(content.categories) || !content.categories.length ||
+          content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
+            !Array.isArray(c.rounds) || c.rounds.length !== 3 || c.rounds.some((r: any) =>
+              !Array.isArray(r.questions) || !r.questions.length || r.questions.some((q: any) => !q.prompt?.trim() || !q.answer?.trim()) ||
+              !r.finalAnswer?.trim() || !Number.isInteger(Number(r.points)) || Number(r.points) < 1)))
+        return NextResponse.json({ error: "كل فئة تحتاج ثلاث جولات مكتملة مع القرائن والجواب النهائي والنقاط." }, { status: 400 });
+    } else if (paragraphNumber === 7) {
+      if (!Array.isArray(content.categories) || !content.categories.length ||
+          content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
+            !Array.isArray(c.questions) || !c.questions.length || c.questions.some((q: any) =>
+              typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 || !["together", "against"].includes(q.type))))
+        return NextResponse.json({ error: "كل فئة تحتاج اسماً وسؤالاً واحداً على الأقل مع تحديد نوع التخاطر." }, { status: 400 });
+    } else if (paragraphNumber === 8) {
       if (!Array.isArray(content.questions) || content.questions.length < 1 || content.questions.length > 300 ||
           content.questions.some((q: any) => typeof q.id !== "string" || !q.id.trim() || q.id.length > 100 ||
             typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 ||
