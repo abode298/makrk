@@ -8,6 +8,7 @@ import ParagraphTwoEditor from "./paragraph-two-editor";
 import ParagraphThreeEditor from "./paragraph-three-editor";
 import ParagraphFourEditor from "./paragraph-four-editor";
 import ParagraphFiveEditor from "./paragraph-five-editor";
+import ParagraphSixEditor from "./paragraph-six-editor";
 
 const paragraphs = [
   { title: "شف الوقت ينقص ويزيد", summary: "مواجهات لاعب ضد لاعب، صور من فئات مختلفة، ووقت لكل لاعب." },
@@ -97,7 +98,7 @@ export default function AdminParagraphPage() {
             </div>
             <h2>{active.title}</h2>
             <p className="admin-muted">{active.description}</p>
-            {activeSection === "content" && Number(id) === 1 ? <ParagraphOneEditor key="paragraph-one-editor" /> : activeSection === "content" && Number(id) === 2 ? <ParagraphTwoEditor key="paragraph-two-editor" /> : activeSection === "content" && Number(id) === 3 ? <ParagraphThreeEditor key="paragraph-three-editor" /> : activeSection === "content" && Number(id) === 4 ? <ParagraphFourEditor key="paragraph-four-editor" /> : activeSection === "content" && Number(id) === 5 ? <ParagraphFiveEditor key="paragraph-five-editor" /> : (
+            {activeSection === "content" && Number(id) === 1 ? <ParagraphOneEditor key="paragraph-one-editor" /> : activeSection === "content" && Number(id) === 2 ? <ParagraphTwoEditor key="paragraph-two-editor" /> : activeSection === "content" && Number(id) === 3 ? <ParagraphThreeEditor key="paragraph-three-editor" /> : activeSection === "content" && Number(id) === 4 ? <ParagraphFourEditor key="paragraph-four-editor" /> : activeSection === "content" && Number(id) === 5 ? <ParagraphFiveEditor key="paragraph-five-editor" /> : activeSection === "content" && Number(id) === 6 ? <ParagraphSixEditor key="paragraph-six-editor" /> : (
               <div className="admin-coming-soon">
                 <strong>مساحة إدارة {active.title}</strong>
                 <p>{activeSection === "content" ? "محرر هذه الفقرة قيد التجهيز، وسيُضاف حسب طريقة لعبها الخاصة." : "هذا القسم سنبنيه في المرحلة التالية، مع حفظ جميع التغييرات في قاعدة البيانات."}</p>

@@ -92,6 +92,25 @@ export async function GET(_request: Request, context: { params: { code: string }
         deadlineAt: rawState.paragraphFive.deadlineAt || null,
         winnerTeamId: rawState.paragraphFive.winnerTeamId || null
       } : null,
+      paragraphSix: rawState.paragraphSix ? (() => {
+        const g = rawState.paragraphSix;
+        const round = g.rounds?.[g.roundIndex];
+        const question = round?.questions?.[g.questionIndex];
+        return {
+          status: String(g.status || "clue_question"),
+          roundIndex: Number(g.roundIndex || 0),
+          roundTitle: String(round?.title || ""),
+          questionIndex: Number(g.questionIndex || 0),
+          questionCount: Array.isArray(round?.questions) ? round.questions.length : 0,
+          prompt: g.status === "clue_question" ? String(question?.prompt || "") : "ما الجواب النهائي؟",
+          revealedClues: Array.isArray(g.revealedClues) ? g.revealedClues.map((clue: any) => ({ question: String(clue.question || ""), answer: String(clue.answer || "") })) : [],
+          buzz: g.buzz ? { teamId: g.buzz.teamId, teamName: g.buzz.teamName, playerName: g.buzz.playerName } : null,
+          scores: g.scores && typeof g.scores === "object" ? g.scores : {},
+          history: Array.isArray(g.history) ? g.history : [],
+          lastMessage: String(g.lastMessage || ""),
+          winnerTeamId: g.winnerTeamId || null
+        };
+      })() : null,
       paragraphFour: rawState.paragraphFour ? {
         round: Number(rawState.paragraphFour.round) || 1,
         status: String(rawState.paragraphFour.status || "writing"),
