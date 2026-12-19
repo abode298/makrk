@@ -43,7 +43,10 @@ export async function PUT(request: NextRequest) {
     if (!paragraphNumber) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
     if (!content || typeof content !== "object")
       return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
-    if (paragraphNumber === 6) {
+    if (paragraphNumber === 7) {
+      if (!Array.isArray(content.questions) || content.questions.length < 1 || content.questions.length > 100 || content.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 || !["together", "against"].includes(q.type)))
+        return NextResponse.json({ error: "أضف أسئلة صحيحة وحدد نوع التخاطر لكل سؤال." }, { status: 400 });
+    } else if (paragraphNumber === 6) {
       if (!Array.isArray(content.rounds) || content.rounds.length !== 3)
         return NextResponse.json({ error: "يجب إعداد ثلاث جولات." }, { status: 400 });
       for (const round of content.rounds) {

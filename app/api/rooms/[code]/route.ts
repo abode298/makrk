@@ -92,6 +92,11 @@ export async function GET(_request: Request, context: { params: { code: string }
         deadlineAt: rawState.paragraphFive.deadlineAt || null,
         winnerTeamId: rawState.paragraphFive.winnerTeamId || null
       } : null,
+      paragraphSeven: rawState.paragraphSeven ? (() => {
+        const g = rawState.paragraphSeven;
+        const q = g.questions?.[g.questionIndex];
+        return { status: String(g.status || "writing"), questionIndex: Number(g.questionIndex || 0), questionCount: Array.isArray(g.questions) ? g.questions.length : 0, prompt: String(q?.prompt || ""), type: q?.type === "against" ? "against" : "together", deadlineAt: g.deadlineAt || null, revealedAnswers: g.status === "revealed" || g.status === "complete" ? (Array.isArray(g.revealedAnswers) ? g.revealedAnswers : []) : [], scores: g.scores && typeof g.scores === "object" ? g.scores : {}, winnerTeamId: g.winnerTeamId || null, message: String(g.message || "") };
+      })() : null,
       paragraphSix: rawState.paragraphSix ? (() => {
         const g = rawState.paragraphSix;
         const round = g.rounds?.[g.roundIndex];
