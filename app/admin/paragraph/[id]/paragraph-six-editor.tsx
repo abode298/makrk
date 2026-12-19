@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 
-type Question = { id: string; prompt: string; answer: string };
+type Question = { id: string; prompt: string; answer: string; imageUrl: string };
 type Round = { id: string; title: string; questions: Question[]; finalAnswer: string; points: number };
 type Content = { rounds: Round[] };
 const makeId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()+Math.random());
-const emptyRound = (n:number):Round => ({id:makeId(),title:"الجولة "+n,questions:[{id:makeId(),prompt:"",answer:""}],finalAnswer:"",points:10});
+const emptyRound = (n:number):Round => ({id:makeId(),title:"الجولة "+n,questions:[{id:makeId(),prompt:"",answer:"",imageUrl:""}],finalAnswer:"",points:10});
 
 export default function ParagraphSixEditor(){
  const [content,setContent]=useState<Content>({rounds:[emptyRound(1),emptyRound(2),emptyRound(3)]});
@@ -16,7 +16,7 @@ export default function ParagraphSixEditor(){
  useEffect(()=>{void load();},[]);
  function patchRound(i:number,patch:Partial<Round>){setContent(c=>({...c,rounds:c.rounds.map((r,n)=>n===i?{...r,...patch}:r)}));}
  function patchQuestion(ri:number,qi:number,patch:Partial<Question>){setContent(c=>({...c,rounds:c.rounds.map((r,n)=>n!==ri?r:{...r,questions:r.questions.map((q,k)=>k===qi?{...q,...patch}:q)})}));}
- function addQuestion(ri:number){const r=content.rounds[ri];patchRound(ri,{questions:[...r.questions,{id:makeId(),prompt:"",answer:""}]});}
+ function addQuestion(ri:number){const r=content.rounds[ri];patchRound(ri,{questions:[...r.questions,{id:makeId(),prompt:"",answer:"",imageUrl:""}]});}
  function removeQuestion(ri:number,qi:number){const r=content.rounds[ri];if(r.questions.length===1)return;patchRound(ri,{questions:r.questions.filter((_,i)=>i!==qi)});}
  async function save(){setSaving(true);setError("");setNotice("");try{for(let i=0;i<3;i++){const r=content.rounds[i];if(!r.questions.length||r.questions.some(q=>!q.prompt.trim()||!q.answer.trim())||!r.finalAnswer.trim()||!Number.isFinite(r.points)||r.points<1)throw new Error("أكمل أسئلة القرائن وإجاباتها والجواب النهائي ونقاط كل جولة.");}const t=await accessToken();const r=await fetch("/api/admin/paragraph-content",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({paragraphNumber:6,content})});const j=await r.json();if(!r.ok)throw new Error(j.error||"تعذر الحفظ.");setNotice("تم حفظ الجولات الثلاث بنجاح.");}catch(e){setError(e instanceof Error?e.message:"تعذر الحفظ.");}finally{setSaving(false);}}
  if(loading)return <p className="admin-muted">جارٍ تحميل الجولات...</p>;
