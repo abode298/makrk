@@ -71,7 +71,7 @@ export default function ParagraphFourHostPage() {
               <button className="secondary" disabled={busy} onClick={()=>action("next_turn")}>انتقل للفريق الآخر</button>
             </div>}
             {game.status==="writing"&&seconds===0&&!game.paused&&<button className="primary" disabled={busy} onClick={()=>action("next_turn")}>انتهى الوقت — الفريق الآخر يحصل على تلميحين إضافيين</button>}
-            {game.status==="writing"&&seconds>0&&!game.paused&&<button className="secondary" disabled={busy} onClick={()=>action("pause")}>إيقاف المؤقت مؤقتاً</button>}
+            {(game.status==="writing"||game.status==="guessing")&&seconds>0&&!game.paused&&<button className="secondary" disabled={busy} onClick={()=>action("pause")}>إيقاف المؤقت مؤقتاً</button>}
             {game.paused&&<button className="primary" disabled={busy} onClick={()=>action("resume")}>استئناف المؤقت</button>}
             {game.status==="round_complete"&&!finished&&<button className="primary" disabled={busy} onClick={()=>action("next_turn")}>ابدأ الكلمة التالية ←</button>}
             {finished&&<p className="muted">انتهت الكلمات الخمس. الفائز بالفقرة: {game.paragraphWinner?participants.find((p:any)=>p.teamId===game.paragraphWinner)?.teamName:"تعادل"}.</p>}

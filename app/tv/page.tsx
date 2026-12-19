@@ -18,6 +18,7 @@ export default function TVPage() {
   const lastSelectionKey = useRef("");
   const [error, setError] = useState("");
   const [paragraphOneSeconds, setParagraphOneSeconds] = useState(0);
+  const [paragraphFourSeconds, setParagraphFourSeconds] = useState(0);
 
   useEffect(() => {
     const roomCode = new URLSearchParams(window.location.search).get("code")?.toUpperCase() || "";
@@ -86,6 +87,17 @@ export default function TVPage() {
   }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.startedAt]);
 
   useEffect(() => {
+    const game = gameState?.paragraphFour;
+    if (!game) { setParagraphFourSeconds(0); return; }
+    if (game.paused) { setParagraphFourSeconds(Math.ceil((Number(game.remainingMs) || 0) / 1000)); return; }
+    if (!game.deadlineAt) { setParagraphFourSeconds(0); return; }
+    const update = () => setParagraphFourSeconds(Math.max(0, Math.ceil((new Date(game.deadlineAt).getTime() - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [gameState?.paragraphFour?.deadlineAt, gameState?.paragraphFour?.paused, gameState?.paragraphFour?.remainingMs]);
+
+  useEffect(() => {
     const deadlineAt = gameState?.paragraphOne?.deadlineAt;
     if (!deadlineAt || gameState?.paragraphOne?.status !== "playing") { setParagraphOneSeconds(0); return; }
     const update = () => setParagraphOneSeconds(Math.max(0, Math.ceil((new Date(deadlineAt).getTime() - Date.now()) / 1000)));
@@ -131,7 +143,7 @@ export default function TVPage() {
           {gameState?.currentParagraph===3 && gameState.paragraphThree ? <section style={{marginTop:24,width:"100%"}}><h2>ورّط خويك — السؤال {gameState.paragraphThree.round} من 5</h2><p>{gameState.paragraphThree.auction?.prompt}</p><p>أعلى مزايدة: {gameState.paragraphThree.highBid} — {gameState.paragraphThree.participants?.find((p:any)=>p.teamId===gameState.paragraphThree.highBidTeamId)?.teamName}</p>{gameState.paragraphThree.status==="challenge" ? <><h2>{gameState.paragraphThree.challengeCount} / {gameState.paragraphThree.highBid}</h2><p className="tv-waiting">التحدي بدأ! أمام الفريق 30 ثانية.</p></> : gameState.paragraphThree.status==="round_complete" ? <p className="tv-waiting">{gameState.paragraphThree.message}</p> : gameState.paragraphThree.status==="paragraph_complete" ? <p className="tv-waiting">انتهت الفقرة — الفائز: {gameState.paragraphThree.participants?.find((p:any)=>p.teamId===gameState.paragraphThree.winnerTeamId)?.teamName||"تعادل"}</p> : <p className="tv-waiting">المزاد مستمر — {gameState.paragraphThree.participants?.[gameState.paragraphThree.activeBidderIndex]?.teamName} عليه الدور.</p>}<div className="tv-teams">{gameState.paragraphThree.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphThree.bids?.[p.teamId]||"—"}</span></div>)}</div></section> : gameState?.currentParagraph===5 && gameState.paragraphFive ? <section style={{marginTop:24,width:"100%"}}><h2>الأوسكاري بدون كلام</h2><p>الفريق الحالي: {gameState.paragraphFive.participants?.[gameState.paragraphFive.activeTeamIndex]?.teamName}</p><div className="tv-teams">{gameState.paragraphFive.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphFive.scores?.[p.teamId]||0} نقطة</span></div>)}</div><p className="tv-waiting">{gameState.paragraphFive.status==="paragraph_complete"?"انتهت الفقرة": "الممثل يشرح الكلمة بدون كلام!"}</p></section> : gameState?.currentParagraph===4 && gameState.paragraphFour ? <section style={{marginTop:24,width:"100%"}}>
             <h2>الشفرة — الجولة {gameState.paragraphFour.round} من 5</h2>
             <p>{gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.teamName} — {gameState.paragraphFour.participants?.[gameState.paragraphFour.activeTeamIndex]?.playerName}</p>
-            <p>{gameState.paragraphFour.paused ? "المؤقت متوقف مؤقتاً" : gameState.paragraphFour.status==="guessing" ? "وقت التخمين — 30 ثانية" : "وقت كتابة التلميح — 30 ثانية"}</p>
+            <p>{gameState.paragraphFour.paused ? "المؤقت متوقف مؤقتاً" : gameState.paragraphFour.status==="guessing" ? `وقت التخمين — ${paragraphFourSeconds} ثانية` : `وقت كتابة التلميح — ${paragraphFourSeconds} ثانية`}</p>
             {gameState.paragraphFour.visibleClue && <div className="tv-code" style={{fontSize:28,marginTop:18}}>{gameState.paragraphFour.visibleClue}</div>}
             <div className="tv-teams">{gameState.paragraphFour.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphFour.wins?.[p.teamId]||0} انتصارات</span></div>)}</div>
             <p className="tv-waiting">{gameState.paragraphFour.status==="submitted"?"المضيف يراجع التلميح":gameState.paragraphFour.status==="guessing"?"حاولوا معرفة الكلمة!":gameState.paragraphFour.status==="paragraph_complete"?"انتهت الفقرة": "استعدوا للتلميح التالي"}</p>
