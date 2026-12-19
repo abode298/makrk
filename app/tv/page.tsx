@@ -18,7 +18,8 @@ export default function TVPage() {
   const lastSelectionKey = useRef("");
   const [error, setError] = useState("");
   const [paragraphOneSeconds, setParagraphOneSeconds] = useState(0);
-  const [paragraphFourSeconds, setParagraphFourSeconds] = useState(0);\n  const [paragraphElevenSeconds, setParagraphElevenSeconds] = useState(0);
+  const [paragraphFourSeconds, setParagraphFourSeconds] = useState(0);
+  const [paragraphElevenSeconds, setParagraphElevenSeconds] = useState(0);
 
   useEffect(() => {
     const roomCode = new URLSearchParams(window.location.search).get("code")?.toUpperCase() || "";
@@ -50,10 +51,10 @@ export default function TVPage() {
 
   useEffect(() => {
     const paragraph = gameState?.currentParagraph;
-    const game = paragraph === 3 ? gameState?.paragraphThree : paragraph === 4 ? gameState?.paragraphFour : paragraph === 5 ? gameState?.paragraphFive : null;
+    const game = paragraph === 3 ? gameState?.paragraphThree : paragraph === 4 ? gameState?.paragraphFour : paragraph === 5 ? gameState?.paragraphFive : paragraph === 11 ? gameState?.paragraphEleven : null;
     const participants = Array.isArray(game?.participants) ? game.participants : [];
     if (participants.length < 2 || !participants.every((p: any) => p?.playerName && p?.teamId)) return;
-    const cycle = paragraph === 3 || paragraph === 4 ? game.round : paragraph === 5 ? game.selectionCycle : "initial";
+    const cycle = paragraph === 3 || paragraph === 4 ? game.round : paragraph === 5 ? game.selectionCycle : paragraph === 11 ? Math.floor(Number(game.turnIndex || 0) / 2) : "initial";
     const key = `${paragraph}:${cycle}:${participants.map((p: any) => p.playerId || p.playerName).join("|")}`;
     if (lastSelectionKey.current === key) return;
     lastSelectionKey.current = key;
@@ -84,7 +85,7 @@ export default function TVPage() {
       window.setTimeout(() => setSelection(null), 2400);
     }, 3500);
     return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); };
-  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle]);
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphEleven?.turnIndex, players]);
 
   useEffect(() => {
     const game = gameState?.paragraphFour;
@@ -106,7 +107,16 @@ export default function TVPage() {
     return () => window.clearInterval(timer);
   }, [gameState?.paragraphOne?.deadlineAt, gameState?.paragraphOne?.status]);
 
-  useEffect(() => {\n    const game = gameState?.paragraphEleven;\n    if (!game || !game.deadlineAt || !["playing","risk_playing"].includes(game.status)) { setParagraphElevenSeconds(0); return; }\n    const update = () => setParagraphElevenSeconds(Math.max(0, Math.ceil((new Date(game.deadlineAt).getTime() - Date.now()) / 1000)));\n    update();\n    const timer = window.setInterval(update, 200);\n    return () => window.clearInterval(timer);\n  }, [gameState?.paragraphEleven?.deadlineAt, gameState?.paragraphEleven?.status]);\n\n  return <main className="tv-screen">
+  useEffect(() => {
+    const game = gameState?.paragraphEleven;
+    if (!game || !game.deadlineAt || !["playing","risk_playing"].includes(game.status)) { setParagraphElevenSeconds(0); return; }
+    const update = () => setParagraphElevenSeconds(Math.max(0, Math.ceil((new Date(game.deadlineAt).getTime() - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 200);
+    return () => window.clearInterval(timer);
+  }, [gameState?.paragraphEleven?.deadlineAt, gameState?.paragraphEleven?.status]);
+
+  return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
     {selection ? <div className="tv-selection-overlay" dir="rtl"><div className="tv-selection-title">{selection.done ? "تم اختيار المشاركين!" : "اختيار المشاركين"}</div><div className="tv-selection-sides">{selection.sides.map((side:any,index:number)=><div className={`tv-selection-side ${selection.done ? "selected" : "spinning"}`} key={side.teamName}><span>{side.teamName}</span><strong>{selection.names[index]}</strong><small>{selection.done ? "المشارك المختار" : "جارٍ الاختيار..."}</small></div>)}</div></div> : null}
     <div className="tv-center">
