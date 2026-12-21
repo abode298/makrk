@@ -22,6 +22,7 @@ export default function TVPage() {
   const [paragraphElevenSeconds, setParagraphElevenSeconds] = useState(0);
   const [introStage, setIntroStage] = useState<"versus" | "board" | null>(null);
   const introStarted = useRef(false);
+  const introFinished = useRef(false);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام"];
 
   useEffect(() => {
@@ -55,13 +56,15 @@ export default function TVPage() {
   useEffect(() => {
     if (roomStatus !== "playing" || !teams.length || introStarted.current) return;
     introStarted.current = true;
+    introFinished.current = false;
     setIntroStage("versus");
     const boardTimer = window.setTimeout(() => setIntroStage("board"), 4200);
-    const closeTimer = window.setTimeout(() => setIntroStage(null), 8200);
+    const closeTimer = window.setTimeout(() => { introFinished.current = true; setIntroStage(null); }, 8200);
     return () => { window.clearTimeout(boardTimer); window.clearTimeout(closeTimer); };
   }, [roomStatus, teams.length]);
 
   useEffect(() => {
+    if (introStarted.current && !introFinished.current) return;
     const paragraph = gameState?.currentParagraph;
     const game = paragraph === 3 ? gameState?.paragraphThree : paragraph === 4 ? gameState?.paragraphFour : paragraph === 5 ? gameState?.paragraphFive : paragraph === 11 ? gameState?.paragraphEleven : null;
     const participants = Array.isArray(game?.participants) ? game.participants : [];
@@ -97,7 +100,7 @@ export default function TVPage() {
       window.setTimeout(() => setSelection(null), 2400);
     }, 3500);
     return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); };
-  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphEleven?.turnIndex, players]);
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphEleven?.turnIndex, players, introStage]);
 
   useEffect(() => {
     const game = gameState?.paragraphFour;
