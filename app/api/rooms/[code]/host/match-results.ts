@@ -61,9 +61,11 @@ export function recordParagraphResult(
     ...(Array.isArray(state.completedParagraphs) ? state.completedParagraphs.map(String) : []),
     String(paragraphNumber)
   ]);
+  const paragraphWinners: Record<string, string[]> = { ...(state.paragraphWinners || {}), [key]: winners };
 
   return {
     ...state,
+    paragraphWinners,
     matchWins,
     winTarget: target,
     countedParagraphs: [...counted, key],
