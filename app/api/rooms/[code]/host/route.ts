@@ -98,11 +98,14 @@ export async function PATCH(request: Request, context: { params: { code: string 
           startedAt: new Date().toISOString()
         }
       };
-      const { error } = await supabase.from("rooms")
+      const { data: started, error } = await supabase.from("rooms")
         .update({ status: "playing", join_open: false, settings })
         .eq("id", room.id)
-        .eq("status", "waiting");
+        .eq("status", "waiting")
+        .select("id")
+        .maybeSingle();
       if (error) throw error;
+      if (!started) return NextResponse.json({ error: "تغيرت حالة الجلسة. حدّث الصفحة قبل بدء اللعبة." }, { status: 409 });
       return NextResponse.json({ success: true, status: "playing", gameState: settings.gameState });
     }
 
