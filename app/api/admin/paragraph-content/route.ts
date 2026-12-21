@@ -88,25 +88,20 @@ export async function PUT(request: NextRequest) {
               typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 || !["together", "against"].includes(q.type))))
         return NextResponse.json({ error: "كل فئة تحتاج اسماً وسؤالاً واحداً على الأقل مع تحديد نوع التخاطر." }, { status: 400 });
     } else if (paragraphNumber === 8) {
-      if (!Array.isArray(content.questions) || content.questions.length < 1 || content.questions.length > 300 ||
-          content.questions.some((q: any) => typeof q.id !== "string" || !q.id.trim() || q.id.length > 100 ||
-            typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 ||
-            !Array.isArray(q.options) || q.options.length !== 7 ||
-            q.options.some((x: any) => typeof x !== "string" || !x.trim() || x.length > 300) ||
-            !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex > 6))
-        return NextResponse.json({ error: "أضف سؤالاً واحداً على الأقل، وأكمل السؤال والخيارات السبعة وحدد الإجابة الصحيحة لكل سؤال." }, { status: 400 });
-    } else if (paragraphNumber === 8) {
-      const validQuestion = (q: any) => typeof q.id === "string" && Boolean(q.id.trim()) &&
+      const validQuestion = (q: any) => typeof q.id === "string" && Boolean(q.id.trim()) && q.id.length <= 100 &&
         typeof q.prompt === "string" && Boolean(q.prompt.trim()) && q.prompt.length <= 1000 &&
         Array.isArray(q.options) && q.options.length === 7 &&
         q.options.every((option: any) => typeof option === "string" && Boolean(option.trim()) && option.length <= 300) &&
         Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 6 &&
         (q.imageUrl === undefined || (typeof q.imageUrl === "string" && q.imageUrl.length <= 2000));
       const validCategories = Array.isArray(content.categories) && content.categories.length > 0 &&
-        content.categories.every((category: any) => typeof category.id === "string" && Boolean(category.id.trim()) &&
-          typeof category.name === "string" && Boolean(category.name.trim()) &&
-          Array.isArray(category.questions) && category.questions.length > 0 && category.questions.every(validQuestion));
-      const validLegacy = Array.isArray(content.questions) && content.questions.length > 0 && content.questions.length <= 300 && content.questions.every(validQuestion);
+        content.categories.length <= 100 && content.categories.every((category: any) =>
+          typeof category.id === "string" && Boolean(category.id.trim()) &&
+          typeof category.name === "string" && Boolean(category.name.trim()) && category.name.length <= 80 &&
+          Array.isArray(category.questions) && category.questions.length > 0 &&
+          category.questions.length <= 300 && category.questions.every(validQuestion));
+      const validLegacy = Array.isArray(content.questions) && content.questions.length > 0 &&
+        content.questions.length <= 300 && content.questions.every(validQuestion);
       if (!validCategories && !validLegacy)
         return NextResponse.json({ error: "أكمل فئة واحدة على الأقل، ولكل سؤال سبعة خيارات وإجابة صحيحة." }, { status: 400 });
     } else if (paragraphNumber === 10) {
