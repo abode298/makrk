@@ -110,7 +110,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
     const body = await request.json();
     const settings: AnyState = { ...(room.settings || {}) };
     const gameState: AnyState = { ...(settings.gameState || {}) };
-    if (body.action === "start" && gameState.matchWinnerTeamId) return NextResponse.json({ error: "انتهت المباراة بالفعل." }, { status: 409 });
+    if (body.action === "start" && gameState.matchComplete) return NextResponse.json({ error: "انتهت المباراة بالفعل." }, { status: 409 });
     let game: AnyState = { ...(gameState.paragraphOne || {}) };
 
     if (body.action === "start") {

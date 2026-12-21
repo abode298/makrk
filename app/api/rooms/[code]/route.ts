@@ -46,6 +46,8 @@ export async function GET(_request: Request, context: { params: { code: string }
       matchWins: rawState.matchWins && typeof rawState.matchWins === "object" ? rawState.matchWins : {},
       winTarget: Number(rawState.winTarget || room.settings?.winTarget || 5),
       matchWinnerTeamId: rawState.matchWinnerTeamId || null,
+      matchWinnerTeamIds: Array.isArray(rawState.matchWinnerTeamIds) ? rawState.matchWinnerTeamIds : [],
+      matchComplete: Boolean(rawState.matchComplete),
       paragraphOne: rawState.paragraphOne ? {
         status: String(rawState.paragraphOne.status || "playing"),
         teams: Array.isArray(rawState.paragraphOne.teams) ? rawState.paragraphOne.teams.map((team: any) => ({ id: team.id, name: team.name })) : [],

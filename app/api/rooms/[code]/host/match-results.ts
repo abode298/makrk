@@ -10,6 +10,10 @@ export function recordParagraphResult(state:MatchGameState,paragraphNumber:numbe
  else if(paragraphNumber===4)winners=game.paragraphWinner?[String(game.paragraphWinner)]:scoreWinners(game.wins);
  else winners=game.winnerTeamId?[String(game.winnerTeamId)]:scoreWinners(game.scores);
  winners=[...new Set(winners.filter(Boolean))];const matchWins:Record<string,number>={...(state.matchWins||{})};for(const id of winners)matchWins[id]=Number(matchWins[id]||0)+1;
- const target=[5,6,8].includes(Number(configuredTarget))?Number(configuredTarget):5,matchWinnerTeamId=state.matchWinnerTeamId||Object.keys(matchWins).find(id=>matchWins[id]>=target)||null;
- return{...state,matchWins,winTarget:target,countedParagraphs:[...counted,key],completedParagraphs:[...new Set([...(Array.isArray(state.completedParagraphs)?state.completedParagraphs:[]),paragraphNumber])],matchWinnerTeamId,matchFinishedAt:matchWinnerTeamId?(state.matchFinishedAt||new Date().toISOString()):null};
+ const target=[5,6,8].includes(Number(configuredTarget))?Number(configuredTarget):5;
+ const reached=Object.keys(matchWins).filter(id=>matchWins[id]>=target);
+ const matchComplete=Boolean(state.matchComplete||reached.length);
+ const matchWinnerTeamIds=Array.isArray(state.matchWinnerTeamIds)?state.matchWinnerTeamIds:(reached.length?reached:[]);
+ const matchWinnerTeamId=matchWinnerTeamIds.length===1?matchWinnerTeamIds[0]:null;
+ return{...state,matchWins,winTarget:target,countedParagraphs:[...counted,key],completedParagraphs:[...new Set([...(Array.isArray(state.completedParagraphs)?state.completedParagraphs:[]),paragraphNumber])],matchComplete,matchWinnerTeamIds,matchWinnerTeamId,matchFinishedAt:matchComplete?(state.matchFinishedAt||new Date().toISOString()):null};
 }

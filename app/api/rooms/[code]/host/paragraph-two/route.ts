@@ -104,7 +104,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
     const body = await request.json();
     const settings: AnyState = { ...(room.settings || {}) };
     let state: AnyState = { ...(settings.gameState || {}) };
-    if (body.action === "start" && state.matchWinnerTeamId) return NextResponse.json({ error: "انتهت المباراة بالفعل." }, { status: 409 });
+    if (body.action === "start" && state.matchComplete) return NextResponse.json({ error: "انتهت المباراة بالفعل." }, { status: 409 });
     let game: AnyState = { ...(state.paragraphTwo || {}) };
 
     if (body.action === "start") {
