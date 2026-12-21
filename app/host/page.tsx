@@ -13,7 +13,6 @@ type Room = {
 
 export default function HostPage() {
   const [name, setName] = useState("تحدي الأصدقاء");
-  const [teamCount, setTeamCount] = useState("2");
   const [playersPerTeam, setPlayersPerTeam] = useState("2");
   const [winTarget, setWinTarget] = useState("5");
   const [room, setRoom] = useState<Room | null>(null);
@@ -57,7 +56,7 @@ export default function HostPage() {
     try {
       const response = await fetch("/api/rooms", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, teamCount: Number(teamCount), playersPerTeam: Number(playersPerTeam), winTarget: Number(winTarget) })
+        body: JSON.stringify({ name, teamCount: 2, playersPerTeam: Number(playersPerTeam), winTarget: Number(winTarget) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "تعذر إنشاء الجلسة.");
@@ -122,13 +121,11 @@ export default function HostPage() {
         <label className="field-label" htmlFor="room-name">اسم الجلسة</label>
         <input id="room-name" className="field" value={name} onChange={event => setName(event.target.value)} maxLength={60} />
         <div className="settings-grid">
-          <div><label className="field-label" htmlFor="team-count">عدد الفرق</label>
-            <select id="team-count" className="field" value={teamCount} onChange={event => setTeamCount(event.target.value)}>
-              {Array.from({ length: 9 }, (_, i) => i + 2).map(n => <option key={n} value={n}>{n} فرق</option>)}
-            </select></div>
+          <div><label className="field-label">عدد الفرق</label>
+            <div className="field" aria-label="عدد الفرق ثابت: فريقان" style={{ display: "flex", alignItems: "center" }}>فريقان فقط</div></div>
           <div><label className="field-label" htmlFor="player-count">اللاعبون في كل فريق</label>
             <select id="player-count" className="field" value={playersPerTeam} onChange={event => setPlayersPerTeam(event.target.value)}>
-              {Array.from({ length: 10 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} لاعبين</option>)}
+              {Array.from({ length: 20 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} لاعب</option>)}
             </select></div>
           <div><label className="field-label" htmlFor="win-target">الفوز عند</label>
             <select id="win-target" className="field" value={winTarget} onChange={event => setWinTarget(event.target.value)}>
