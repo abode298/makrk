@@ -57,7 +57,7 @@ export default function ParagraphTwoHostPage() {
             </div>
             <div className="paragraph-two-stats">
               <span>النقاط الحالية: <strong>{team.currentPoints} من {game.startedPoints ?? 70}</strong></span>
-              <span>المحاولات المتبقية: <strong>{team.attemptsLeft} من 3</strong></span>
+              <span>المحاولات المتبقية: <strong>{team.attemptsLeft} من {game.attemptsPerQuestion ?? 3}</strong></span>
               <span>مجموع الفريق: <strong>{team.total}</strong></span>
             </div>
             <div className="paragraph-two-actions">
