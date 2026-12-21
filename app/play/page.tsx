@@ -15,7 +15,16 @@ export default function PlayPage(){
  useEffect(()=>{
   const c=new URLSearchParams(window.location.search).get("code")?.toUpperCase()||"";
   let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}
-  setCode(c);setToken(t);if(c)fetch(`/api/rooms/${encodeURIComponent(c)}`,{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.room?.gameState?.currentParagraph===3)window.location.replace(`/play/paragraph-three?code=${encodeURIComponent(c)}`);else if(j.room?.gameState?.currentParagraph===5)window.location.replace(`/play/paragraph-five?code=${encodeURIComponent(c)}`);else if(j.room?.gameState?.currentParagraph===6)window.location.replace(`/play/paragraph-six?code=${encodeURIComponent(c)}`);else if(j.room?.gameState?.currentParagraph===7)window.location.replace(`/play/paragraph-seven?code=${encodeURIComponent(c)}`);else if(j.room?.gameState?.currentParagraph===8)window.location.replace(`/play/paragraph-eight?code=${encodeURIComponent(c)}`);else if(j.room?.gameState?.currentParagraph===9)window.location.replace(`/play/paragraph-nine?code=${encodeURIComponent(c)}`);else if(j.room?.gameState?.currentParagraph===10)window.location.replace(`/play/paragraph-ten?code=${encodeURIComponent(c)}`);else if(j.room?.gameState?.currentParagraph===11)window.location.replace(`/play/paragraph-eleven?code=${encodeURIComponent(c)}`);}).catch(()=>{});if(c&&t)load(c,t).catch(e=>setError(e.message));else setError("ما لقينا رمز دخولك. ارجع لصفحة الانضمام وسجّل دخولك للجلسة.");
+  setCode(c);setToken(t);
+  if(!c||!t){setError("ما لقينا رمز دخولك. ارجع لصفحة الانضمام وسجّل دخولك للجلسة.");return;}
+  fetch(`/api/rooms/${encodeURIComponent(c)}`,{cache:"no-store"}).then(r=>r.json()).then(j=>{
+   const paragraph=Number(j.room?.gameState?.currentParagraph||0);
+   const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
+   if(routes[paragraph]){window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(c)}`);return;}
+   if(paragraph===1||paragraph===2){setGame({status:"spectating",currentParagraph:paragraph});return;}
+   if(paragraph===4){load(c,t).catch(e=>setError(e.message));return;}
+   setError("الفقرة لم تبدأ بعد.");
+  }).catch(()=>setError("تعذر تحميل حالة الجلسة."));
  },[]);
  useEffect(()=>{if(!code||!token)return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),1100);return()=>window.clearInterval(timer);},[code,token]);
  useEffect(()=>{
@@ -41,7 +50,7 @@ export default function PlayPage(){
  const isActive=activeRef.current;
  return <main className="subpage"><header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الرئيسية ←</Link></header>
  <section className="panel join-panel"><span className="eyebrow">PARAGRAPH 04</span><h1>الشفرة</h1>
- {!game?<p className="muted">{error||"بانتظار بدء الفقرة من المضيف..."}</p>:<>
+ {game?.status==="spectating"?<div className="session-box"><h2>الفقرة {game.currentParagraph}</h2><p>هذه الفقرة يديرها المضيف مباشرة. تابعوا شاشة التلفزيون وانتظروا انتقال الفقرة التالية.</p></div>:!game?<p className="muted">{error||"بانتظار بدء الفقرة من المضيف..."}</p>:<>
  <h2>الجولة {game.round} من 5</h2>
  <p className="muted">{isActive?"أنت صاحب الدور. أعطِ زميلك تلميحاً دون كشف الكلمة.":"انتظر دور فريقك، وتابع التلميح المعروض."}</p>
  <p>الوقت المتبقي: <strong>{isActive?seconds:"—"}</strong> {isActive&&game.paused?"(المؤقت متوقف)":""}</p>
