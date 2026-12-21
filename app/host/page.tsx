@@ -125,7 +125,7 @@ export default function HostPage() {
             <div className="field" aria-label="عدد الفرق ثابت: فريقان" style={{ display: "flex", alignItems: "center" }}>فريقان فقط</div></div>
           <div><label className="field-label" htmlFor="player-count">اللاعبون في كل فريق</label>
             <select id="player-count" className="field" value={playersPerTeam} onChange={event => setPlayersPerTeam(event.target.value)}>
-              {Array.from({ length: 20 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} لاعب</option>)}
+              {Array.from({ length: 19 }, (_, i) => i + 2).map(n => <option key={n} value={n}>{n} لاعب</option>)}
             </select></div>
           <div><label className="field-label" htmlFor="win-target">الفوز عند</label>
             <select id="win-target" className="field" value={winTarget} onChange={event => setWinTarget(event.target.value)}>
