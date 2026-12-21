@@ -138,6 +138,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         teams: teams.map((team: any) => ({ id: team.id, name: team.name })),
         activeTeamId: teams[0].id,
         teamTimes,
+        teamSeconds,
         eliminatedTeamIds: [],
         winnerTeamId: null,
         currentQuestion: first,
