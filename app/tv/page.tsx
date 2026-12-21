@@ -205,7 +205,7 @@ export default function TVPage() {
         <small>أحسنتم جميعاً</small>
       </div>
     </div> : null}
-    {paragraphFinished ? <div className="tv-champion-overlay" dir="rtl" role="status">
+    {paragraphFinished && !matchComplete ? <div className="tv-champion-overlay" dir="rtl" role="status">
       <div className="tv-champion-particles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i></div>
       <div className="tv-champion-card">
         <span className="tv-champion-kicker">MAKRK · نهاية الفقرة {gameState?.currentParagraph}</span>
