@@ -15,13 +15,11 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 60) : "";
-    const teamCount = Number(body.teamCount);
+    const teamCount = 2;
     const playersPerTeam = Number(body.playersPerTeam);
     const winTarget = Number(body.winTarget);
 
     if (!name) return NextResponse.json({ error: "اكتب اسم الجلسة أولاً." }, { status: 400 });
-    if (!Number.isInteger(teamCount) || teamCount < 2 || teamCount > 10)
-      return NextResponse.json({ error: "عدد الفرق يجب أن يكون بين 2 و10." }, { status: 400 });
     if (!Number.isInteger(playersPerTeam) || playersPerTeam < 1 || playersPerTeam > 20)
       return NextResponse.json({ error: "حدد سعة صحيحة لكل فريق." }, { status: 400 });
     if (![5, 6, 8].includes(winTarget))
