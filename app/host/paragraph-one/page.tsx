@@ -95,7 +95,7 @@ export default function ParagraphOneHostPage() {
               <strong style={{ fontSize: 32, fontVariantNumeric: "tabular-nums", color: seconds <= 10 ? "#ff7777" : "inherit" }}>{seconds} ثانية</strong>
             </div>
             <div style={{ height: 9, borderRadius: 20, background: "rgba(255,255,255,.12)", overflow: "hidden", marginTop: 8 }}>
-              <div style={{ height: "100%", width: ((seconds / 40) * 100) + "%", background: seconds <= 10 ? "#ff6868" : "#55d6c2", transition: "width .2s" }} />
+              <div style={{ height: "100%", width: (Math.min(100, Math.max(0, (seconds / Math.max(1, Number(game.teamSeconds) || 40)) * 100))) + "%", background: seconds <= 10 ? "#ff6868" : "#55d6c2", transition: "width .2s" }} />
             </div>
             {game.currentQuestion?.imageUrl ? <img src={game.currentQuestion.imageUrl} alt="الصورة المعروضة للاعبين" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 16, margin: "22px auto", background: "rgba(0,0,0,.2)" }} /> : <p className="error-message">لا توجد صورة معروضة.</p>}
             <p className="muted">الفئة: {game.currentQuestion?.categoryName || "—"}</p>
