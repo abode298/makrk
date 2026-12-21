@@ -26,7 +26,22 @@ export default function PlayPage(){
    setError("الفقرة لم تبدأ بعد.");
   }).catch(()=>setError("تعذر تحميل حالة الجلسة."));
  },[]);
- useEffect(()=>{if(!code||!token)return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),1100);return()=>window.clearInterval(timer);},[code,token]);
+ useEffect(()=>{
+  if(game?.status!=="spectating"||!code||!token)return;
+  const timer=window.setInterval(async()=>{
+   try{
+    const response=await fetch(`/api/rooms/${encodeURIComponent(code)}`,{cache:"no-store"});
+    const result=await response.json();
+    const paragraph=Number(result.room?.gameState?.currentParagraph||0);
+    if(paragraph===1||paragraph===2)return;
+    const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
+    if(routes[paragraph])window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(code)}`);
+    else if(paragraph===4)await load(code,token);
+   }catch{}
+  },1000);
+  return()=>window.clearInterval(timer);
+ },[game?.status,code,token]);
+ useEffect(()=>{if(!code||!token||game?.status==="spectating")return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),1100);return()=>window.clearInterval(timer);},[code,token,game?.status]);
  useEffect(()=>{
   if(game?.paused){setSeconds(Math.ceil((Number(game.remainingMs)||0)/1000));return;}
   if(!game?.deadlineAt){setSeconds(30);return;}
