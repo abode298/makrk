@@ -14,6 +14,7 @@ import ParagraphEightEditor from "./paragraph-eight-editor";
 import ParagraphNineEditor from "./paragraph-nine-editor";
 import ParagraphTenEditor from "./paragraph-ten-editor";
 import ParagraphElevenEditor from "./paragraph-eleven-editor";
+import ParagraphMediaEditor from "./paragraph-media-editor";
 
 const paragraphs = [
   { title: "شف الوقت ينقص ويزيد", summary: "مواجهات لاعب ضد لاعب، صور من فئات مختلفة، ووقت لكل لاعب." },
@@ -103,7 +104,7 @@ export default function AdminParagraphPage() {
             </div>
             <h2>{active.title}</h2>
             <p className="admin-muted">{active.description}</p>
-            {activeSection === "content" && Number(id) === 1 ? <ParagraphOneEditor key="paragraph-one-editor" /> : activeSection === "content" && Number(id) === 2 ? <ParagraphTwoEditor key="paragraph-two-editor" /> : activeSection === "content" && Number(id) === 3 ? <ParagraphThreeEditor key="paragraph-three-editor" /> : activeSection === "content" && Number(id) === 4 ? <ParagraphFourEditor key="paragraph-four-editor" /> : activeSection === "content" && Number(id) === 5 ? <ParagraphFiveEditor key="paragraph-five-editor" /> : activeSection === "content" && Number(id) === 6 ? <ParagraphSixEditor key="paragraph-six-editor" /> : activeSection === "content" && Number(id) === 7 ? <ParagraphSevenEditor key="paragraph-seven-editor" /> : activeSection === "content" && Number(id) === 8 ? <ParagraphEightEditor key="paragraph-eight-editor" /> : activeSection === "content" && Number(id) === 9 ? <ParagraphNineEditor key="paragraph-nine-editor" /> : activeSection === "content" && Number(id) === 10 ? <ParagraphTenEditor key="paragraph-ten-editor" /> : activeSection === "content" && Number(id) === 11 ? <ParagraphElevenEditor key="paragraph-eleven-editor" /> : (
+            {activeSection === "media" ? <ParagraphMediaEditor key={"paragraph-media-" + id} paragraph={Number(id)} /> : activeSection === "content" && Number(id) === 1 ? <ParagraphOneEditor key="paragraph-one-editor" /> : activeSection === "content" && Number(id) === 2 ? <ParagraphTwoEditor key="paragraph-two-editor" /> : activeSection === "content" && Number(id) === 3 ? <ParagraphThreeEditor key="paragraph-three-editor" /> : activeSection === "content" && Number(id) === 4 ? <ParagraphFourEditor key="paragraph-four-editor" /> : activeSection === "content" && Number(id) === 5 ? <ParagraphFiveEditor key="paragraph-five-editor" /> : activeSection === "content" && Number(id) === 6 ? <ParagraphSixEditor key="paragraph-six-editor" /> : activeSection === "content" && Number(id) === 7 ? <ParagraphSevenEditor key="paragraph-seven-editor" /> : activeSection === "content" && Number(id) === 8 ? <ParagraphEightEditor key="paragraph-eight-editor" /> : activeSection === "content" && Number(id) === 9 ? <ParagraphNineEditor key="paragraph-nine-editor" /> : activeSection === "content" && Number(id) === 10 ? <ParagraphTenEditor key="paragraph-ten-editor" /> : activeSection === "content" && Number(id) === 11 ? <ParagraphElevenEditor key="paragraph-eleven-editor" /> : (
               <div className="admin-coming-soon">
                 <strong>مساحة إدارة {active.title}</strong>
                 <p>{activeSection === "content" ? "محرر هذه الفقرة قيد التجهيز، وسيُضاف حسب طريقة لعبها الخاصة." : "هذا القسم سنبنيه في المرحلة التالية، مع حفظ جميع التغييرات في قاعدة البيانات."}</p>

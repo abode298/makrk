@@ -11,6 +11,8 @@ export async function POST(request: NextRequest) {
   try {
     const form = await request.formData();
     const file = form.get("file");
+    const paragraphNumber = Number(form.get("paragraphNumber") || 1);
+    if (!Number.isInteger(paragraphNumber) || paragraphNumber < 1 || paragraphNumber > 11) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "اختر صورة أولاً." }, { status: 400 });
     }
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
     }
 
     const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-    const objectPath = `paragraph-1/${crypto.randomUUID()}.${extension}`;
+    const objectPath = `paragraph-${paragraphNumber}/${crypto.randomUUID()}.${extension}`;
     const { error: uploadError } = await storage.from(bucket).upload(objectPath, new Uint8Array(await file.arrayBuffer()), {
       contentType: file.type,
       upsert: false
