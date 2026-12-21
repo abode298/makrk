@@ -33,7 +33,7 @@ export default function PlayPage(){
     const response=await fetch(`/api/rooms/${encodeURIComponent(code)}`,{cache:"no-store"});
     const result=await response.json();
     const paragraph=Number(result.room?.gameState?.currentParagraph||0);
-    if(paragraph===1||paragraph===2)return;
+    if(paragraph===1||paragraph===2){setGame({status:"spectating",currentParagraph:paragraph});return;}
     const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
     if(routes[paragraph])window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(code)}`);
     else if(paragraph===4)await load(code,token);
