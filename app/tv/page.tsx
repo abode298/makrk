@@ -186,9 +186,9 @@ export default function TVPage() {
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
     {introStage ? <div className={`tv-game-intro ${introStage === "board" ? "tv-game-intro-board" : "tv-game-intro-versus"}`} dir="rtl">
       {introStage === "versus" ? <div className="tv-versus-stage">
-        <div className="tv-versus-team tv-versus-left"><strong>{teams[0]?.name || "الفريق الأول"}</strong>{players.filter(p=>p.team_id===teams[0]?.id).slice(0,2).map(p=><span key={p.id}>{p.display_name}</span>)}</div>
+        <div className="tv-versus-team tv-versus-left"><strong>{teams[0]?.name || "الفريق الأول"}</strong>{players.filter(p=>p.team_id===teams[0]?.id).map(p=><span key={p.id}>{p.display_name}</span>)}</div>
         <b className="tv-versus-mark">VS</b>
-        <div className="tv-versus-team tv-versus-right"><strong>{teams[1]?.name || "الفريق الثاني"}</strong>{players.filter(p=>p.team_id===teams[1]?.id).slice(0,2).map(p=><span key={p.id}>{p.display_name}</span>)}</div>
+        <div className="tv-versus-team tv-versus-right"><strong>{teams[1]?.name || "الفريق الثاني"}</strong>{players.filter(p=>p.team_id===teams[1]?.id).map(p=><span key={p.id}>{p.display_name}</span>)}</div>
         <small>استعدوا للمواجهة</small>
       </div> : <div className="tv-paragraph-board">
         <div className="tv-paragraph-grid">{tvParagraphs.map((name,index)=><div className={`tv-paragraph-tile tv-tile-${index%6}`} key={name} style={{animationDelay:`${index*75}ms`}}><span>فقرة</span><strong>{name}</strong><b>{index+1}</b></div>)}</div>
