@@ -20,8 +20,8 @@ export async function POST(request: Request) {
     const winTarget = Number(body.winTarget);
 
     if (!name) return NextResponse.json({ error: "اكتب اسم الجلسة أولاً." }, { status: 400 });
-    if (!Number.isInteger(playersPerTeam) || playersPerTeam < 1 || playersPerTeam > 20)
-      return NextResponse.json({ error: "حدد سعة صحيحة لكل فريق." }, { status: 400 });
+    if (!Number.isInteger(playersPerTeam) || playersPerTeam < 2 || playersPerTeam > 20)
+      return NextResponse.json({ error: "حدد عدد اللاعبين من 2 إلى 20 لكل فريق." }, { status: 400 });
     if (![5, 6, 8].includes(winTarget))
       return NextResponse.json({ error: "هدف الفوز يجب أن يكون 5 أو 6 أو 8." }, { status: 400 });
 
