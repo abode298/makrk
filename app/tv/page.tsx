@@ -20,6 +20,9 @@ export default function TVPage() {
   const [paragraphOneSeconds, setParagraphOneSeconds] = useState(0);
   const [paragraphFourSeconds, setParagraphFourSeconds] = useState(0);
   const [paragraphElevenSeconds, setParagraphElevenSeconds] = useState(0);
+  const [introStage, setIntroStage] = useState<"versus" | "board" | null>(null);
+  const introStarted = useRef(false);
+  const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام"];
 
   useEffect(() => {
     const roomCode = new URLSearchParams(window.location.search).get("code")?.toUpperCase() || "";
@@ -48,6 +51,15 @@ export default function TVPage() {
     const timer = window.setInterval(load, 2500);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
+
+  useEffect(() => {
+    if (roomStatus !== "playing" || !teams.length || introStarted.current) return;
+    introStarted.current = true;
+    setIntroStage("versus");
+    const boardTimer = window.setTimeout(() => setIntroStage("board"), 4200);
+    const closeTimer = window.setTimeout(() => setIntroStage(null), 8200);
+    return () => { window.clearTimeout(boardTimer); window.clearTimeout(closeTimer); };
+  }, [roomStatus, teams.length]);
 
   useEffect(() => {
     const paragraph = gameState?.currentParagraph;
@@ -118,7 +130,18 @@ export default function TVPage() {
 
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
-    {selection ? <div className="tv-selection-overlay" dir="rtl"><div className="tv-selection-title">{selection.done ? "تم اختيار المشاركين!" : "اختيار المشاركين"}</div><div className="tv-selection-sides">{selection.sides.map((side:any,index:number)=><div className={`tv-selection-side ${selection.done ? "selected" : "spinning"}`} key={side.teamName}><span>{side.teamName}</span><strong>{selection.names[index]}</strong><small>{selection.done ? "المشارك المختار" : "جارٍ الاختيار..."}</small></div>)}</div></div> : null}
+    {introStage ? <div className={`tv-game-intro ${introStage === "board" ? "tv-game-intro-board" : "tv-game-intro-versus"}`} dir="rtl">
+      {introStage === "versus" ? <div className="tv-versus-stage">
+        <div className="tv-versus-team tv-versus-left"><strong>{teams[0]?.name || "الفريق الأول"}</strong>{players.filter(p=>p.team_id===teams[0]?.id).slice(0,2).map(p=><span key={p.id}>{p.display_name}</span>)}</div>
+        <b className="tv-versus-mark">VS</b>
+        <div className="tv-versus-team tv-versus-right"><strong>{teams[1]?.name || "الفريق الثاني"}</strong>{players.filter(p=>p.team_id===teams[1]?.id).slice(0,2).map(p=><span key={p.id}>{p.display_name}</span>)}</div>
+        <small>استعدوا للمواجهة</small>
+      </div> : <div className="tv-paragraph-board">
+        <div className="tv-paragraph-grid">{tvParagraphs.map((name,index)=><div className={`tv-paragraph-tile tv-tile-${index%6}`} key={name} style={{animationDelay:`${index*75}ms`}}><span>فقرة</span><strong>{name}</strong><b>{index+1}</b></div>)}</div>
+        <p>كل لعبة بنقطة، والتعادل نقطة لكل فريق</p><h2>طريق المباراة</h2>
+      </div>}
+    </div> : null}
+    {selection ? <div className="tv-selection-overlay" dir="rtl"><div className="tv-selection-title">{selection.done ? "تم اختيار المشاركين!" : "مين يواجه أول؟"}</div><div className="tv-selection-sides">{selection.sides.map((side:any,index:number)=><div className={`tv-selection-side ${selection.done ? "selected" : "spinning"}`} key={side.teamName}><span>{side.teamName}</span><strong>{selection.names[index]}</strong><small>{selection.done ? "المشارك المختار" : "جارٍ الاختيار..."}</small></div>)}</div></div> : null}
     <div className="tv-center">
       <span className="eyebrow">غرفة اللعب</span>
       <h1>{roomName || "جاهزين؟"}<br /><em>للتحدي!</em></h1>
