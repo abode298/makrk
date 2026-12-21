@@ -13,7 +13,7 @@ export function recordParagraphResult(state:MatchGameState,paragraphNumber:numbe
  const target=[5,6,8].includes(Number(configuredTarget))?Number(configuredTarget):5;
  const reached=Object.keys(matchWins).filter(id=>matchWins[id]>=target);
  const matchComplete=Boolean(state.matchComplete||reached.length);
- const matchWinnerTeamIds=Array.isArray(state.matchWinnerTeamIds)?state.matchWinnerTeamIds:(reached.length?reached:[]);
+ const matchWinnerTeamIds=state.matchComplete?(Array.isArray(state.matchWinnerTeamIds)?state.matchWinnerTeamIds:[]):reached;
  const matchWinnerTeamId=matchWinnerTeamIds.length===1?matchWinnerTeamIds[0]:null;
  return{...state,matchWins,winTarget:target,countedParagraphs:[...counted,key],completedParagraphs:[...new Set([...(Array.isArray(state.completedParagraphs)?state.completedParagraphs:[]),paragraphNumber])],matchComplete,matchWinnerTeamIds,matchWinnerTeamId,matchFinishedAt:matchComplete?(state.matchFinishedAt||new Date().toISOString()):null};
 }
