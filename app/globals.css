@@ -272,3 +272,16 @@ select.field{appearance:auto;color-scheme:dark}
 @keyframes champion-name-glow{from{text-shadow:0 0 12px rgba(255,255,255,.18)}to{text-shadow:0 0 34px rgba(255,218,139,.55)}}
 @keyframes champion-sparkle{0%,100%{opacity:.22;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(35deg)}}
 @media(prefers-reduced-motion:reduce){.tv-champion-overlay,.tv-champion-card,.tv-champion-cup,.tv-champion-name,.tv-champion-particles i{animation:none!important}}
+
+
+/* Full-screen inter-paragraph broadcast bumper */
+.tv-paragraph-transition{position:fixed;inset:0;z-index:75;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(ellipse at center,rgba(74,42,122,.97),rgba(7,6,16,.99) 72%);animation:paragraph-bumper-in .45s ease both}
+.tv-paragraph-transition span{color:#d7c6f5;font-size:clamp(15px,2vw,24px);font-weight:700;animation:paragraph-bumper-up .5s .1s both}
+.tv-paragraph-transition small{color:#ffd98b;font-size:clamp(14px,2vw,20px);font-weight:900;letter-spacing:.14em;animation:paragraph-bumper-up .5s .2s both}
+.tv-paragraph-transition strong{max-width:90vw;color:#fff;font-size:clamp(34px,7vw,82px);font-weight:1000;line-height:1.25;text-shadow:0 0 34px rgba(190,147,255,.35);animation:paragraph-bumper-title .75s .25s cubic-bezier(.16,1,.3,1) both}
+.tv-paragraph-transition i{display:grid;place-items:center;width:clamp(48px,7vw,76px);height:clamp(48px,7vw,76px);margin-top:8px;border:2px solid rgba(255,215,130,.75);border-radius:50%;color:#ffdc91;font-size:clamp(17px,2.4vw,25px);font-style:normal;font-weight:1000;animation:paragraph-bumper-vs .65s .55s cubic-bezier(.16,1,.3,1) both}
+@keyframes paragraph-bumper-in{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1;backdrop-filter:blur(12px)}}
+@keyframes paragraph-bumper-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes paragraph-bumper-title{0%{opacity:0;transform:translateY(34px) scale(.86)}70%{opacity:1;transform:translateY(-4px) scale(1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes paragraph-bumper-vs{from{opacity:0;transform:scale(.3) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.tv-paragraph-transition,.tv-paragraph-transition>*{animation:none!important}}

@@ -26,6 +26,8 @@ export default function TVPage() {
   const [introStage, setIntroStage] = useState<"versus" | "board" | null>(null);
   const introStarted = useRef(false);
   const introFinished = useRef(false);
+  const previousParagraph = useRef<number | null>(null);
+  const [paragraphTransition, setParagraphTransition] = useState<number | null>(null);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام"];
 
   useEffect(() => {
@@ -161,6 +163,17 @@ export default function TVPage() {
     return () => window.clearInterval(timer);
   }, [gameState?.paragraphEleven?.deadlineAt, gameState?.paragraphEleven?.status]);
 
+  useEffect(() => {
+    const current = Number(gameState?.currentParagraph || 0);
+    if (!current) return;
+    const previous = previousParagraph.current;
+    previousParagraph.current = current;
+    if (previous === null || previous === current || roomStatus !== "playing") return;
+    setParagraphTransition(current);
+    const timer = window.setTimeout(() => setParagraphTransition(null), 2100);
+    return () => window.clearTimeout(timer);
+  }, [gameState?.currentParagraph, roomStatus]);
+
   const activeParagraphGame = gameState ? (gameState as any)[`paragraph${gameState.currentParagraph === 1 ? "One" : gameState.currentParagraph === 2 ? "Two" : gameState.currentParagraph === 3 ? "Three" : gameState.currentParagraph === 4 ? "Four" : gameState.currentParagraph === 5 ? "Five" : gameState.currentParagraph === 6 ? "Six" : gameState.currentParagraph === 7 ? "Seven" : gameState.currentParagraph === 8 ? "Eight" : gameState.currentParagraph === 9 ? "Nine" : gameState.currentParagraph === 10 ? "Ten" : "Eleven"}`] : null;
   const paragraphFinished = Boolean(activeParagraphGame && ["paragraph_complete", "complete"].includes(String(activeParagraphGame.status)));
   const paragraphWinner = paragraphFinished && activeParagraphGame.winnerTeamId ? teams.find(team => team.id === activeParagraphGame.winnerTeamId) : null;
@@ -188,6 +201,12 @@ export default function TVPage() {
         {paragraphWinner ? <strong className="tv-champion-name">{paragraphWinner.name}</strong> : <p className="tv-champion-note">{paragraphResultMessage || "اكتملت الفقرة."}</p>}
         <span className="tv-champion-caption">{paragraphWinner ? "أحسنتم! تستاهلون الفوز" : "استعدوا للفقرة التالية"}</span>
       </div>
+    </div> : null}
+    {paragraphTransition ? <div className="tv-paragraph-transition" dir="rtl" aria-live="polite">
+      <span>استعدوا للتحدي التالي</span>
+      <small>الفقرة {paragraphTransition}</small>
+      <strong>{tvParagraphs[paragraphTransition - 1] || "الفقرة التالية"}</strong>
+      <i>VS</i>
     </div> : null}
     <div className="tv-center">
       <span className="eyebrow">غرفة اللعب</span>
