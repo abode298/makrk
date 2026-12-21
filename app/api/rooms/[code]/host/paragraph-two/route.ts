@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 type AnyState = Record<string, any>;
-type Puzzle = { id: string; prompt: string; answer: string; categoryName: string; hints: string[] };
+type Puzzle = { id: string; prompt: string; answer: string; categoryName: string; imageUrl?: string; hints: string[] };
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -51,6 +51,7 @@ function publicGame(game: AnyState) {
     activeTeamName: team?.name || null,
     questionNumber: Number(team?.questionIndex || 0) + 1,
     prompt: question?.prompt || "",
+    imageUrl: question?.imageUrl || "",
     currentPoints: Number(team?.currentPoints ?? 70),
     attemptsLeft: Number(team?.attemptsLeft ?? 3),
     revealedHints: Array.isArray(team?.revealedHints) ? team.revealedHints : [],
@@ -119,7 +120,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const category = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)] : null;
       const pool: Puzzle[] = (category?.questions || []).map((q: any) => ({
         id: String(q.id || ""), prompt: String(q.prompt || "").trim(),
-        answer: String(q.answer || "").trim(), categoryName: String(category?.name || ""),
+        answer: String(q.answer || "").trim(), categoryName: String(category?.name || ""), imageUrl: typeof q.imageUrl === "string" ? q.imageUrl : "",
         hints: Array.isArray(q.hints) ? q.hints.slice(0, 6).map((h: any) => String(h || "").trim()) : []
       })).filter((q: Puzzle) => q.id && q.prompt && q.answer && q.hints.length === 6 && q.hints.every(Boolean));
       const needed = teams.length * 3;
