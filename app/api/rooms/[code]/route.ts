@@ -84,6 +84,19 @@ export async function GET(_request: Request, context: { params: { code: string }
         };
       })() : null,
       paragraphThree: rawState.paragraphThree ? (() => { const g = rawState.paragraphThree; return { round:Number(g.round)||1, status:String(g.status||"bidding"), participants:Array.isArray(g.participants)?g.participants.map((p:any)=>({teamId:p.teamId,teamName:p.teamName,playerId:p.playerId,playerName:p.playerName})):[], activeBidderIndex:Number(g.activeBidderIndex)||0, bids:g.bids&&typeof g.bids==="object"?g.bids:{}, highBid:Number(g.highBid)||0, highBidTeamId:g.highBidTeamId||null, challengeCount:Number(g.challengeCount)||0, deadlineAt:g.deadlineAt||null, message:String(g.message||""), roundWinnerTeamId:g.roundWinnerTeamId||null, winnerTeamId:g.winnerTeamId||null, history:Array.isArray(g.history)?g.history:[], auction:g.currentAuction||g.auctions?.[g.round-1] ? {prompt:(g.currentAuction||g.auctions?.[g.round-1])?.prompt||"",imageUrl:(g.currentAuction||g.auctions?.[g.round-1])?.imageUrl||"",categoryName:(g.currentAuction||g.auctions?.[g.round-1])?.categoryName||""}:null }; })() : null,
+      paragraphFour: rawState.paragraphFour ? {
+        status: String(rawState.paragraphFour.status || "writing"),
+        round: Number(rawState.paragraphFour.round || 1),
+        activeTeamIndex: Number(rawState.paragraphFour.activeTeamIndex || 0),
+        participants: Array.isArray(rawState.paragraphFour.participants)
+          ? rawState.paragraphFour.participants.map((p: any) => p ? ({ teamId: p.teamId, teamName: p.teamName, playerName: p.playerName }) : null)
+          : [],
+        visibleClue: String(rawState.paragraphFour.visibleClue || ""),
+        paused: Boolean(rawState.paragraphFour.paused),
+        deadlineAt: rawState.paragraphFour.deadlineAt || null,
+        wins: rawState.paragraphFour.wins && typeof rawState.paragraphFour.wins === "object" ? rawState.paragraphFour.wins : {},
+        paragraphWinner: rawState.paragraphFour.paragraphWinner || null
+      } : null,
       paragraphFive: rawState.paragraphFive ? {
         status: String(rawState.paragraphFive.status || "playing"),
         activeTeamIndex: Number(rawState.paragraphFive.activeTeamIndex) || 0,
