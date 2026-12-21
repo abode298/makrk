@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
 type RoomPlayer = { id: string; display_name: string; team_id: string };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; winTarget?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphWinners?: Record<string, string[]>; matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; winTarget?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
@@ -181,6 +181,8 @@ export default function TVPage() {
   const paragraphResultMessage = String(activeParagraphGame?.message || activeParagraphGame?.lastMessage || "");
   const matchWinnerIds = Array.isArray((gameState as any)?.matchWinnerTeamIds) ? (gameState as any).matchWinnerTeamIds : gameState?.matchWinnerTeamId ? [gameState.matchWinnerTeamId] : [];
   const matchWinnerTeams = teams.filter(team => matchWinnerIds.includes(team.id));
+  const paragraphWinners = gameState?.paragraphWinners || {};
+  const matchWins = gameState?.matchWins || {};
   const matchComplete = Boolean((gameState as any)?.matchComplete || matchWinnerTeams.length);
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
@@ -276,6 +278,26 @@ export default function TVPage() {
       </> : <p>افتح شاشة التلفزيون من لوحة المضيف بعد إنشاء جلسة.</p>}
       {error && <small>{error}</small>}
     </div>
+    <section className="tv-match-scoreboard" dir="rtl" aria-label="نتيجة المباراة والفقرات">
+      <div className="tv-match-teams">
+        {teams.slice(0,2).map((team,index)=><div className={`tv-match-team ${index===0?"tv-blue":"tv-green"}`} key={team.id}>
+          <span>{index===0?"الأزرق":"الأخضر"} · {team.name}</span>
+          <strong>{Number(matchWins[team.id]||0)} <small>نقاط</small></strong>
+        </div>)}
+      </div>
+      <div className="tv-match-paragraphs">
+        {tvParagraphs.map((name,index)=>{
+          const winners=Array.isArray(paragraphWinners[String(index+1)])?paragraphWinners[String(index+1)]:[];
+          const winnerIndex=winners.length===1?teams.findIndex(team=>team.id===winners[0]):-1;
+          const tied=winners.length>1;
+          const colorClass=winnerIndex===0?"tv-blue":winnerIndex===1?"tv-green":tied?"tv-tie":"tv-pending";
+          return <div key={name} className={`tv-match-paragraph ${colorClass}`} title={name}>
+            <b>{index+1}</b><span>{name}</span>
+            <small>{winnerIndex===0?"الأزرق":winnerIndex===1?"الأخضر":tied?"تعادل":"—"}</small>
+          </div>;
+        })}
+      </div>
+    </section>
     <Link href="/" className="back">العودة</Link>
   </main>;
 }
