@@ -91,7 +91,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const clueSeconds = Math.min(300, Math.max(5, Number(timing.clueSeconds) || 30));
       const guessSeconds = Math.min(300, Math.max(5, Number(timing.guessSeconds) || 30));
       game = {
-        round: 1, categoryId: String(category.id), categoryName: String(category.name || ""), wins: {}, usedWordIds: [firstWord.id], word: firstWord,
+        round: 1, categoryId: String(category.id), categoryName: String(category.name || ""), wins: Object.fromEntries(participants.map((participant: any) => [String(participant.teamId), 0])), usedWordIds: [firstWord.id], word: firstWord,
         participants, activeTeamIndex: 0, turnStartedAt: new Date().toISOString(),
         deadlineAt: deadline(clueSeconds), paused: false, remainingMs: clueSeconds * 1000, clueSeconds, guessSeconds,
         draft: "", submittedClue: null, visibleClue: "", clueNumber: 1,
