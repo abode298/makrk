@@ -161,6 +161,10 @@ export default function TVPage() {
     return () => window.clearInterval(timer);
   }, [gameState?.paragraphEleven?.deadlineAt, gameState?.paragraphEleven?.status]);
 
+  const activeParagraphGame = gameState ? (gameState as any)[`paragraph${gameState.currentParagraph === 1 ? "One" : gameState.currentParagraph === 2 ? "Two" : gameState.currentParagraph === 3 ? "Three" : gameState.currentParagraph === 4 ? "Four" : gameState.currentParagraph === 5 ? "Five" : gameState.currentParagraph === 6 ? "Six" : gameState.currentParagraph === 7 ? "Seven" : gameState.currentParagraph === 8 ? "Eight" : gameState.currentParagraph === 9 ? "Nine" : gameState.currentParagraph === 10 ? "Ten" : "Eleven"}`] : null;
+  const paragraphFinished = Boolean(activeParagraphGame && ["paragraph_complete", "complete"].includes(String(activeParagraphGame.status)));
+  const paragraphWinner = paragraphFinished && activeParagraphGame.winnerTeamId ? teams.find(team => team.id === activeParagraphGame.winnerTeamId) : null;
+  const paragraphResultMessage = String(activeParagraphGame?.message || activeParagraphGame?.lastMessage || "");
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
     {introStage ? <div className={`tv-game-intro ${introStage === "board" ? "tv-game-intro-board" : "tv-game-intro-versus"}`} dir="rtl">
@@ -175,6 +179,16 @@ export default function TVPage() {
       </div>}
     </div> : null}
     {selection ? <div className="tv-selection-overlay" dir="rtl"><div className="tv-selection-title">{selection.done ? "تم اختيار المشاركين!" : "مين يواجه أول؟"}</div><div className="tv-selection-sides">{selection.sides.map((side:any,index:number)=><div className={`tv-selection-side ${selection.done ? "selected" : "spinning"}`} key={side.teamName}><span>{side.teamName}</span><strong>{selection.names[index]}</strong><small>{selection.done ? "المشارك المختار" : "جارٍ الاختيار..."}</small></div>)}</div></div> : null}
+    {paragraphFinished ? <div className="tv-champion-overlay" dir="rtl" role="status">
+      <div className="tv-champion-particles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i></div>
+      <div className="tv-champion-card">
+        <span className="tv-champion-kicker">MAKRK · نهاية الفقرة {gameState?.currentParagraph}</span>
+        <div className="tv-champion-cup" aria-hidden="true">🏆</div>
+        <h2>{paragraphWinner ? "الفريق الفائز!" : paragraphResultMessage.includes("تعادل") ? "تعــــادل!" : "انتهت الفقرة!"}</h2>
+        {paragraphWinner ? <strong className="tv-champion-name">{paragraphWinner.name}</strong> : <p className="tv-champion-note">{paragraphResultMessage || "اكتملت الفقرة."}</p>}
+        <span className="tv-champion-caption">{paragraphWinner ? "أحسنتم! تستاهلون الفوز" : "استعدوا للفقرة التالية"}</span>
+      </div>
+    </div> : null}
     <div className="tv-center">
       <span className="eyebrow">غرفة اللعب</span>
       <h1>{roomName || "جاهزين؟"}<br /><em>للتحدي!</em></h1>
