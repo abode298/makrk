@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordParagraphResult } from "../match-results";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -64,6 +65,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
     const body = await request.json();
     const settings: AnyState = { ...(room.settings || {}) };
     let gameState: AnyState = { ...(settings.gameState || {}) };
+    if (body.action === "start" && gameState.matchWinnerTeamId) return NextResponse.json({ error: "انتهت المباراة بالفعل." }, { status: 409 });
     let game: AnyState = { ...(gameState.paragraphFour || {}) };
 
     if (body.action === "start") {
@@ -182,6 +184,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       }
       gameState = { ...gameState, paragraphFour: game, currentRound: game.round };
     }
+    gameState = recordParagraphResult(gameState, 4, game, Number(settings.winTarget) || 5);
     settings.gameState = gameState;
     const { error: updateError } = await supabase.from("rooms").update({ settings }).eq("id", room.id);
     if (updateError) throw updateError;

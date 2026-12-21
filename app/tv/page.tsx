@@ -176,8 +176,10 @@ export default function TVPage() {
 
   const activeParagraphGame = gameState ? (gameState as any)[`paragraph${gameState.currentParagraph === 1 ? "One" : gameState.currentParagraph === 2 ? "Two" : gameState.currentParagraph === 3 ? "Three" : gameState.currentParagraph === 4 ? "Four" : gameState.currentParagraph === 5 ? "Five" : gameState.currentParagraph === 6 ? "Six" : gameState.currentParagraph === 7 ? "Seven" : gameState.currentParagraph === 8 ? "Eight" : gameState.currentParagraph === 9 ? "Nine" : gameState.currentParagraph === 10 ? "Ten" : "Eleven"}`] : null;
   const paragraphFinished = Boolean(activeParagraphGame && ["paragraph_complete", "complete"].includes(String(activeParagraphGame.status)));
-  const paragraphWinner = paragraphFinished && activeParagraphGame.winnerTeamId ? teams.find(team => team.id === activeParagraphGame.winnerTeamId) : null;
+  const paragraphWinnerId = activeParagraphGame?.winnerTeamId || activeParagraphGame?.paragraphWinner || null;
+  const paragraphWinner = paragraphFinished && paragraphWinnerId ? teams.find(team => team.id === paragraphWinnerId) : null;
   const paragraphResultMessage = String(activeParagraphGame?.message || activeParagraphGame?.lastMessage || "");
+  const matchWinnerTeam = gameState?.matchWinnerTeamId ? teams.find(team => team.id === gameState.matchWinnerTeamId) : null;
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
     {introStage ? <div className={`tv-game-intro ${introStage === "board" ? "tv-game-intro-board" : "tv-game-intro-versus"}`} dir="rtl">
@@ -192,6 +194,14 @@ export default function TVPage() {
       </div>}
     </div> : null}
     {selection ? <div className="tv-selection-overlay" dir="rtl"><div className="tv-selection-title">{selection.done ? "تم اختيار المشاركين!" : "مين يواجه أول؟"}</div><div className="tv-selection-sides">{selection.sides.map((side:any,index:number)=><div className={`tv-selection-side ${selection.done ? "selected" : "spinning"}`} key={side.teamName}><span>{side.teamName}</span><strong>{selection.names[index]}</strong><small>{selection.done ? "المشارك المختار" : "جارٍ الاختيار..."}</small></div>)}</div></div> : null}
+    {matchWinnerTeam ? <div className="tv-match-winner-overlay" dir="rtl" role="status">
+      <div className="tv-match-winner-card">
+        <span>MAKRK · بطل المباراة</span><div aria-hidden="true">🏆</div><h2>بطل مكرك!</h2>
+        <strong>{matchWinnerTeam.name}</strong>
+        <p>حقق {gameState?.matchWins?.[matchWinnerTeam.id] || 0} انتصارات ووصل إلى الهدف المحدد: {gameState?.winTarget || 5}</p>
+        <small>انتهت المباراة — أحسنتم جميعاً</small>
+      </div>
+    </div> : null}
     {paragraphFinished ? <div className="tv-champion-overlay" dir="rtl" role="status">
       <div className="tv-champion-particles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i></div>
       <div className="tv-champion-card">

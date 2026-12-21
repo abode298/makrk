@@ -43,6 +43,9 @@ export async function GET(_request: Request, context: { params: { code: string }
       currentRound: Number(rawState.currentRound) || 1,
       scores: rawState.scores && typeof rawState.scores === "object" ? rawState.scores : {},
       completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : [],
+      matchWins: rawState.matchWins && typeof rawState.matchWins === "object" ? rawState.matchWins : {},
+      winTarget: Number(rawState.winTarget || room.settings?.winTarget || 5),
+      matchWinnerTeamId: rawState.matchWinnerTeamId || null,
       paragraphOne: rawState.paragraphOne ? {
         status: String(rawState.paragraphOne.status || "playing"),
         teams: Array.isArray(rawState.paragraphOne.teams) ? rawState.paragraphOne.teams.map((team: any) => ({ id: team.id, name: team.name })) : [],
@@ -135,7 +138,8 @@ export async function GET(_request: Request, context: { params: { code: string }
         remainingMs: Number(rawState.paragraphFour.remainingMs) || 0,
         clueNumber: Number(rawState.paragraphFour.clueNumber) || 1,
         bonusCluesByTeam: rawState.paragraphFour.bonusCluesByTeam && typeof rawState.paragraphFour.bonusCluesByTeam === "object" ? rawState.paragraphFour.bonusCluesByTeam : {},
-        wins: rawState.paragraphFour.wins && typeof rawState.paragraphFour.wins === "object" ? rawState.paragraphFour.wins : {}
+        wins: rawState.paragraphFour.wins && typeof rawState.paragraphFour.wins === "object" ? rawState.paragraphFour.wins : {},
+        paragraphWinner: rawState.paragraphFour.paragraphWinner || null
       } : null
     } : null;
 

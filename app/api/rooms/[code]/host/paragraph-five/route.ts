@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordParagraphResult } from "../match-results";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
@@ -13,7 +14,7 @@ function deadline(seconds=50){return new Date(Date.now()+seconds*1000).toISOStri
 function wordsFrom(content:any):Word[]{return(content?.categories||[]).flatMap((c:any)=>(Array.isArray(c.questions)?c.questions:[]).map((q:any)=>({id:String(q.id||q.prompt||q.answer||""),answer:String(q.answer||q.prompt||"").trim(),categoryName:String(c.name||"")})).filter((w:Word)=>w.id&&w.answer));}
 function activateTurn(game:AnyState,index:number){const turn=game.turns[index];if(!turn){game.status="paragraph_complete";game.currentWord=null;game.activePlayer=null;game.deadlineAt=null;const [a,b]=game.teamInfo;const sa=Number(game.scores?.[a.id]||0),sb=Number(game.scores?.[b.id]||0);game.winnerTeamId=sa===sb?null:sa>sb?a.id:b.id;return;}game.turnIndex=index;game.turnNumber=index+1;game.turnPairIndex=turn.pairIndex;game.activeTeamIndex=turn.teamIndex;game.participants=game.pairs[turn.pairIndex].participants;game.activePlayer={teamId:turn.teamId,teamName:turn.teamName,playerId:turn.playerId,playerName:turn.playerName};game.wordIndex=0;game.currentWord=turn.words[0]||null;game.deadlineAt=deadline(Number(game.turnSeconds)||50);game.status="playing";}
 export async function GET(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;return NextResponse.json({gameState:a.room.settings?.gameState||null});}catch{return NextResponse.json({error:"تعذر تحميل حالة الفقرة."},{status:500});}}
-export async function PATCH(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;const{supabase,room}=a;const body=await request.json();const settings:AnyState={...(room.settings||{})};let state:AnyState={...(settings.gameState||{})};let game:AnyState={...(state.paragraphFive||{})};
+export async function PATCH(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;const{supabase,room}=a;const body=await request.json();const settings:AnyState={...(room.settings||{})};let state:AnyState={...(settings.gameState||{})};let game:AnyState={...(state.paragraphFive||{})};if(body.action==="start"&&state.matchWinnerTeamId)return NextResponse.json({error:"انتهت المباراة بالفعل."},{status:409});
 if(body.action==="start"){
  if(room.status!=="playing")return NextResponse.json({error:"ابدأ الجلسة أولاً."},{status:409});
  const [{data:row,error:ce},{data:teams,error:te},{data:players,error:pe}]=await Promise.all([supabase.from("paragraph_content").select("content").eq("paragraph_number",5).maybeSingle(),supabase.from("teams").select("id,name").eq("room_id",room.id).order("name"),supabase.from("players").select("id,display_name,team_id").eq("room_id",room.id)]);
@@ -39,5 +40,5 @@ if(body.action==="start"){
   const oldPair=game.turnPairIndex;activateTurn(game,game.turnIndex+1);if(game.status==="playing"&&game.turnPairIndex!==oldPair)game.selectionCycle=Number(game.selectionCycle||0)+1;
  }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
 }
-state={...state,paragraphFive:game,currentRound:Number(game.turnNumber||1)};settings.gameState=state;const{error}=await supabase.from("rooms").update({settings}).eq("id",room.id);if(error)throw error;return NextResponse.json({success:true,gameState:state});
+state={...state,paragraphFive:game,currentRound:Number(game.turnNumber||1)};state=recordParagraphResult(state,5,game,Number(settings.winTarget)||5);settings.gameState=state;const{error}=await supabase.from("rooms").update({settings}).eq("id",room.id);if(error)throw error;return NextResponse.json({success:true,gameState:state});
 }catch(error){console.error("Paragraph five host PATCH:",error);return NextResponse.json({error:"تعذر تحديث فقرة الأوسكاري."},{status:500});}}

@@ -7,7 +7,7 @@ type Player = { id: string; display_name: string; team_id: string };
 type Team = { id: string; name: string; capacity: number; players: Player[] };
 type Room = {
   id?: string; code: string; name: string; status: string;
-  settings: { teamCount: number; playersPerTeam: number; winTarget: number; currentSegment?: number };
+  settings: { teamCount: number; playersPerTeam: number; winTarget: number; currentSegment?: number; gameState?: { matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; winTarget?: number } };
   join_open: boolean; joinOpen?: boolean;
 };
 
@@ -106,6 +106,10 @@ export default function HostPage() {
     finally { setActionLoading(false); }
   }
 
+  const matchWinnerId = room?.settings?.gameState?.matchWinnerTeamId || "";
+  const matchWinnerName = teams.find(team => team.id === matchWinnerId)?.name || "الفريق الفائز";
+  const matchWinnerWins = matchWinnerId ? Number(room?.settings?.gameState?.matchWins?.[matchWinnerId] || 0) : 0;
+
   return <main className="subpage">
     <header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الصفحة الرئيسية ←</Link></header>
     <section className="panel">
@@ -148,6 +152,10 @@ export default function HostPage() {
         </div>
         <p className="muted" style={{ marginTop: 16 }}>الفوز عند {room.settings?.winTarget || winTarget} انتصارات. يتم تحديث القائمة تلقائياً.</p>
         {room.status === "playing" ? <div style={{ marginTop: 20, padding: 16, borderRadius: 14, background: "rgba(255,255,255,.07)" }}>
+          {matchWinnerId ? <div className="session-box" role="status">
+            <span className="eyebrow">انتهت المباراة</span><h2>بطل مكرك: {matchWinnerName}</h2>
+            <p className="muted">حقق {matchWinnerWins} انتصارات ووصل إلى الهدف المحدد: {room.settings.gameState?.winTarget || room.settings.winTarget}.</p>
+          </div> : <>
           <strong>اختر الفقرة التي ستديرها</strong>
           <p className="muted">اختر واحدة من فقرات مكرك الـ11 لفتح لوحة إدارتها.</p>
           <div className="host-paragraph-grid">
@@ -203,6 +211,7 @@ export default function HostPage() {
               );
             })}
           </div>
+          </>}
         </div> : <>
           {room.joinOpen !== false && <button className="secondary" style={{ width: "100%", marginTop: 18 }} onClick={() => hostAction("close_join")} disabled={actionLoading}>إغلاق دخول اللاعبين</button>}
           <button className="primary" style={{ width: "100%", marginTop: 12 }} onClick={() => hostAction("start")} disabled={actionLoading}>{actionLoading ? "جارٍ التنفيذ..." : "ابدأ اللعبة ←"}</button>
