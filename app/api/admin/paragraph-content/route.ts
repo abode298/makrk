@@ -43,6 +43,24 @@ export async function PUT(request: NextRequest) {
     if (!paragraphNumber) return NextResponse.json({ error: "رقم الفقرة غير صحيح." }, { status: 400 });
     if (!content || typeof content !== "object")
       return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
+    if (content.settings !== undefined) {
+      const ranges: Record<number, Record<string, [number, number]>> = {
+        1: { teamSeconds: [10, 600] },
+        2: { startingPoints: [1, 1000], hintCost: [0, 1000], attempts: [1, 10] },
+        4: { clueSeconds: [5, 300], guessSeconds: [5, 300] },
+        5: { turnSeconds: [10, 300] },
+        7: { answerSeconds: [10, 300], pointsPerQuestion: [0, 100] },
+        9: { pointsPerQuestion: [0, 100] },
+        11: { normalSeconds: [5, 300], riskSeconds: [5, 120], normalPoints: [0, 100], riskPoints: [0, 100] }
+      };
+      const allowed = ranges[paragraphNumber] || {};
+      if (!content.settings || typeof content.settings !== "object" || Array.isArray(content.settings) ||
+          Object.entries(content.settings).some(([key, value]) => {
+            const range = allowed[key];
+            return !range || !Number.isInteger(Number(value)) || Number(value) < range[0] || Number(value) > range[1];
+          }))
+        return NextResponse.json({ error: "إحدى قيم إعدادات الفقرة غير صحيحة أو خارج النطاق المسموح." }, { status: 400 });
+    }
     if (paragraphNumber === 11) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
