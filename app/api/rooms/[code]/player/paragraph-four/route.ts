@@ -59,36 +59,51 @@ export async function PATCH(request: Request, context: { params: { code: string 
     const auth = await playerRoom(request, context.params.code);
     if ("error" in auth) return auth.error;
     const body = await request.json();
-    const gameState = auth.room.settings?.gameState || {};
-    const game = gameState.paragraphFour;
-    if (!game) return NextResponse.json({ error: "فقرة الشفرة لم تبدأ." }, { status: 409 });
-    const active = game.participants?.[game.activeTeamIndex];
-    if (active?.playerId !== auth.player.id)
-      return NextResponse.json({ error: "ليس دورك الحالي في إعطاء التلميح." }, { status: 403 });
-    if (game.paused) return NextResponse.json({ error: "المؤقت متوقف مؤقتاً." }, { status: 409 });
-    if (!game.deadlineAt || Date.now() >= new Date(game.deadlineAt).getTime())
-      return NextResponse.json({ error: "انتهى وقت التلميح." }, { status: 409 });
-    if (game.status !== "writing")
-      return NextResponse.json({ error: "لا يمكن تعديل التلميح في هذه المرحلة." }, { status: 409 });
-    const settings = { ...(auth.room.settings || {}) };
-    const nextGame = { ...game };
+    let action: "draft" | "submit";
+    let textValue = "";
     if (body.action === "draft") {
-      const draft = typeof body.text === "string" ? body.text.slice(0, 240) : "";
-      nextGame.draft = draft;
+      action = "draft";
+      textValue = typeof body.text === "string" ? body.text.slice(0, 240) : "";
     } else if (body.action === "submit") {
-      const clue = typeof body.text === "string" ? body.text.trim().slice(0, 240) : "";
-      if (!clue) return NextResponse.json({ error: "اكتب التلميح أولاً." }, { status: 400 });
-      nextGame.draft = clue;
-      nextGame.submittedClue = clue;
-      nextGame.status = "submitted";
+      action = "submit";
+      textValue = typeof body.text === "string" ? body.text.trim().slice(0, 240) : "";
+      if (!textValue) return NextResponse.json({ error: "اكتب التلميح أولاً." }, { status: 400 });
     } else {
       return NextResponse.json({ error: "الأمر غير معروف." }, { status: 400 });
     }
-    settings.gameState = { ...gameState, paragraphFour: nextGame };
-    const { data: updated, error } = await auth.supabase.from("rooms").update({ settings }).eq("id", auth.room.id).eq("settings", auth.room.settings).select("id").maybeSingle();
-    if (error) throw error;
-    if (!updated) return NextResponse.json({ error: "تغيرت حالة الفقرة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
-    return NextResponse.json({ success: true, status: nextGame.status });
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const { data: latest, error: readError } = await auth.supabase
+        .from("rooms").select("settings").eq("id", auth.room.id).maybeSingle();
+      if (readError) throw readError;
+      if (!latest) return NextResponse.json({ error: "الجلسة غير موجودة." }, { status: 404 });
+
+      const settings = { ...(latest.settings || {}) };
+      const gameState = { ...(settings.gameState || {}) };
+      const game = gameState.paragraphFour;
+      if (!game) return NextResponse.json({ error: "فقرة الشفرة لم تبدأ." }, { status: 409 });
+      const active = game.participants?.[game.activeTeamIndex];
+      if (active?.playerId !== auth.player.id)
+        return NextResponse.json({ error: "ليس دورك الحالي في إعطاء التلميح." }, { status: 403 });
+      if (game.paused) return NextResponse.json({ error: "المؤقت متوقف مؤقتاً." }, { status: 409 });
+      if (!game.deadlineAt || Date.now() >= new Date(game.deadlineAt).getTime())
+        return NextResponse.json({ error: "انتهى وقت التلميح." }, { status: 409 });
+      if (game.status !== "writing")
+        return NextResponse.json({ error: "لا يمكن تعديل التلميح في هذه المرحلة." }, { status: 409 });
+
+      const nextGame = { ...game, draft: textValue };
+      if (action === "submit") {
+        nextGame.submittedClue = textValue;
+        nextGame.status = "submitted";
+      }
+      settings.gameState = { ...gameState, paragraphFour: nextGame };
+      const { data: updated, error: updateError } = await auth.supabase
+        .from("rooms").update({ settings }).eq("id", auth.room.id)
+        .eq("settings", latest.settings).select("id").maybeSingle();
+      if (updateError) throw updateError;
+      if (updated) return NextResponse.json({ success: true, status: nextGame.status });
+    }
+    return NextResponse.json({ error: "تُحدّث حالة الفقرة في اللحظة نفسها. حاول مرة أخرى." }, { status: 409 });
   } catch (error) {
     console.error("Paragraph four player PATCH:", error);
     return NextResponse.json({ error: "تعذر إرسال التلميح." }, { status: 500 });
