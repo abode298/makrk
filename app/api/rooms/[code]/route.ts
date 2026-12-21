@@ -201,12 +201,18 @@ export async function POST(request: Request, context: { params: { code: string }
       throw joinError;
     }
 
-    const player = {
-      id: joined.player_id,
-      display_name: joined.display_name,
-      team_id: joined.team_id
+    const joinedRow = joined as {
+      player_id: string;
+      display_name: string;
+      team_id: string;
+      team_name: string;
     };
-    const teamName = joined.team_name;
+    const player = {
+      id: joinedRow.player_id,
+      display_name: joinedRow.display_name,
+      team_id: joinedRow.team_id
+    };
+    const teamName = joinedRow.team_name;
 
     return NextResponse.json({ player, playerToken, teamName }, { status: 201 });
   } catch (error) {
