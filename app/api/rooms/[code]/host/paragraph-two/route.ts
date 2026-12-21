@@ -113,6 +113,10 @@ export async function PATCH(request: Request, context: { params: { code: string 
       ]);
       if (contentError) throw contentError;
       if (teamsError) throw teamsError;
+      const paragraphSettings = row?.content?.settings || {};
+      const startingPoints = Math.min(1000, Math.max(1, Number(paragraphSettings.startingPoints) || 70));
+      const hintCost = Math.min(1000, Math.max(0, Number(paragraphSettings.hintCost) || 10));
+      const attempts = Math.min(10, Math.max(1, Number(paragraphSettings.attempts) || 3));
       if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
       const categories = Array.isArray(row?.content?.categories) ? row.content.categories : [];
       const eligible = categories.filter((category: any) => Array.isArray(category.questions) &&
@@ -132,10 +136,10 @@ export async function PATCH(request: Request, context: { params: { code: string 
         activeTeamIndex: 0,
         teams: teams.map((team: any, i: number) => ({
           id: team.id, name: team.name, questions: shuffled.slice(i * 3, i * 3 + 3),
-          questionIndex: 0, attemptsLeft: 3, currentPoints: 70, revealedHints: [],
+          questionIndex: 0, attemptsLeft: attempts, currentPoints: startingPoints, revealedHints: [],
           total: 0, status: "playing"
         })),
-        message: "", winnerTeamId: null, finalScores: null, startedAt: new Date().toISOString()
+        message: "", winnerTeamId: null, finalScores: null, hintCost, startedPoints: startingPoints, attemptsPerQuestion: attempts, startedAt: new Date().toISOString()
       };
       state = { ...state, phase: "paragraph2", currentParagraph: 2, currentRound: 1, paragraphTwo: game };
     } else {
@@ -148,7 +152,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         if (team.revealedHints.length >= 6) return NextResponse.json({ error: "تم كشف التلميحات الستة." }, { status: 409 });
         const nextIndex = team.revealedHints.length;
         team.revealedHints = [...team.revealedHints, nextIndex];
-        team.currentPoints = Math.max(0, Number(team.currentPoints || 0) - 10);
+        team.currentPoints = Math.max(0, Number(team.currentPoints || 0) - Number(game.hintCost ?? 10));
         game.message = `تم كشف التلميح ${nextIndex + 1}`;
       } else if (body.action === "correct") {
         team.total = Number(team.total || 0) + Number(team.currentPoints || 0);

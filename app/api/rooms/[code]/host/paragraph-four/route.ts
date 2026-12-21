@@ -27,7 +27,7 @@ async function hostRoom(request: Request, param: string) {
   if (!room.host_token_hash || !matches(token, room.host_token_hash)) return { error: NextResponse.json({ error: "رمز المضيف غير صحيح." }, { status: 403 }) };
   return { supabase, room };
 }
-const deadline = () => new Date(Date.now() + 30_000).toISOString();
+const deadline = (seconds = 30) => new Date(Date.now() + seconds * 1000).toISOString();
 function pick<T>(items: T[]): T | null { return items.length ? items[Math.floor(Math.random() * items.length)] : null; }
 function makeParticipants(teams: any[], players: any[]) {
   return teams.slice(0, 2).map(team => {
@@ -85,10 +85,13 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const words = category ? wordsFrom({ categories: [category] }) : [];
       if (!category || words.length < 5) return NextResponse.json({ error: "أضف فئة تحتوي على خمس كلمات سرية على الأقل في إدارة الفقرة الرابعة." }, { status: 409 });
       const firstWord = pick(words)!;
+      const timing = contentRow?.content?.settings || {};
+      const clueSeconds = Math.min(300, Math.max(5, Number(timing.clueSeconds) || 30));
+      const guessSeconds = Math.min(300, Math.max(5, Number(timing.guessSeconds) || 30));
       game = {
         round: 1, categoryId: String(category.id), categoryName: String(category.name || ""), wins: {}, usedWordIds: [firstWord.id], word: firstWord,
         participants, activeTeamIndex: 0, turnStartedAt: new Date().toISOString(),
-        deadlineAt: deadline(), paused: false, remainingMs: 30_000,
+        deadlineAt: deadline(clueSeconds), paused: false, remainingMs: clueSeconds * 1000, clueSeconds, guessSeconds,
         draft: "", submittedClue: null, visibleClue: "", clueNumber: 1,
         bonusCluesByTeam: {}, status: "writing", roundHistory: [], paragraphWinner: null
       };
@@ -106,7 +109,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       } else if (body.action === "approve") {
         if (game.status !== "submitted" || !game.submittedClue) return NextResponse.json({ error: "لا يوجد تلميح مرسل للمراجعة." }, { status: 409 });
         game.visibleClue = game.submittedClue; game.submittedClue = null;
-        game.status = "guessing"; game.deadlineAt = deadline(); game.remainingMs = 30_000; game.paused = false;
+        game.status = "guessing"; game.deadlineAt = deadline(Number(game.guessSeconds) || 30); game.remainingMs = (Number(game.guessSeconds) || 30) * 1000; game.paused = false;
       } else if (body.action === "reject") {
         if (game.status !== "submitted") return NextResponse.json({ error: "لا يوجد تلميح مرسل للرفض." }, { status: 409 });
         game.submittedClue = null; game.status = "writing";
@@ -114,7 +117,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         if (game.status !== "guessing" && game.status !== "guess_timeout") return NextResponse.json({ error: "لا يمكن بدء تلميح جديد الآن." }, { status: 409 });
         game.clueNumber = Number(game.clueNumber || 1) + 1;
         game.draft = ""; game.submittedClue = null; game.visibleClue = "";
-        game.status = "writing"; game.paused = false; game.remainingMs = 30_000; game.deadlineAt = deadline();
+        game.status = "writing"; game.paused = false; game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.deadlineAt = deadline(Number(game.clueSeconds) || 30);
         game.turnStartedAt = new Date().toISOString();
       } else if (body.action === "next_turn") {
         if (game.status === "paragraph_complete") return NextResponse.json({ error: "انتهت فقرة الشفرة." }, { status: 409 });

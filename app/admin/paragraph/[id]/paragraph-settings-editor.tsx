@@ -20,7 +20,6 @@ const configs: Record<number, Field[]> = {
     { key: "answerSeconds", label: "وقت الإجابة", unit: "ثانية", min: 10, max: 300, fallback: 60 },
     { key: "pointsPerQuestion", label: "نقاط السؤال الصحيح", unit: "نقطة", min: 0, max: 100, fallback: 1 }
   ],
-  8: [{ key: "teamBudget", label: "رصيد الفريق للتوزيع", unit: "نقطة", min: 1, max: 100, fallback: 10 }],
   9: [{ key: "pointsPerQuestion", label: "نقاط السؤال للفريق الأقرب", unit: "نقطة", min: 0, max: 100, fallback: 1 }],
   11: [
     { key: "normalSeconds", label: "وقت اللعب العادي", unit: "ثانية", min: 5, max: 300, fallback: 60 },

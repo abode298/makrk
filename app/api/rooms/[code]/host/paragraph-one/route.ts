@@ -126,8 +126,9 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (!category || !questions.length) return NextResponse.json({ error: "أضف فئة تحتوي على صور من لوحة الإدارة." }, { status: 409 });
       const first = choose(questions);
       if (!first) return NextResponse.json({ error: "تعذر اختيار صورة." }, { status: 409 });
+      const teamSeconds = Math.min(600, Math.max(10, Number(contentRow?.content?.settings?.teamSeconds) || 40));
       const teamTimes: Record<string, number> = {};
-      teams.forEach((team: any) => { teamTimes[team.id] = 40; });
+      teams.forEach((team: any) => { teamTimes[team.id] = teamSeconds; });
       game = {
         status: "playing",
         categoryId,
@@ -140,7 +141,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         currentQuestion: first,
         usedQuestionIds: [first.id],
         startedAt: new Date().toISOString(),
-        deadlineAt: new Date(Date.now() + 40000).toISOString()
+        deadlineAt: new Date(Date.now() + teamSeconds * 1000).toISOString()
       };
     } else {
       if (gameState.currentParagraph !== 1 || !game.teams || game.status !== "playing")
