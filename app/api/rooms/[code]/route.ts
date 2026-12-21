@@ -177,41 +177,38 @@ export async function POST(request: Request, context: { params: { code: string }
     if (!teamId) return NextResponse.json({ error: "اختر فريقك." }, { status: 400 });
 
     const supabase = db();
-    const { data: room, error: roomError } = await supabase
-      .from("rooms")
-      .select("id, join_open, status")
-      .eq("code", code)
-      .maybeSingle();
-    if (roomError || !room) return NextResponse.json({ error: "رمز الجلسة غير صحيح." }, { status: 404 });
-    if (!room.join_open || room.status !== "waiting")
-      return NextResponse.json({ error: "المضيف أغلق الانضمام أو بدأت اللعبة." }, { status: 409 });
-
-    const { data: team, error: teamError } = await supabase
-      .from("teams")
-      .select("id, capacity, name")
-      .eq("id", teamId)
-      .eq("room_id", room.id)
-      .maybeSingle();
-    if (teamError || !team) return NextResponse.json({ error: "الفريق غير موجود في هذه الجلسة." }, { status: 404 });
-
-    const { count, error: countError } = await supabase
-      .from("players")
-      .select("id", { count: "exact", head: true })
-      .eq("team_id", team.id);
-    if (countError) throw countError;
-    if ((count || 0) >= team.capacity)
-      return NextResponse.json({ error: "هذا الفريق اكتمل. اختر فريقاً آخر." }, { status: 409 });
-
     const playerToken = randomBytes(32).toString("hex");
     const playerTokenHash = createHash("sha256").update(playerToken).digest("hex");
-    const { data: player, error: insertError } = await supabase
-      .from("players")
-      .insert({ room_id: room.id, team_id: team.id, display_name: name, player_token_hash: playerTokenHash })
-      .select("id, display_name, team_id")
+    const { data: joined, error: joinError } = await supabase
+      .rpc("join_room_player", {
+        p_code: code,
+        p_team_id: teamId,
+        p_name: name,
+        p_player_token_hash: playerTokenHash
+      })
       .single();
-    if (insertError) throw insertError;
 
-    return NextResponse.json({ player, playerToken, teamName: team.name }, { status: 201 });
+    if (joinError) {
+      const reason = String(joinError.message || "");
+      if (reason.includes("ROOM_NOT_FOUND"))
+        return NextResponse.json({ error: "رمز الجلسة غير صحيح." }, { status: 404 });
+      if (reason.includes("TEAM_NOT_FOUND"))
+        return NextResponse.json({ error: "الفريق غير موجود في هذه الجلسة." }, { status: 404 });
+      if (reason.includes("TEAM_FULL"))
+        return NextResponse.json({ error: "هذا الفريق اكتمل. اختر فريقاً آخر." }, { status: 409 });
+      if (reason.includes("JOIN_CLOSED"))
+        return NextResponse.json({ error: "المضيف أغلق الانضمام أو بدأت اللعبة." }, { status: 409 });
+      throw joinError;
+    }
+
+    const player = {
+      id: joined.player_id,
+      display_name: joined.display_name,
+      team_id: joined.team_id
+    };
+    const teamName = joined.team_name;
+
+    return NextResponse.json({ player, playerToken, teamName }, { status: 201 });
   } catch (error) {
     console.error("Player join failed:", error);
     return NextResponse.json({ error: "تعذر الانضمام. حاول مرة أخرى." }, { status: 500 });
