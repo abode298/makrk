@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
 type RoomPlayer = { id: string; display_name: string; team_id: string };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; winTarget?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
