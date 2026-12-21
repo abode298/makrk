@@ -43,6 +43,7 @@ export async function GET(_request: Request, context: { params: { code: string }
       currentRound: Number(rawState.currentRound) || 1,
       scores: rawState.scores && typeof rawState.scores === "object" ? rawState.scores : {},
       completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : [],
+      paragraphWinners: rawState.paragraphWinners && typeof rawState.paragraphWinners === "object" ? rawState.paragraphWinners : {},
       matchWins: rawState.matchWins && typeof rawState.matchWins === "object" ? rawState.matchWins : {},
       winTarget: Number(rawState.winTarget || room.settings?.winTarget || 5),
       matchWinnerTeamId: rawState.matchWinnerTeamId || null,
