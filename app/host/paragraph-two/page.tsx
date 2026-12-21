@@ -56,12 +56,12 @@ export default function ParagraphTwoHostPage() {
               <p>{question?.answer}</p>
             </div>
             <div className="paragraph-two-stats">
-              <span>النقاط الحالية: <strong>{team.currentPoints} من 70</strong></span>
+              <span>النقاط الحالية: <strong>{team.currentPoints} من {game.startedPoints ?? 70}</strong></span>
               <span>المحاولات المتبقية: <strong>{team.attemptsLeft} من 3</strong></span>
               <span>مجموع الفريق: <strong>{team.total}</strong></span>
             </div>
             <div className="paragraph-two-actions">
-              <button className="secondary" disabled={busy||team.revealedHints.length>=6} onClick={()=>action("reveal_hint")}>اكشف التلميح التالي (−10)</button>
+              <button className="secondary" disabled={busy||team.revealedHints.length>=6} onClick={()=>action("reveal_hint")}>اكشف التلميح التالي (−{game.hintCost ?? 10})</button>
               <button className="primary" disabled={busy} onClick={()=>action("correct")}>صح ✓</button>
               <button className="secondary" disabled={busy} onClick={()=>action("wrong")}>خطأ ✕</button>
             </div>
