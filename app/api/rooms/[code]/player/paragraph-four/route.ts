@@ -85,8 +85,9 @@ export async function PATCH(request: Request, context: { params: { code: string 
       return NextResponse.json({ error: "الأمر غير معروف." }, { status: 400 });
     }
     settings.gameState = { ...gameState, paragraphFour: nextGame };
-    const { error } = await auth.supabase.from("rooms").update({ settings }).eq("id", auth.room.id);
+    const { data: updated, error } = await auth.supabase.from("rooms").update({ settings }).eq("id", auth.room.id).eq("settings", auth.room.settings).select("id").maybeSingle();
     if (error) throw error;
+    if (!updated) return NextResponse.json({ error: "تغيرت حالة الفقرة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, status: nextGame.status });
   } catch (error) {
     console.error("Paragraph four player PATCH:", error);
