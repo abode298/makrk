@@ -78,7 +78,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (contentError) throw contentError;
       if (teamsError) throw teamsError;
       if (playersError) throw playersError;
-      if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
+      if (!teams || teams.length !== 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين بالضبط." }, { status: 409 });
       const participants = makeParticipants(teams, players || []);
       if (participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يكون في كل فريق لاعب واحد على الأقل." }, { status: 409 });
       type ParagraphFourCategory = { id: string; name?: string; questions: Array<{ id?: string; prompt?: string; answer?: string }> };
