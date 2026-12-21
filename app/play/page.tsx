@@ -64,7 +64,7 @@ export default function PlayPage(){
  }
  const isActive=activeRef.current;
  return <main className="subpage"><header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الرئيسية ←</Link></header>
- <section className="panel join-panel"><span className="eyebrow">PARAGRAPH 04</span><h1>الشفرة</h1>
+ <section className="panel join-panel"><span className="eyebrow">{game?.status==="spectating"?`PARAGRAPH ${String(game.currentParagraph).padStart(2,"0")}`:"PARAGRAPH 04"}</span><h1>{game?.status==="spectating"?(game.currentParagraph===1?"شف الوقت ينقص ويزيد":"اكشط وأخسر"):"الشفرة"}</h1>
  {game?.status==="spectating"?<div className="session-box"><h2>الفقرة {game.currentParagraph}</h2><p>هذه الفقرة يديرها المضيف مباشرة. تابعوا شاشة التلفزيون وانتظروا انتقال الفقرة التالية.</p></div>:!game?<p className="muted">{error||"بانتظار بدء الفقرة من المضيف..."}</p>:<>
  <h2>الجولة {game.round} من 5</h2>
  <p className="muted">{isActive?"أنت صاحب الدور. أعطِ زميلك تلميحاً دون كشف الكلمة.":"انتظر دور فريقك، وتابع التلميح المعروض."}</p>
