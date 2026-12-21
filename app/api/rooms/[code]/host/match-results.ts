@@ -1,19 +1,76 @@
 export type MatchGameState = Record<string, any>;
-function scoreWinners(scores:Record<string,unknown>|null|undefined):string[]{const entries=Object.entries(scores||{}).map(([id,value])=>[id,Number(value)||0] as const);if(!entries.length)return[];const high=Math.max(...entries.map(([,value])=>value));return entries.filter(([,value])=>value===high).map(([id])=>id);}
-export function recordParagraphResult(state:MatchGameState,paragraphNumber:number,game:MatchGameState,configuredTarget:number):MatchGameState{
- if(!game||!["paragraph_complete","complete"].includes(String(game.status)))return state;
- const key=String(paragraphNumber),counted=Array.isArray(state.countedParagraphs)?state.countedParagraphs.map(String):[];if(counted.includes(key))return state;
- let winners:string[]=[];
- if(paragraphNumber===1)winners=game.winnerTeamId?[String(game.winnerTeamId)]:[];
- else if(paragraphNumber===2){const rows=Array.isArray(game.finalScores)?game.finalScores:[],high=rows.length?Math.max(...rows.map((row:any)=>Number(row.total)||0)):null;winners=high===null?[]:rows.filter((row:any)=>(Number(row.total)||0)===high).map((row:any)=>String(row.teamId));}
- else if(paragraphNumber===3){const ids=(Array.isArray(game.rosters)?game.rosters:[]).map((team:any)=>String(team.teamId)),tally:Record<string,number>=Object.fromEntries(ids.map((id:string)=>[id,0]));for(const entry of Array.isArray(game.history)?game.history:[]){const id=String(entry?.winnerTeamId||"");if(id&&Object.prototype.hasOwnProperty.call(tally,id))tally[id]+=1;}winners=scoreWinners(tally);}
- else if(paragraphNumber===4)winners=game.paragraphWinner?[String(game.paragraphWinner)]:scoreWinners(game.wins);
- else winners=game.winnerTeamId?[String(game.winnerTeamId)]:scoreWinners(game.scores);
- winners=[...new Set(winners.filter(Boolean))];const matchWins:Record<string,number>={...(state.matchWins||{})};for(const id of winners)matchWins[id]=Number(matchWins[id]||0)+1;
- const target=[5,6,8].includes(Number(configuredTarget))?Number(configuredTarget):5;
- const reached=Object.keys(matchWins).filter(id=>matchWins[id]>=target);
- const matchComplete=Boolean(state.matchComplete||reached.length);
- const matchWinnerTeamIds=state.matchComplete?(Array.isArray(state.matchWinnerTeamIds)?state.matchWinnerTeamIds:[]):reached;
- const matchWinnerTeamId=matchWinnerTeamIds.length===1?matchWinnerTeamIds[0]:null;
- return{...state,matchWins,winTarget:target,countedParagraphs:[...counted,key],completedParagraphs:[...new Set([...(Array.isArray(state.completedParagraphs)?state.completedParagraphs:[]),paragraphNumber])],matchComplete,matchWinnerTeamIds,matchWinnerTeamId,matchFinishedAt:matchComplete?(state.matchFinishedAt||new Date().toISOString()):null};
+
+function scoreWinners(scores: Record<string, unknown> | null | undefined): string[] {
+  const entries = Object.entries(scores || {}).map(([id, value]) => [id, Number(value) || 0] as const);
+  if (!entries.length) return [];
+  const high = Math.max(...entries.map(([, value]) => value));
+  return entries.filter(([, value]) => value === high).map(([id]) => id);
+}
+
+function uniqueStrings(values: string[]): string[] {
+  return values.filter((value, index) => Boolean(value) && values.indexOf(value) === index);
+}
+
+export function recordParagraphResult(
+  state: MatchGameState,
+  paragraphNumber: number,
+  game: MatchGameState,
+  configuredTarget: number
+): MatchGameState {
+  if (!game || !["paragraph_complete", "complete"].includes(String(game.status))) return state;
+
+  const key = String(paragraphNumber);
+  const counted = Array.isArray(state.countedParagraphs) ? state.countedParagraphs.map(String) : [];
+  if (counted.includes(key)) return state;
+
+  let winners: string[] = [];
+  if (paragraphNumber === 1) {
+    winners = game.winnerTeamId ? [String(game.winnerTeamId)] : [];
+  } else if (paragraphNumber === 2) {
+    const rows = Array.isArray(game.finalScores) ? game.finalScores : [];
+    const high = rows.length ? Math.max(...rows.map((row: any) => Number(row.total) || 0)) : null;
+    winners = high === null
+      ? []
+      : rows.filter((row: any) => (Number(row.total) || 0) === high).map((row: any) => String(row.teamId));
+  } else if (paragraphNumber === 3) {
+    const ids = (Array.isArray(game.rosters) ? game.rosters : []).map((team: any) => String(team.teamId));
+    const tally: Record<string, number> = Object.fromEntries(ids.map((id: string) => [id, 0]));
+    for (const entry of Array.isArray(game.history) ? game.history : []) {
+      const id = String(entry?.winnerTeamId || "");
+      if (id && Object.prototype.hasOwnProperty.call(tally, id)) tally[id] += 1;
+    }
+    winners = scoreWinners(tally);
+  } else if (paragraphNumber === 4) {
+    winners = game.paragraphWinner ? [String(game.paragraphWinner)] : scoreWinners(game.wins);
+  } else {
+    winners = game.winnerTeamId ? [String(game.winnerTeamId)] : scoreWinners(game.scores);
+  }
+
+  winners = uniqueStrings(winners);
+  const matchWins: Record<string, number> = { ...(state.matchWins || {}) };
+  for (const id of winners) matchWins[id] = Number(matchWins[id] || 0) + 1;
+
+  const target = [5, 6, 8].includes(Number(configuredTarget)) ? Number(configuredTarget) : 5;
+  const reached = Object.keys(matchWins).filter(id => matchWins[id] >= target);
+  const matchComplete = Boolean(state.matchComplete || reached.length);
+  const matchWinnerTeamIds = state.matchComplete
+    ? (Array.isArray(state.matchWinnerTeamIds) ? state.matchWinnerTeamIds : [])
+    : reached;
+  const matchWinnerTeamId = matchWinnerTeamIds.length === 1 ? matchWinnerTeamIds[0] : null;
+  const completedParagraphs = uniqueStrings([
+    ...(Array.isArray(state.completedParagraphs) ? state.completedParagraphs.map(String) : []),
+    String(paragraphNumber)
+  ]);
+
+  return {
+    ...state,
+    matchWins,
+    winTarget: target,
+    countedParagraphs: [...counted, key],
+    completedParagraphs,
+    matchComplete,
+    matchWinnerTeamIds,
+    matchWinnerTeamId,
+    matchFinishedAt: matchComplete ? (state.matchFinishedAt || new Date().toISOString()) : null
+  };
 }
