@@ -109,6 +109,8 @@ export default function HostPage() {
   const matchWinnerIds = room?.settings?.gameState?.matchWinnerTeamIds || (room?.settings?.gameState?.matchWinnerTeamId ? [room.settings.gameState.matchWinnerTeamId] : []);
   const matchWinnerNames = teams.filter(team => matchWinnerIds.includes(team.id)).map(team => team.name);
   const matchComplete = Boolean(room?.settings?.gameState?.matchComplete || matchWinnerIds.length);
+  const teamsReady = teams.length > 0 && teams.every(team => team.players.length === team.capacity);
+  const incompleteTeamNames = teams.filter(team => team.players.length !== team.capacity).map(team => team.name);
 
   return <main className="subpage">
     <header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الصفحة الرئيسية ←</Link></header>
@@ -214,7 +216,8 @@ export default function HostPage() {
           </>}
         </div> : <>
           {room.joinOpen !== false && <button className="secondary" style={{ width: "100%", marginTop: 18 }} onClick={() => hostAction("close_join")} disabled={actionLoading}>إغلاق دخول اللاعبين</button>}
-          <button className="primary" style={{ width: "100%", marginTop: 12 }} onClick={() => hostAction("start")} disabled={actionLoading}>{actionLoading ? "جارٍ التنفيذ..." : "ابدأ اللعبة ←"}</button>
+          {!teamsReady && <p className="muted" role="status" style={{ marginTop: 12 }}>لا تبدأ اللعبة حتى يكتمل كل فريق. المتبقي: {incompleteTeamNames.join("، ") || "بانتظار تجهيز الفرق"}.</p>}
+          <button className="primary" style={{ width: "100%", marginTop: 12 }} onClick={() => hostAction("start")} disabled={actionLoading || !teamsReady}>{actionLoading ? "جارٍ التنفيذ..." : "ابدأ اللعبة ←"}</button>
         </>}
       </div>}
       {error && <p role="alert" className="error-message">{error}</p>}

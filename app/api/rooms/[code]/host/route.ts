@@ -67,6 +67,25 @@ export async function PATCH(request: Request, context: { params: { code: string 
     if (body.action === "start") {
       if (room.status !== "waiting")
         return NextResponse.json({ error: "اللعبة بدأت بالفعل." }, { status: 409 });
+
+      const [{ data: teams, error: teamsError }, { data: players, error: playersError }] = await Promise.all([
+        supabase.from("teams").select("id, name, capacity").eq("room_id", room.id),
+        supabase.from("players").select("id, team_id").eq("room_id", room.id)
+      ]);
+      if (teamsError) throw teamsError;
+      if (playersError) throw playersError;
+      if (!teams?.length)
+        return NextResponse.json({ error: "لا توجد فرق في هذه الجلسة." }, { status: 409 });
+      const incompleteTeams = teams.filter(team =>
+        (players || []).filter(player => player.team_id === team.id).length !== team.capacity
+      );
+      if (incompleteTeams.length) {
+        const names = incompleteTeams.map(team => team.name).join("، ");
+        return NextResponse.json({
+          error: `لا يمكن بدء اللعبة قبل اكتمال جميع الفرق. الفرق غير المكتملة: ${names}.`
+        }, { status: 409 });
+      }
+
       const settings = {
         ...(room.settings || {}),
         currentSegment: 1,
@@ -81,7 +100,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
       };
       const { error } = await supabase.from("rooms")
         .update({ status: "playing", join_open: false, settings })
-        .eq("id", room.id);
+        .eq("id", room.id)
+        .eq("status", "waiting");
       if (error) throw error;
       return NextResponse.json({ success: true, status: "playing", gameState: settings.gameState });
     }
