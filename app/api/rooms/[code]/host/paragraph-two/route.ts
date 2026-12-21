@@ -80,8 +80,8 @@ function advance(game: AnyState) {
     game.activeTeamIndex = nextIndex;
   }
   const active = game.teams[game.activeTeamIndex];
-  active.attemptsLeft = 3;
-  active.currentPoints = 70;
+  active.attemptsLeft = Number(game.attemptsPerQuestion) || 3;
+  active.currentPoints = Number(game.startedPoints) || 70;
   active.revealedHints = [];
   game.message = "";
 }
