@@ -186,8 +186,9 @@ export async function PATCH(request: Request, context: { params: { code: string 
     }
     gameState = recordParagraphResult(gameState, 4, game, Number(settings.winTarget) || 5);
     settings.gameState = gameState;
-    const { error: updateError } = await supabase.from("rooms").update({ settings }).eq("id", room.id);
+    const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings }).eq("id", room.id).eq("settings", room.settings).select("id").maybeSingle();
     if (updateError) throw updateError;
+    if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, gameState });
   } catch (error) {
     console.error("Paragraph four host PATCH:", error);
