@@ -123,7 +123,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
       const categories = Array.isArray(row?.content?.categories) ? row.content.categories : [];
       const eligible = categories.filter((category: any) => Array.isArray(category.questions) &&
-        category.questions.filter((q: any) => q?.id && q?.prompt?.trim() && q?.answer?.trim() && Array.isArray(q.hints) && q.hints.length === 6 && q.hints.every((h: any) => String(h || "").trim())).length >= teams.length * 3);
+        category.questions.filter((q: any) => q?.id && q?.prompt?.trim() && q?.answer?.trim() && Array.isArray(q.hints) && q.hints.length === 6 && q.hints.every((h: any) => String(h || "").trim())).length === teams.length * 3);
       const category = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)] : null;
       const pool: Puzzle[] = (category?.questions || []).map((q: any) => ({
         id: String(q.id || ""), prompt: String(q.prompt || "").trim(),
@@ -131,7 +131,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         hints: Array.isArray(q.hints) ? q.hints.slice(0, 6).map((h: any) => String(h || "").trim()) : []
       })).filter((q: Puzzle) => q.id && q.prompt && q.answer && q.hints.length === 6 && q.hints.every(Boolean));
       const needed = teams.length * 3;
-      if (!category || pool.length < needed) return NextResponse.json({ error: `لا توجد فئة مكتملة تحتوي على ${needed} سؤالاً على الأقل لجميع الفرق. أضف الأسئلة داخل فئة واحدة.` }, { status: 409 });
+      if (!category || pool.length !== needed) return NextResponse.json({ error: `كل فئة في هذه الفقرة يجب أن تحتوي على ${needed} أسئلة بالضبط لجميع الفرق.` }, { status: 409 });
       const shuffled = shuffle(pool);
       game = {
         status: "playing",
