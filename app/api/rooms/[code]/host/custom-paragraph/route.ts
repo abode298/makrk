@@ -159,6 +159,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         game.answerRevealed = true;
         game.message = currentItem.answer ? "تم كشف الإجابة." : "لا توجد إجابة مسجلة لهذا العنصر.";
       } else if (body.action === "award") {
+        if (!game.answerRevealed) return NextResponse.json({ error: "اكشف الإجابة أولاً قبل تسجيل نتيجة العنصر." }, { status: 409 });
         if (game.history.some((entry: any) => entry.itemId === currentItem.id))
           return NextResponse.json({ error: "تم احتساب نتيجة هذا العنصر بالفعل." }, { status: 409 });
         const teamIds = Object.keys(game.scores || {});
