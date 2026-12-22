@@ -74,8 +74,10 @@ export async function PATCH(request: Request, context: { params: { code: string 
       ]);
       if (teamsError) throw teamsError;
       if (playersError) throw playersError;
-      if (!teams?.length)
-        return NextResponse.json({ error: "لا توجد فرق في هذه الجلسة." }, { status: 409 });
+      if (!teams || teams.length !== 2)
+        return NextResponse.json({ error: "يجب أن تحتوي الجلسة على فريقين بالضبط." }, { status: 409 });
+      if (teams.some(team => (players || []).filter(player => player.team_id === team.id).length < 2))
+        return NextResponse.json({ error: "يجب وجود لاعبين على الأقل في كل فريق قبل بدء المباراة." }, { status: 409 });
       const incompleteTeams = teams.filter(team =>
         (players || []).filter(player => player.team_id === team.id).length !== team.capacity
       );
