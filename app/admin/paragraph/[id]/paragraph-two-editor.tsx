@@ -94,7 +94,7 @@ export default function ParagraphTwoEditor() {
     if (ok) setEditingCategory(false);
   }
   async function addPuzzle(e: React.FormEvent) {
-    e.preventDefault(); if (!active || !prompt.trim() || !answer.trim() || hints.some(h => !h.trim())) return;
+    e.preventDefault(); if (!active || active.questions.length >= 6 || !prompt.trim() || !answer.trim() || hints.some(h => !h.trim())) return;
     const puzzle: Puzzle = { id: makeId(), prompt: prompt.trim(), answer: answer.trim(), imageUrl: "", hints: hints.map(h => h.trim()) };
     const ok = await save({ ...data, categories: data.categories.map(c => c.id === active.id ? { ...c, questions: [...c.questions, puzzle] } : c) });
     if (ok) { setPrompt(""); setAnswer(""); setHints(["", "", "", "", "", ""]); }
@@ -140,11 +140,11 @@ export default function ParagraphTwoEditor() {
         <button className="secondary" type="button" disabled={saving} onClick={() => void deleteCategory()}>حذف الفئة</button>
       </div>
       <form className="admin-new-paragraph" onSubmit={addPuzzle}>
-        <h3>إضافة سؤال / تحدٍ</h3>
+        <h3>إضافة سؤال / تحدٍ ({active.questions.length} من 6)</h3>
         <label className="field-label">نص السؤال أو عنوان التحدي<input className="field" value={prompt} onChange={e => setPrompt(e.target.value)} maxLength={1000} required /></label>
         {hints.map((hint, i) => <label className="field-label" key={i}>التلميح {i + 1}<textarea className="field" rows={2} value={hint} onChange={e => setHints(current => current.map((v, n) => n === i ? e.target.value : v))} maxLength={500} required /></label>)}
         <label className="field-label">الإجابة الصحيحة<input className="field" value={answer} onChange={e => setAnswer(e.target.value)} maxLength={1000} required /></label>
-        <button className="primary" type="submit" disabled={saving || !prompt.trim() || !answer.trim() || hints.some(h => !h.trim())}>{saving ? "جارٍ الحفظ..." : "إضافة السؤال وحفظه"}</button>
+        <button className="primary" type="submit" disabled={saving || active.questions.length >= 6 || !prompt.trim() || !answer.trim() || hints.some(h => !h.trim())}>{saving ? "جارٍ الحفظ..." : "إضافة السؤال وحفظه"}</button>
       </form>
       <h3 className="admin-content-list-title">أسئلة الفئة ({active.questions.length})</h3>
       {active.questions.map((q, i) => <article className="admin-content-question" key={q.id}>
