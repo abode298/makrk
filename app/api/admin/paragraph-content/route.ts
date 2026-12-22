@@ -46,7 +46,7 @@ export async function PUT(request: NextRequest) {
     if (content.settings !== undefined) {
       const ranges: Record<number, Record<string, [number, number]>> = {
         1: { teamSeconds: [10, 600] },
-        2: { startingPoints: [1, 1000], hintCost: [0, 1000], attempts: [1, 10] },
+        2: { startingPoints: [1, 1000], revealCost: [0, 1000], maxAnswers: [1, 10], hintCost: [0, 1000], attempts: [1, 10] },
         4: { clueSeconds: [5, 300], guessSeconds: [5, 300] },
         5: { turnSeconds: [10, 300] },
         7: { answerSeconds: [10, 300], pointsPerQuestion: [0, 100] },
