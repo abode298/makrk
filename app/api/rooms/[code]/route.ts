@@ -70,7 +70,8 @@ export async function GET(_request: Request, context: { params: { code: string }
           scores: g.scores && typeof g.scores === "object" ? g.scores : {},
           history: Array.isArray(g.history) ? g.history : [],
           message: String(g.message || ""),
-          winnerTeamId: g.winnerTeamId || null
+          winnerTeamId: g.winnerTeamId || null,
+          winnerTeamIds: Array.isArray(g.winnerTeamIds) ? g.winnerTeamIds : []
         };
       })() : null,
       paragraphOne: rawState.paragraphOne ? {
