@@ -126,25 +126,6 @@ export async function PUT(request: NextRequest) {
               typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 ||
               !Number.isSafeInteger(Number(q.answer)) || Math.abs(Number(q.answer)) > 1000000000)))
         return NextResponse.json({ error: "أضف فئة واحدة على الأقل، ولكل فئة خمسة أسئلة مكتملة بإجابات رقمية صحيحة." }, { status: 400 });
-    } else if (paragraphNumber === 7) {
-      if (!Array.isArray(content.questions) || content.questions.length < 1 || content.questions.length > 100 || content.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim() || q.prompt.length > 1000 || !["together", "against"].includes(q.type)))
-        return NextResponse.json({ error: "أضف أسئلة صحيحة وحدد نوع التخاطر لكل سؤال." }, { status: 400 });
-    } else if (paragraphNumber === 6) {
-      if (!Array.isArray(content.rounds) || content.rounds.length !== 3)
-        return NextResponse.json({ error: "يجب إعداد ثلاث جولات." }, { status: 400 });
-      for (const round of content.rounds) {
-        if (typeof round.title !== "string" || !round.title.trim() || round.title.length > 80 ||
-            !Array.isArray(round.questions) || round.questions.length < 1 || round.questions.length > 100 ||
-            typeof round.finalAnswer !== "string" || !round.finalAnswer.trim() || round.finalAnswer.length > 1000 ||
-            !Number.isInteger(Number(round.points)) || Number(round.points) < 1 || Number(round.points) > 100000)
-          return NextResponse.json({ error: "تأكد من عنوان الجولة وأسئلتها والجواب النهائي ونقاطها." }, { status: 400 });
-        for (const question of round.questions) {
-          if (typeof question.prompt !== "string" || !question.prompt.trim() || question.prompt.length > 1000 ||
-              typeof question.answer !== "string" || !question.answer.trim() || question.answer.length > 1000 ||
-              typeof question.imageUrl !== "string" || question.imageUrl.length > 2000)
-            return NextResponse.json({ error: "بيانات أحد أسئلة القرائن غير صحيحة." }, { status: 400 });
-        }
-      }
     } else {
       if (!Array.isArray(content.categories) || content.categories.length > 100)
         return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
