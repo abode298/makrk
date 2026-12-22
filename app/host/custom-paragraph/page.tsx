@@ -134,8 +134,7 @@ export default function CustomParagraphHostPage() {
         <div className="tv-teams" style={{ marginTop: 16 }}>
           {teams.map(team => <div className="tv-team" key={team.id}><strong>{team.name}</strong><span>{game.scores?.[team.id] || 0} نقطة</span></div>)}
         </div>
-        {!game.answerRevealed ? <button className="primary" onClick={() => void action("reveal")} disabled={busy}>كشف الإجابة</button> : null}
-        {!scored ? <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
+        {!game.answerRevealed ? <button className="primary" onClick={() => void action("reveal")} disabled={busy}>كشف الإجابة</button> : !scored ? <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
           <strong>من فاز بهذا العنصر؟</strong>
           {teams.map(team => <button key={team.id} className="secondary" onClick={() => void action("award", { winner: team.id })} disabled={busy}>فاز {team.name} (+1)</button>)}
           <button className="secondary" onClick={() => void action("award", { winner: "tie" })} disabled={busy}>تعادل الفريقان (+1 لكل فريق)</button>
