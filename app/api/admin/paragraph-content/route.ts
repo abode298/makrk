@@ -127,7 +127,7 @@ export async function PUT(request: NextRequest) {
               !Number.isSafeInteger(Number(q.answer)) || Math.abs(Number(q.answer)) > 1000000000)))
         return NextResponse.json({ error: "أضف فئة واحدة على الأقل، ولكل فئة خمسة أسئلة مكتملة بإجابات رقمية صحيحة." }, { status: 400 });
     } else {
-      if (!Array.isArray(content.categories) || content.categories.length > 100)
+      if (!Array.isArray(content.categories))
         return NextResponse.json({ error: "صيغة محتوى الفقرة غير صحيحة." }, { status: 400 });
       for (const category of content.categories) {
         if (typeof category.name !== "string" || !category.name.trim() || category.name.length > 80 || !Array.isArray(category.questions) || category.questions.length > 500)
