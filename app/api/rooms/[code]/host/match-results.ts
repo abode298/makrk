@@ -15,7 +15,7 @@ export function recordParagraphResult(
   state: MatchGameState,
   paragraphNumber: number,
   game: MatchGameState,
-  configuredTarget: number
+  _configuredTarget?: number
 ): MatchGameState {
   if (!game || !["paragraph_complete", "complete"].includes(String(game.status))) return state;
 
@@ -50,7 +50,8 @@ export function recordParagraphResult(
   const matchWins: Record<string, number> = { ...(state.matchWins || {}) };
   for (const id of winners) matchWins[id] = Number(matchWins[id] || 0) + 1;
 
-  const target = [5, 6, 8].includes(Number(configuredTarget)) ? Number(configuredTarget) : 5;
+  const paragraphTotal = Math.max(1, Number(state.matchParagraphTotal) || 11);
+  const target = Math.floor(paragraphTotal / 2) + 1;
   const reached = Object.keys(matchWins).filter(id => matchWins[id] >= target);
   const matchComplete = Boolean(state.matchComplete || reached.length);
   const matchWinnerTeamIds = state.matchComplete
@@ -67,7 +68,8 @@ export function recordParagraphResult(
     ...state,
     paragraphWinners,
     matchWins,
-    winTarget: target,
+    matchParagraphTotal: paragraphTotal,
+    matchWinTarget: target,
     countedParagraphs: [...counted, key],
     completedParagraphs,
     matchComplete,
