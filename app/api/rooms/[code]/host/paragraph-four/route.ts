@@ -82,10 +82,10 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const participants = makeParticipants(teams, players || []);
       if (participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يكون في كل فريق لاعب واحد على الأقل." }, { status: 409 });
       type ParagraphFourCategory = { id: string; name?: string; questions: Array<{ id?: string; prompt?: string; answer?: string }> };
-      const categories: ParagraphFourCategory[] = Array.isArray(contentRow?.content?.categories) ? contentRow.content.categories.filter((category: any) => Array.isArray(category.questions) && category.questions.filter((q: any) => String(q.answer || q.prompt || "").trim()).length >= 5) : [];
+      const categories: ParagraphFourCategory[] = Array.isArray(contentRow?.content?.categories) ? contentRow.content.categories.filter((category: any) => Array.isArray(category.questions) && category.questions.filter((q: any) => String(q.answer || q.prompt || "").trim()).length === 5) : [];
       const category: ParagraphFourCategory | null = pick<ParagraphFourCategory>(categories);
       const words = category ? wordsFrom({ categories: [category] }) : [];
-      if (!category || words.length < 5) return NextResponse.json({ error: "أضف فئة تحتوي على خمس كلمات سرية على الأقل في إدارة الفقرة الرابعة." }, { status: 409 });
+      if (!category || words.length !== 5) return NextResponse.json({ error: "كل فئة في فقرة الشفرة يجب أن تحتوي على خمس كلمات سرية بالضبط." }, { status: 409 });
       const firstWord = pick(words)!;
       const timing = contentRow?.content?.settings || {};
       const clueSeconds = Math.min(300, Math.max(5, Number(timing.clueSeconds) || 30));
