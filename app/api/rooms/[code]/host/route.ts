@@ -88,12 +88,19 @@ export async function PATCH(request: Request, context: { params: { code: string 
         }, { status: 409 });
       }
 
-      const { count: customParagraphCount, error: customParagraphError } = await supabase
+      const { data: customParagraphRows, error: customParagraphError } = await supabase
         .from("game_paragraphs")
-        .select("id", { count: "exact", head: true })
-        .eq("is_active", true);
+        .select("id,title,position")
+        .eq("is_active", true)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: true });
       if (customParagraphError) throw customParagraphError;
-      const matchParagraphTotal = 11 + (customParagraphCount || 0);
+      const customParagraphs = (customParagraphRows || []).map((paragraph: any, index: number) => ({
+        id: String(paragraph.id),
+        title: String(paragraph.title || "فقرة إضافية"),
+        position: Number(paragraph.position || 12 + index)
+      }));
+      const matchParagraphTotal = 11 + customParagraphs.length;
       const matchWinTarget = Math.floor(matchParagraphTotal / 2) + 1;
 
       const settings = {
@@ -103,6 +110,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
           phase: "ready",
           matchParagraphTotal,
           matchWinTarget,
+          customParagraphs,
           currentParagraph: 1,
           currentRound: 1,
           scores: {},
