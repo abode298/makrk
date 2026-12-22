@@ -183,10 +183,11 @@ export async function PATCH(request: Request, context: { params: { code: string 
         } else {
           const values = Object.values(game.scores || {}).map((value: any) => Number(value) || 0);
           const high = values.length ? Math.max(...values) : 0;
-          const winners = Object.entries(game.scores || {}).filter(([, value]: any) => (Number(value) || 0) === high).map(([id]) => id);
+          const winners = high > 0 ? Object.entries(game.scores || {}).filter(([, value]: any) => (Number(value) || 0) === high).map(([id]) => id) : [];
+          game.winnerTeamIds = winners;
           game.winnerTeamId = winners.length === 1 ? winners[0] : null;
           game.status = "paragraph_complete";
-          game.message = winners.length === 1 ? "انتهت الفقرة وفاز الفريق صاحب النقاط الأعلى." : "انتهت الفقرة بالتعادل.";
+          game.message = winners.length === 1 ? "انتهت الفقرة وفاز الفريق صاحب النقاط الأعلى." : winners.length === 2 ? "انتهت الفقرة بالتعادل." : "انتهت الفقرة دون أن يحصل أي فريق على نقطة.";
           state.customParagraph = game;
           state.phase = "paragraph_complete";
           settings.gameState = recordParagraphResult(state, Number(game.paragraphNumber), game);
