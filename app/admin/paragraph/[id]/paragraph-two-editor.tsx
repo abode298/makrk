@@ -5,9 +5,9 @@ import { supabase } from "@/lib/supabase/client";
 
 type Puzzle = { id: string; prompt: string; answer: string; imageUrl: string; hints: string[] };
 type Category = { id: string; name: string; questions: Puzzle[] };
-type Data = { settings: { startingPoints: number; revealCost: number; maxAnswers: number }; categories: Category[] };
+type Data = { settings: { startingPoints: number; hintCost: number; attempts: number }; categories: Category[] };
 
-const defaults: Data = { settings: { startingPoints: 70, revealCost: 10, maxAnswers: 3 }, categories: [] };
+const defaults: Data = { settings: { startingPoints: 70, hintCost: 10, attempts: 3 }, categories: [] };
 const makeId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now() + Math.random());
 
 export default function ParagraphTwoEditor() {
@@ -52,8 +52,8 @@ export default function ParagraphTwoEditor() {
       setData({
         settings: {
           startingPoints: Number(raw.settings?.startingPoints ?? 70),
-          revealCost: Number(raw.settings?.revealCost ?? 10),
-          maxAnswers: Number(raw.settings?.maxAnswers ?? 3)
+          hintCost: Number(raw.settings?.hintCost ?? raw.settings?.revealCost ?? 10),
+          attempts: Number(raw.settings?.attempts ?? raw.settings?.maxAnswers ?? 3)
         }, categories
       });
       setSelectedId((current) => categories.some((c: Category) => c.id === current) ? current : categories[0]?.id || "");
@@ -123,8 +123,8 @@ export default function ParagraphTwoEditor() {
     <h3>إعدادات الفقرة</h3>
     <div className="settings-grid">
       <label className="field-label">الرصيد عند البداية<input className="field" type="number" min="0" max="10000" value={data.settings.startingPoints} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, startingPoints: Number(e.target.value) } }))} onBlur={() => void updateSettings("startingPoints", data.settings.startingPoints)} /></label>
-      <label className="field-label">خصم كل تلميح<input className="field" type="number" min="0" max="1000" value={data.settings.revealCost} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, revealCost: Number(e.target.value) } }))} onBlur={() => void updateSettings("revealCost", data.settings.revealCost)} /></label>
-      <label className="field-label">عدد الإجابات<input className="field" type="number" min="1" max="20" value={data.settings.maxAnswers} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, maxAnswers: Number(e.target.value) } }))} onBlur={() => void updateSettings("maxAnswers", data.settings.maxAnswers)} /></label>
+      <label className="field-label">خصم كل تلميح<input className="field" type="number" min="0" max="1000" value={data.settings.hintCost} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, hintCost: Number(e.target.value) } }))} onBlur={() => void updateSettings("revealCost", data.settings.revealCost)} /></label>
+      <label className="field-label">عدد الإجابات<input className="field" type="number" min="1" max="20" value={data.settings.attempts} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, attempts: Number(e.target.value) } }))} onBlur={() => void updateSettings("maxAnswers", data.settings.maxAnswers)} /></label>
     </div>
     <div className="admin-content-add-category">
       <label className="field-label">إضافة فئة جديدة</label>
