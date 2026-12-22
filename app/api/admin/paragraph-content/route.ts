@@ -95,13 +95,13 @@ export async function PUT(request: NextRequest) {
         Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex <= 6 &&
         (q.imageUrl === undefined || (typeof q.imageUrl === "string" && q.imageUrl.length <= 2000));
       const validCategories = Array.isArray(content.categories) && content.categories.length > 0 &&
-        content.categories.length <= 100 && content.categories.every((category: any) =>
+        content.categories.every((category: any) =>
           typeof category.id === "string" && Boolean(category.id.trim()) &&
           typeof category.name === "string" && Boolean(category.name.trim()) && category.name.length <= 80 &&
           Array.isArray(category.questions) && category.questions.length > 0 &&
-          category.questions.length <= 300 && category.questions.every(validQuestion));
+          category.questions.every(validQuestion));
       const validLegacy = Array.isArray(content.questions) && content.questions.length > 0 &&
-        content.questions.length <= 300 && content.questions.every(validQuestion);
+        content.questions.every(validQuestion);
       if (!validCategories && !validLegacy)
         return NextResponse.json({ error: "أكمل فئة واحدة على الأقل، ولكل سؤال سبعة خيارات وإجابة صحيحة." }, { status: 400 });
     } else if (paragraphNumber === 10) {
