@@ -7,14 +7,13 @@ type Player = { id: string; display_name: string; team_id: string };
 type Team = { id: string; name: string; capacity: number; players: Player[] };
 type Room = {
   id?: string; code: string; name: string; status: string;
-  settings: { teamCount: number; playersPerTeam: number; winTarget: number; currentSegment?: number; gameState?: { matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; winTarget?: number } };
+  settings: { teamCount: number; playersPerTeam: number; currentSegment?: number; gameState?: { matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; matchWinTarget?: number; matchParagraphTotal?: number } };
   join_open: boolean; joinOpen?: boolean;
 };
 
 export default function HostPage() {
   const [name, setName] = useState("تحدي الأصدقاء");
   const [playersPerTeam, setPlayersPerTeam] = useState("2");
-  const [winTarget, setWinTarget] = useState("5");
   const [room, setRoom] = useState<Room | null>(null);
   const [hostToken, setHostToken] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
@@ -56,7 +55,7 @@ export default function HostPage() {
     try {
       const response = await fetch("/api/rooms", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, teamCount: 2, playersPerTeam: Number(playersPerTeam), winTarget: Number(winTarget) })
+        body: JSON.stringify({ name, teamCount: 2, playersPerTeam: Number(playersPerTeam), })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "تعذر إنشاء الجلسة.");
@@ -127,10 +126,7 @@ export default function HostPage() {
             <select id="player-count" className="field" value={playersPerTeam} onChange={event => setPlayersPerTeam(event.target.value)}>
               {Array.from({ length: 19 }, (_, i) => i + 2).map(n => <option key={n} value={n}>{n} لاعب</option>)}
             </select></div>
-          <div><label className="field-label" htmlFor="win-target">الفوز عند</label>
-            <select id="win-target" className="field" value={winTarget} onChange={event => setWinTarget(event.target.value)}>
-              {[5, 6, 8].map(n => <option key={n} value={n}>أول فريق يحقق {n} انتصارات</option>)}
-            </select></div>
+          <div><label className="field-label">طريقة الفوز</label><div className="field">أول فريق يفوز بأكثر من نصف الفقرات</div></div>
         </div>
         <button className="primary" onClick={createRoom} disabled={loading || !name.trim()}>{loading ? "جارٍ تجهيز الجلسة والفرق..." : "إنشاء الجلسة ←"}</button>
       </> : <div className="session-box">
@@ -149,11 +145,11 @@ export default function HostPage() {
             <p style={{ margin: "8px 0 0", color: "var(--muted, #aaa)" }}>{team.players.length ? team.players.map(player => player.display_name).join("، ") : "بانتظار اللاعبين..."}</p>
           </div>)}
         </div>
-        <p className="muted" style={{ marginTop: 16 }}>الفوز عند {room.settings?.winTarget || winTarget} انتصارات. يتم تحديث القائمة تلقائياً.</p>
+        <p className="muted" style={{ marginTop: 16 }}>الفوز لأول فريق يحقق أكثر من نصف فقرات المباراة. يتم تحديث القائمة تلقائياً.</p>
         {room.status === "playing" ? <div style={{ marginTop: 20, padding: 16, borderRadius: 14, background: "rgba(255,255,255,.07)" }}>
           {matchComplete ? <div className="session-box" role="status">
             <span className="eyebrow">انتهت المباراة</span><h2>{matchWinnerNames.length > 1 ? "تعادل المباراة" : `بطل مكرك: ${matchWinnerNames[0] || "الفريق الفائز"}`}</h2>
-            <p className="muted">{matchWinnerNames.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `حقق الفريق هدف ${room.settings.gameState?.winTarget || room.settings.winTarget} انتصارات.`}</p>
+            <p className="muted">{matchWinnerNames.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `فاز الفريق بعد تحقيق {room.settings.gameState?.matchWinTarget || 6} من {room.settings.gameState?.matchParagraphTotal || 11} فقرة.`}</p>
           </div> : <>
           <strong>اختر الفقرة التي ستديرها</strong>
           <p className="muted">اختر واحدة من فقرات مكرك الـ11 لفتح لوحة إدارتها.</p>
