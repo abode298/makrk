@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
 type RoomPlayer = { id: string; display_name: string; team_id: string };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphWinners?: Record<string, string[]>; matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; matchWinTarget?: number; matchParagraphTotal?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphWinners?: Record<string, string[]>; matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; matchWinTarget?: number; matchParagraphTotal?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any; customParagraphs?: { id: string; title: string }[]; customParagraph?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
@@ -29,6 +29,7 @@ export default function TVPage() {
   const previousParagraph = useRef<number | null>(null);
   const [paragraphTransition, setParagraphTransition] = useState<number | null>(null);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام"];
+  const tvParagraphNames = [...tvParagraphs, ...(gameState?.customParagraphs || []).map(paragraph => paragraph.title)];
 
   useEffect(() => {
     const roomCode = new URLSearchParams(window.location.search).get("code")?.toUpperCase() || "";
@@ -261,7 +262,7 @@ export default function TVPage() {
             {gameState.paragraphFour.visibleClue && <div className="tv-code" style={{fontSize:28,marginTop:18}}>{gameState.paragraphFour.visibleClue}</div>}
             <div className="tv-teams">{gameState.paragraphFour.participants?.map((p:any)=><div className="tv-team" key={p.teamId}><strong>{p.teamName}</strong><span>{gameState.paragraphFour.wins?.[p.teamId]||0} انتصارات</span></div>)}</div>
             <p className="tv-waiting">{gameState.paragraphFour.status==="submitted"?"المضيف يراجع التلميح":gameState.paragraphFour.status==="guessing"?"حاولوا معرفة الكلمة!":gameState.paragraphFour.status==="paragraph_complete"?"انتهت الفقرة": "استعدوا للتلميح التالي"}</p>
-          </section> : <p className="tv-waiting">استعدوا، المضيف يجهّز الفقرة.</p>}
+          </section> : gameState?.currentParagraph > 11 && gameState.customParagraph ? <section className="tv-round-scene" style={{marginTop:24,width:"100%"}}><h2>{gameState.customParagraph.title}</h2><p>الفئة: {gameState.customParagraph.categoryName}</p><p>العنصر {gameState.customParagraph.itemIndex + 1} من {gameState.customParagraph.itemCount}</p><div className="tv-code" style={{fontSize:28,marginTop:18}}>{gameState.customParagraph.item?.text || "بانتظار العنصر التالي..."}</div>{gameState.customParagraph.item?.imageUrl ? <img src={gameState.customParagraph.item.imageUrl} alt="صورة العنصر" style={{display:"block",width:"100%",maxHeight:"42vh",objectFit:"contain",borderRadius:16,margin:"14px auto"}} /> : null}{gameState.customParagraph.item?.answerRevealed ? <div className="session-box"><strong>الإجابة</strong><p>{gameState.customParagraph.item.answer || "لا توجد إجابة مسجلة."}</p></div> : <p className="tv-waiting">الإجابة مخفية — انتظروا كشف المضيف.</p>}<div className="tv-teams">{teams.map((team:any)=><div className="tv-team" key={team.id}><strong>{team.name}</strong><span>{gameState.customParagraph.scores?.[team.id] || 0} نقطة</span></div>)}</div>{gameState.customParagraph.status==="paragraph_complete" ? <h2>{gameState.customParagraph.winnerTeamId ? teams.find((team:any)=>team.id===gameState.customParagraph.winnerTeamId)?.name+" فاز بالفقرة!" : "انتهت الفقرة بالتعادل"}</h2> : null}<p className="tv-waiting">{gameState.customParagraph.message}</p></section> : <p className="tv-waiting">استعدوا، المضيف يجهّز الفقرة.</p>}
         </> : <>
           <p>امسح رمز QR أو افتح رابط الانضمام واكتب اسمك واختر فريقك.</p>
           <div className="tv-code">{code}</div>
@@ -286,7 +287,7 @@ export default function TVPage() {
         </div>)}
       </div>
       <div className="tv-match-paragraphs">
-        {tvParagraphs.map((name,index)=>{
+        {tvParagraphNames.map((name,index)=>{
           const winners=Array.isArray(paragraphWinners[String(index+1)])?paragraphWinners[String(index+1)]:[];
           const winnerIndex=winners.length===1?teams.findIndex(team=>team.id===winners[0]):-1;
           const tied=winners.length>1;
