@@ -7,7 +7,7 @@ type Player = { id: string; display_name: string; team_id: string };
 type Team = { id: string; name: string; capacity: number; players: Player[] };
 type Room = {
   id?: string; code: string; name: string; status: string;
-  settings: { teamCount: number; playersPerTeam: number; currentSegment?: number; gameState?: { matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; matchWinTarget?: number; matchParagraphTotal?: number } };
+  settings: { teamCount: number; playersPerTeam: number; currentSegment?: number; gameState?: { matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; matchWinTarget?: number; matchParagraphTotal?: number; customParagraphs?: { id: string; title: string }[] } };
   join_open: boolean; joinOpen?: boolean;
 };
 
@@ -206,6 +206,19 @@ export default function HostPage() {
               );
             })}
           </div>
+          {(room.settings.gameState?.customParagraphs || []).length > 0 ? <>
+            <h3 style={{ marginTop: 24 }}>الفقرات الإضافية</h3>
+            <p className="muted">اختر فقرة أضفتها من لوحة الإدارة لإدارتها أثناء المباراة.</p>
+            <div className="host-paragraph-grid">
+              {(room.settings.gameState?.customParagraphs || []).map((paragraph, index) => (
+                <Link key={paragraph.id} href={`/host/custom-paragraph?code=${encodeURIComponent(room.code)}&id=${encodeURIComponent(paragraph.id)}`} className="host-paragraph-card">
+                  <span className="host-paragraph-number">الفقرة {index + 12}</span>
+                  <strong>{paragraph.title}</strong>
+                  <span className="host-paragraph-open">إدارة الفقرة ←</span>
+                </Link>
+              ))}
+            </div>
+          </> : null}
           </>}
         </div> : <>
           {room.joinOpen !== false && <button className="secondary" style={{ width: "100%", marginTop: 18 }} onClick={() => hostAction("close_join")} disabled={actionLoading}>إغلاق دخول اللاعبين</button>}
