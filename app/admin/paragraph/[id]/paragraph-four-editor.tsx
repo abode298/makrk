@@ -128,7 +128,7 @@ export default function ParagraphFourEditor() {
         return (
           <section key={category.id} className="admin-editor-card" style={{ marginBottom: 12 }}>
             <div className="admin-editor-toolbar">
-              <div><strong>{category.name || `الفئة ${index + 1}`}</strong><p className="admin-muted">{category.questions.length} كلمة سرية</p></div>
+              <div><strong>{category.name || `الفئة ${index + 1}`}</strong><p className="admin-muted">{category.questions.length} من 5 كلمات سرية</p></div>
               <div className="admin-editor-actions">
                 <button type="button" className="secondary" onClick={() => setEditingCategoryId(editing ? null : category.id)}>{editing ? "إغلاق" : "تعديل"}</button>
                 <button type="button" className="danger" onClick={() => {
@@ -140,7 +140,7 @@ export default function ParagraphFourEditor() {
             </div>
             {editing && <div className="admin-editor-fields">
               <label className="admin-field"><span>اسم الفئة</span><input value={category.name} onChange={(event) => updateCategory(category.id, (item) => ({ ...item, name: event.target.value }))} placeholder="مثال: أشياء يومية" /></label>
-              <div className="admin-editor-toolbar"><strong>الكلمات السرية</strong><button type="button" className="secondary" onClick={() => updateCategory(category.id, (item) => ({ ...item, questions: [...item.questions, makeWord()] }))}>＋ إضافة كلمة</button></div>
+              <div className="admin-editor-toolbar"><strong>الكلمات السرية</strong><button type="button" className="secondary" disabled={category.questions.length >= 5} onClick={() => updateCategory(category.id, (item) => ({ ...item, questions: [...item.questions, makeWord()] }))}>＋ إضافة كلمة</button></div>
               {category.questions.length === 0 && <p className="admin-muted">أضف الكلمات التي ستظهر للاعبين المختارين.</p>}
               {category.questions.map((word, wordIndex) => <div key={word.id} className="admin-editor-row" style={{ display: "flex", gap: 10, alignItems: "end", marginBottom: 10 }}>
                 <label className="admin-field" style={{ flex: 1 }}><span>الكلمة السرية {wordIndex + 1}</span><input value={word.prompt} onChange={(event) => updateWord(category.id, word.id, event.target.value)} placeholder="اكتب الكلمة أو العبارة السرية" /></label>
