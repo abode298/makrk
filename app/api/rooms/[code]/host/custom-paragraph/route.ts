@@ -112,6 +112,12 @@ export async function PATCH(request: Request, context: { params: { code: string 
     if (state.matchComplete) return NextResponse.json({ error: "انتهت المباراة بالفعل." }, { status: 409 });
 
     if (body.action === "start") {
+      const activeCustomGame = state.customParagraph;
+      if (activeCustomGame?.status === "playing") {
+        return NextResponse.json({
+          error: "الفقرة الإضافية الحالية ما زالت قيد اللعب. أكملها أولاً قبل بدء فقرة إضافية أخرى."
+        }, { status: 409 });
+      }
       const paragraphId = String(body.paragraphId || "");
       const categoryId = String(body.categoryId || "");
       const { data: row, error } = await supabase.from("game_paragraphs")
