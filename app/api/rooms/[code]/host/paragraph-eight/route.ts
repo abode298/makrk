@@ -53,7 +53,7 @@ export async function PATCH(req:Request,ctx:{params:{code:string}}){try{
   g.message=finalRound?(winnerTeamId?"اكتملت الجولات الخمس — تم إعلان الفائز بمجموع النقاط.":"اكتملت الجولات الخمس بالتعادل."):`انتهت الجولة ${round} من 5. مجموع النقاط حتى الآن: ${Object.entries(totalScores).map(([id,score])=>(teams||[]).find((t:any)=>t.id===id)?.name+": "+score).join(" — ")}.`;
   state.currentRound=round;
   state.paragraphEight=g;
-  if(finalRound){const resultState=recordParagraphResult(state,8,g,Number(settings.winTarget)||5);settings.gameState=resultState;}
+  if(finalRound){const resultState=recordParagraphResult(state,8,g,Number(settings.winTarget)||5);settings.gameState=resultState;}else{settings.gameState=state;}
  }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
  if(body.action==="start")settings.gameState=state;
  const{data:updated,error}=await supabase.from("rooms").update({settings}).eq("id",room.id).eq("settings",room.settings).select("id").maybeSingle();
