@@ -59,7 +59,13 @@ export default function ParagraphSettingsEditor({ paragraph }: { paragraph: numb
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "تعذر تحميل الإعدادات.");
         const saved = result.content?.settings && typeof result.content.settings === "object" ? result.content.settings : {};
-        if (alive) setValues(Object.fromEntries(fields.map(field => [field.key, Number.isFinite(Number(saved[field.key])) ? Number(saved[field.key]) : field.fallback])));
+        if (alive) setValues(Object.fromEntries(fields.map(field => {
+          const legacyValue = paragraph === 2
+            ? field.key === "hintCost" ? saved.revealCost : field.key === "attempts" ? saved.maxAnswers : undefined
+            : undefined;
+          const rawValue = saved[field.key] ?? legacyValue;
+          return [field.key, Number.isFinite(Number(rawValue)) && rawValue !== undefined ? Number(rawValue) : field.fallback];
+        })));
       } catch (e) { if (alive) setError(e instanceof Error ? e.message : "تعذر تحميل الإعدادات."); }
       finally { if (alive) setLoading(false); }
     })();
