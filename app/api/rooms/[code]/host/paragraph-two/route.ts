@@ -117,9 +117,9 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (teamsError) throw teamsError;
       const paragraphSettings = row?.content?.settings || {};
       const startingPoints = Math.min(1000, Math.max(1, Number(paragraphSettings.startingPoints) || 70));
-      const hintRaw = Number(paragraphSettings.hintCost);
+      const hintRaw = Number(paragraphSettings.revealCost ?? paragraphSettings.hintCost);
       const hintCost = Math.min(1000, Math.max(0, Number.isFinite(hintRaw) ? hintRaw : 10));
-      const attempts = Math.min(10, Math.max(1, Number(paragraphSettings.attempts) || 3));
+      const attempts = Math.min(10, Math.max(1, Number(paragraphSettings.maxAnswers ?? paragraphSettings.attempts) || 3));
       if (!teams || teams.length < 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين على الأقل." }, { status: 409 });
       const categories = Array.isArray(row?.content?.categories) ? row.content.categories : [];
       const eligible = categories.filter((category: any) => Array.isArray(category.questions) &&
