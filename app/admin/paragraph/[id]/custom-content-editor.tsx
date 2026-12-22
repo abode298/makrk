@@ -152,7 +152,7 @@ export default function CustomContentEditor() {
 
     {active ? <>
       <div className="admin-content-category-head">
-        <strong>{active.name}</strong>
+        <input className="field" aria-label="اسم الفئة" value={active.name} maxLength={80} onChange={event => updateCategory(active.id, { name: event.target.value })} />
         <span className="admin-muted">{active.items.length} عنصر</span>
         <button type="button" className="secondary" disabled={saving} onClick={() => removeCategory(active.id)}>حذف الفئة</button>
       </div>
