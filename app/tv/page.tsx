@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Team = { id: string; name: string; capacity: number; playerCount: number };
 type RoomPlayer = { id: string; display_name: string; team_id: string };
-type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphWinners?: Record<string, string[]>; matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; winTarget?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any };
+type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphWinners?: Record<string, string[]>; matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; matchWinTarget?: number; matchParagraphTotal?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any };
 
 export default function TVPage() {
   const [code, setCode] = useState("");
@@ -203,7 +203,7 @@ export default function TVPage() {
         <span>MAKRK · نهاية المباراة</span><div aria-hidden="true">🏆</div>
         <h2>{matchWinnerTeams.length > 1 ? "تعادل في المباراة!" : "بطل مكرك!"}</h2>
         <strong>{matchWinnerTeams.map(team => team.name).join(" × ") || "انتهت المباراة"}</strong>
-        <p>{matchWinnerTeams.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `وصل الفريق إلى ${gameState?.winTarget || 5} انتصارات.`}</p>
+        <p>{matchWinnerTeams.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `وصل الفريق إلى ${gameState?.matchWinTarget || 6} من ${gameState?.matchParagraphTotal || 11} فقرات.`}</p>
         <small>أحسنتم جميعاً</small>
       </div>
     </div> : null}
