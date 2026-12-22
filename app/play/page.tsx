@@ -23,6 +23,7 @@ export default function PlayPage(){
    if(routes[paragraph]){window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(c)}`);return;}
    if(paragraph===1||paragraph===2){setGame({status:"spectating",currentParagraph:paragraph});return;}
    if(paragraph===4){load(c,t).catch(e=>setError(e.message));return;}
+   if(paragraph>11){setGame({status:"spectating",currentParagraph:paragraph,title:j.room?.gameState?.customParagraph?.title||"فقرة إضافية"});return;}
    setError("الفقرة لم تبدأ بعد.");
   }).catch(()=>setError("تعذر تحميل حالة الجلسة."));
  },[]);
@@ -37,6 +38,7 @@ export default function PlayPage(){
     const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
     if(routes[paragraph])window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(code)}`);
     else if(paragraph===4)await load(code,token);
+    else if(paragraph>11)setGame({status:"spectating",currentParagraph:paragraph,title:result.room?.gameState?.customParagraph?.title||"فقرة إضافية"});
    }catch{}
   },1000);
   return()=>window.clearInterval(timer);
@@ -64,7 +66,7 @@ export default function PlayPage(){
  }
  const isActive=activeRef.current;
  return <main className="subpage"><header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الرئيسية ←</Link></header>
- <section className="panel join-panel"><span className="eyebrow">{game?.status==="spectating"?`PARAGRAPH ${String(game.currentParagraph).padStart(2,"0")}`:"PARAGRAPH 04"}</span><h1>{game?.status==="spectating"?(game.currentParagraph===1?"شف الوقت ينقص ويزيد":"اكشط وأخسر"):"الشفرة"}</h1>
+ <section className="panel join-panel"><span className="eyebrow">{game?.status==="spectating"?`PARAGRAPH ${String(game.currentParagraph).padStart(2,"0")}`:"PARAGRAPH 04"}</span><h1>{game?.status==="spectating"?(game.title || (game.currentParagraph===1?"شف الوقت ينقص ويزيد":"اكشط وأخسر")):"الشفرة"}</h1>
  {game?.status==="spectating"?<div className="session-box"><h2>الفقرة {game.currentParagraph}</h2><p>هذه الفقرة يديرها المضيف مباشرة. تابعوا شاشة التلفزيون وانتظروا انتقال الفقرة التالية.</p></div>:!game?<p className="muted">{error||"بانتظار بدء الفقرة من المضيف..."}</p>:<>
  <h2>الجولة {game.round} من 5</h2>
  <p className="muted">{isActive?"أنت صاحب الدور. أعطِ زميلك تلميحاً دون كشف الكلمة.":"انتظر دور فريقك، وتابع التلميح المعروض."}</p>
