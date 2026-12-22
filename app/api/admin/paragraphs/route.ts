@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { requireOwner } from "@/lib/supabase/require-owner";
 
 export const runtime = "nodejs";
+const CONTENT_PREFIX = "__MAKRK_CUSTOM_PARAGRAPH_V1__";
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -11,16 +12,70 @@ function db() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+function unpackRules(value: unknown): { rules: string; content: any } {
+  const raw = typeof value === "string" ? value : "";
+  if (!raw.startsWith(CONTENT_PREFIX)) return { rules: raw, content: { categories: [] } };
+  try {
+    const saved = JSON.parse(raw.slice(CONTENT_PREFIX.length));
+    return {
+      rules: typeof saved.rules === "string" ? saved.rules : "",
+      content: saved.content && Array.isArray(saved.content.categories) ? saved.content : { categories: [] }
+    };
+  } catch {
+    return { rules: raw, content: { categories: [] } };
+  }
+}
+
+function packRules(rules: string, content: any) {
+  return CONTENT_PREFIX + JSON.stringify({ rules, content });
+}
+
+function validId(id: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+}
+
+function validContent(content: any) {
+  return !!content && typeof content === "object" && Array.isArray(content.categories) &&
+    content.categories.length <= 500 && content.categories.every((category: any) =>
+      typeof category.id === "string" && category.id.trim().length > 0 &&
+      typeof category.name === "string" && category.name.trim().length > 0 && category.name.length <= 80 &&
+      Array.isArray(category.items) && category.items.length <= 500 &&
+      category.items.every((item: any) =>
+        typeof item.id === "string" && item.id.trim().length > 0 &&
+        typeof item.text === "string" && item.text.trim().length > 0 && item.text.length <= 1000 &&
+        (item.answer === undefined || (typeof item.answer === "string" && item.answer.length <= 1000)) &&
+        (item.imageUrl === undefined || (typeof item.imageUrl === "string" && item.imageUrl.length <= 2000))
+      )
+    );
+}
+
 export async function GET(request: NextRequest) {
   const owner = await requireOwner(request);
   if (owner.error) return owner.error;
   try {
-    const { data, error } = await db().from("game_paragraphs")
+    const supabase = db();
+    const params = new URL(request.url).searchParams;
+    const id = params.get("id");
+    if (id) {
+      if (!validId(id)) return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
+      const { data, error } = await supabase.from("game_paragraphs")
+        .select("id,title,description,position,game_mode,duration_seconds,rounds,points,rules,is_active,created_at")
+        .eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!data) return NextResponse.json({ error: "لم يتم العثور على الفقرة." }, { status: 404 });
+      const saved = unpackRules(data.rules);
+      return NextResponse.json({ paragraph: { ...data, rules: saved.rules, content: saved.content } });
+    }
+    const { data, error } = await supabase.from("game_paragraphs")
       .select("id,title,description,position,game_mode,duration_seconds,rounds,points,rules,is_active,created_at")
-      .eq("is_active", new URL(request.url).searchParams.get("trash") === "1" ? false : true)
+      .eq("is_active", params.get("trash") === "1" ? false : true)
       .order("position", { ascending: true }).order("created_at", { ascending: true });
     if (error) throw error;
-    return NextResponse.json({ paragraphs: data || [] });
+    const paragraphs = (data || []).map(row => {
+      const saved = unpackRules(row.rules);
+      return { ...row, rules: saved.rules, contentCount: saved.content.categories.reduce((sum: number, category: any) => sum + category.items.length, 0) };
+    });
+    return NextResponse.json({ paragraphs });
   } catch (error) {
     console.error("Admin paragraphs GET:", error);
     return NextResponse.json({ error: "تعذر تحميل الفقرات المضافة. تأكد من تشغيل تحديث قاعدة البيانات." }, { status: 500 });
@@ -58,53 +113,67 @@ export async function POST(request: NextRequest) {
   }
 }
 
-
 export async function PATCH(request: NextRequest) {
   const owner = await requireOwner(request);
   if (owner.error) return owner.error;
   try {
     const body = await request.json();
     const id = typeof body.id === "string" ? body.id : "";
-    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
-      return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
+    if (!validId(id)) return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
+    const supabase = db();
+
     if (body.action === "archive" || body.action === "restore") {
-      const { data, error } = await db().from("game_paragraphs")
+      const { data, error } = await supabase.from("game_paragraphs")
         .update({ is_active: body.action === "restore", updated_at: new Date().toISOString() })
         .eq("id", id).select("id,title,position,is_active").single();
       if (error) throw error;
       return NextResponse.json({ paragraph: data });
     }
+
+    const { data: existing, error: readError } = await supabase.from("game_paragraphs")
+      .select("rules").eq("id", id).maybeSingle();
+    if (readError) throw readError;
+    if (!existing) return NextResponse.json({ error: "لم يتم العثور على الفقرة." }, { status: 404 });
+    const saved = unpackRules(existing.rules);
+
+    if (body.content !== undefined) {
+      if (!validContent(body.content))
+        return NextResponse.json({ error: "تحقق من الفئات والعناصر: كل عنصر يحتاج نصاً، ويمكن إضافة إجابة أو صورة اختيارياً." }, { status: 400 });
+      const { error } = await supabase.from("game_paragraphs")
+        .update({ rules: packRules(saved.rules, body.content), updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw error;
+      return NextResponse.json({ success: true });
+    }
+
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 80) : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, 500) : "";
-    const rules = typeof body.rules === "string" ? body.rules.trim().slice(0, 10000) : "";
+    const rules = typeof body.rules === "string" ? body.rules.trim().slice(0, 10000) : saved.rules;
     const gameMode = ["teams", "individual", "both"].includes(body.gameMode) ? body.gameMode : "teams";
     const duration = body.duration === "" || body.duration == null ? null : Number(body.duration);
     const rounds = body.rounds === "" || body.rounds == null ? null : Number(body.rounds);
     const points = body.points === "" || body.points == null ? null : Number(body.points);
-    if (!id) return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
     if (!title) return NextResponse.json({ error: "اكتب اسم الفقرة." }, { status: 400 });
     if ([duration, rounds, points].some(value => value !== null && (!Number.isInteger(value) || value < 0 || value > 10000)))
       return NextResponse.json({ error: "تأكد من صحة الوقت والجولات والنقاط." }, { status: 400 });
-    const { data, error } = await db().from("game_paragraphs").update({
-      title, description, rules, game_mode: gameMode,
+    const { data, error } = await supabase.from("game_paragraphs").update({
+      title, description, rules: packRules(rules, saved.content), game_mode: gameMode,
       duration_seconds: duration, rounds, points, updated_at: new Date().toISOString()
     }).eq("id", id).select("id,title,position").single();
     if (error) throw error;
     return NextResponse.json({ paragraph: data });
   } catch (error) {
     console.error("Admin paragraphs PATCH:", error);
-    return NextResponse.json({ error: "تعذر تحديث الفقرة." }, { status: 500 });
+    return NextResponse.json({ error: "تعذر تحديث الفقرة أو محتواها." }, { status: 500 });
   }
 }
-
 
 export async function DELETE(request: NextRequest) {
   const owner = await requireOwner(request);
   if (owner.error) return owner.error;
   try {
     const id = new URL(request.url).searchParams.get("id") || "";
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
-      return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
+    if (!validId(id)) return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
     const { data, error } = await db().from("game_paragraphs")
       .delete().eq("id", id).eq("is_active", false).select("id").maybeSingle();
     if (error) throw error;
