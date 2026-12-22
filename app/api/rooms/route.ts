@@ -17,14 +17,10 @@ export async function POST(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 60) : "";
     const teamCount = 2;
     const playersPerTeam = Number(body.playersPerTeam);
-    const winTarget = Number(body.winTarget);
 
     if (!name) return NextResponse.json({ error: "اكتب اسم الجلسة أولاً." }, { status: 400 });
     if (!Number.isInteger(playersPerTeam) || playersPerTeam < 2 || playersPerTeam > 20)
       return NextResponse.json({ error: "حدد عدد اللاعبين من 2 إلى 20 لكل فريق." }, { status: 400 });
-    if (![5, 6, 8].includes(winTarget))
-      return NextResponse.json({ error: "هدف الفوز يجب أن يكون 5 أو 6 أو 8." }, { status: 400 });
-
     const supabase = db();
     const hostToken = randomBytes(32).toString("hex");
     const hostTokenHash = createHash("sha256").update(hostToken).digest("hex");
@@ -38,7 +34,7 @@ export async function POST(request: Request) {
           name,
           status: "waiting",
           host_token_hash: hostTokenHash,
-          settings: { teamCount, playersPerTeam, winTarget, currentSegment: 1 },
+          settings: { teamCount, playersPerTeam, currentSegment: 1 },
           join_open: true
         })
         .select("id, code, name, status, settings, join_open")
