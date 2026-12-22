@@ -62,7 +62,7 @@ export default function ParagraphFourHostPage() {
             <strong>التلميح المباشر (يظهر لك وحدك أثناء الكتابة)</strong>
             <p style={{whiteSpace:"pre-wrap",minHeight:34,marginTop:10}}>{game.draft||"بانتظار كتابة اللاعب..."}</p>
             {game.status==="submitted"&&<div className="actions">
-              <button className="primary" disabled={busy} onClick={()=>action("approve")}>قبول التلميح وبدء 30 ثانية للتخمين</button>
+              <button className="primary" disabled={busy} onClick={()=>action("approve")}>قبول التلميح وبدء {game.guessSeconds ?? 30} ثانية للتخمين</button>
               <button className="secondary" disabled={busy} onClick={()=>action("reject")}>رفض وإعادته للتعديل</button>
             </div>}
             {game.status==="guessing"&&<div className="actions">
