@@ -88,11 +88,21 @@ export async function PATCH(request: Request, context: { params: { code: string 
         }, { status: 409 });
       }
 
+      const { count: customParagraphCount, error: customParagraphError } = await supabase
+        .from("game_paragraphs")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true);
+      if (customParagraphError) throw customParagraphError;
+      const matchParagraphTotal = 11 + (customParagraphCount || 0);
+      const matchWinTarget = Math.floor(matchParagraphTotal / 2) + 1;
+
       const settings = {
         ...(room.settings || {}),
         currentSegment: 1,
         gameState: {
           phase: "ready",
+          matchParagraphTotal,
+          matchWinTarget,
           currentParagraph: 1,
           currentRound: 1,
           scores: {},
