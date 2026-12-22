@@ -50,6 +50,29 @@ export async function GET(_request: Request, context: { params: { code: string }
       matchWinnerTeamId: rawState.matchWinnerTeamId || null,
       matchWinnerTeamIds: Array.isArray(rawState.matchWinnerTeamIds) ? rawState.matchWinnerTeamIds : [],
       matchComplete: Boolean(rawState.matchComplete),
+      customParagraphs: Array.isArray(rawState.customParagraphs) ? rawState.customParagraphs.map((p: any) => ({ id: String(p.id || ""), title: String(p.title || "فقرة إضافية") })) : [],
+      customParagraph: rawState.customParagraph ? (() => {
+        const g = rawState.customParagraph;
+        const item = g.items?.[g.itemIndex];
+        return {
+          status: String(g.status || "playing"),
+          paragraphNumber: Number(g.paragraphNumber || 12),
+          title: String(g.title || "فقرة إضافية"),
+          categoryName: String(g.categoryName || ""),
+          itemIndex: Number(g.itemIndex || 0),
+          itemCount: Array.isArray(g.items) ? g.items.length : 0,
+          item: item ? {
+            text: String(item.text || ""),
+            imageUrl: String(item.imageUrl || ""),
+            answer: g.answerRevealed ? String(item.answer || "") : "",
+            answerRevealed: Boolean(g.answerRevealed)
+          } : null,
+          scores: g.scores && typeof g.scores === "object" ? g.scores : {},
+          history: Array.isArray(g.history) ? g.history : [],
+          message: String(g.message || ""),
+          winnerTeamId: g.winnerTeamId || null
+        };
+      })() : null,
       paragraphOne: rawState.paragraphOne ? {
         status: String(rawState.paragraphOne.status || "playing"),
         teams: Array.isArray(rawState.paragraphOne.teams) ? rawState.paragraphOne.teams.map((team: any) => ({ id: team.id, name: team.name })) : [],
