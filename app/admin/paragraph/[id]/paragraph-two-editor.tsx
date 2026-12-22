@@ -122,9 +122,9 @@ export default function ParagraphTwoEditor() {
     {notice && <p className="admin-save-state" role="status">{notice}</p>}
     <h3>إعدادات الفقرة</h3>
     <div className="settings-grid">
-      <label className="field-label">الرصيد عند البداية<input className="field" type="number" min="0" max="10000" value={data.settings.startingPoints} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, startingPoints: Number(e.target.value) } }))} onBlur={() => void updateSettings("startingPoints", data.settings.startingPoints)} /></label>
+      <label className="field-label">الرصيد عند البداية<input className="field" type="number" min="1" max="1000" value={data.settings.startingPoints} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, startingPoints: Number(e.target.value) } }))} onBlur={() => void updateSettings("startingPoints", data.settings.startingPoints)} /></label>
       <label className="field-label">خصم كل تلميح<input className="field" type="number" min="0" max="1000" value={data.settings.hintCost} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, hintCost: Number(e.target.value) } }))} onBlur={() => void updateSettings("hintCost", data.settings.hintCost)} /></label>
-      <label className="field-label">عدد الإجابات<input className="field" type="number" min="1" max="20" value={data.settings.attempts} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, attempts: Number(e.target.value) } }))} onBlur={() => void updateSettings("attempts", data.settings.attempts)} /></label>
+      <label className="field-label">عدد الإجابات<input className="field" type="number" min="1" max="10" value={data.settings.attempts} onChange={e => setData(d => ({ ...d, settings: { ...d.settings, attempts: Number(e.target.value) } }))} onBlur={() => void updateSettings("attempts", data.settings.attempts)} /></label>
     </div>
     <div className="admin-content-add-category">
       <label className="field-label">إضافة فئة جديدة</label>
