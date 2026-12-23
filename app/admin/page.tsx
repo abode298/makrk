@@ -326,10 +326,10 @@ export default function AdminPage() {
                   <input id="new-paragraph-title" className="field" value={newTitle} onChange={event => setNewTitle(event.target.value)} maxLength={80} placeholder="مثال: تحدي الذاكرة" required />
                   <label className="field-label" htmlFor="new-paragraph-description">2. وصف الفقرة</label>
                   <textarea id="new-paragraph-description" className="field" rows={2} value={newDescription} onChange={event => setNewDescription(event.target.value)} placeholder="اشرح فكرة الفقرة باختصار" />
-                  <label className="field-label" htmlFor="new-paragraph-mode">3. نظام اللعب</label>
-                  <select id="new-paragraph-mode" className="field" value={newMode} onChange={event => setNewMode(event.target.value)}>
-                    <option value="teams">فرق ضد فرق</option><option value="individual">لاعب ضد لاعب</option><option value="both">حسب الجولة: فرق أو أفراد</option>
-                  </select>
+                  <div className="field" style={{display:"grid",gap:6}}>
+                    <strong>3. نظام اللعب: فريق ضد فريق</strong>
+                    <span className="admin-muted">المحرك العام يدعم حالياً فريقين. مثال: الأزرق ضد الأخضر، والمضيف يسجل نتيجة كل عنصر.</span>
+                  </div>
                   <div className="settings-grid">
                     <div><label className="field-label" htmlFor="new-paragraph-duration">4. الوقت بالثواني (اختياري)</label><input id="new-paragraph-duration" className="field" type="number" min="0" value={newDuration} onChange={event => setNewDuration(event.target.value)} placeholder="مثال: 30" /></div>
                     <div><label className="field-label" htmlFor="new-paragraph-rounds">5. عدد الجولات (اختياري)</label><input id="new-paragraph-rounds" className="field" type="number" min="0" value={newRounds} onChange={event => setNewRounds(event.target.value)} placeholder="مثال: 5" /></div>
