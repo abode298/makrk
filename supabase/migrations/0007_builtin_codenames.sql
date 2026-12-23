@@ -1,4 +1,4 @@
--- Promote Codenames to built-in paragraph 12.
+-- Promote Codenames to built-in paragraph 12.\n-- Move existing user-created paragraphs after the new built-in slot.\nupdate public.game_paragraphs set position = position + 1 where position >= 12;
 alter table public.paragraph_content
   drop constraint if exists paragraph_content_paragraph_number_check;
 alter table public.paragraph_content
