@@ -49,7 +49,8 @@ function publicGame(game: AnyState | null) {
   return {
     status: String(game.status || "playing"),
     paragraphId: String(game.paragraphId || ""),
-    paragraphNumber: Number(game.paragraphNumber || 13),\n    durationSeconds: Number(game.durationSeconds || 0), deadlineAt: game.deadlineAt || null, pointsPerWin: Number(game.pointsPerWin || 1),
+    paragraphNumber: Number(game.paragraphNumber || 13),
+    durationSeconds: Number(game.durationSeconds || 0), deadlineAt: game.deadlineAt || null, pointsPerWin: Number(game.pointsPerWin || 1),
     title: String(game.title || "فقرة إضافية"),
     categoryName: String(game.categoryName || ""),
     itemIndex: Number(game.itemIndex || 0),
@@ -144,7 +145,10 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const content = unpackContent(row.content, row.rules);
       const category = (content.categories || []).find((c: any) => c.id === categoryId);
       const items = Array.isArray(category?.items) ? category.items.filter((item: any) => String(item.text || "").trim()) : [];
-      if (!category || !items.length) return NextResponse.json({ error: "اختر فئة تحتوي على عنصر واحد على الأقل." }, { status: 409 });\n      const selectedItems = Number(row.rounds) > 0 ? items.slice(0, Number(row.rounds)) : items;\n      const durationSeconds = Number(row.duration_seconds) > 0 ? Number(row.duration_seconds) : 0;\n      const pointsPerWin = Number(row.points) > 0 ? Number(row.points) : 1;
+      if (!category || !items.length) return NextResponse.json({ error: "اختر فئة تحتوي على عنصر واحد على الأقل." }, { status: 409 });
+      const selectedItems = Number(row.rounds) > 0 ? items.slice(0, Number(row.rounds)) : items;
+      const durationSeconds = Number(row.duration_seconds) > 0 ? Number(row.duration_seconds) : 0;
+      const pointsPerWin = Number(row.points) > 0 ? Number(row.points) : 1;
       const { data: teams, error: teamsError } = await supabase.from("teams")
         .select("id,name").eq("room_id", room.id).order("name");
       if (teamsError) throw teamsError;
@@ -189,7 +193,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
         else if (winner === "tie") winners = teamIds;
         else if (winner !== "none") return NextResponse.json({ error: "اختر الفريق الفائز أو التعادل أو بدون نقطة." }, { status: 400 });
         const scores = { ...(game.scores || {}) };
-        const points = Math.max(1, Number(game.pointsPerWin) || 1);\n        winners.forEach(id => { scores[id] = Number(scores[id] || 0) + points; });
+        const points = Math.max(1, Number(game.pointsPerWin) || 1);
+        winners.forEach(id => { scores[id] = Number(scores[id] || 0) + points; });
         game.scores = scores;
         game.history = [...(game.history || []), { itemId: currentItem.id, itemText: currentItem.text, winnerTeamIds: winners }];
         game.answerRevealed = true;
