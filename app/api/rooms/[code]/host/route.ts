@@ -90,13 +90,19 @@ export async function PATCH(request: Request, context: { params: { code: string 
 
       const { data: customParagraphRows, error: customParagraphError } = await supabase
         .from("game_paragraphs")
-        .select("id,title,position,content")
+        .select("id,title,position,content,rules")
         .eq("is_active", true)
         .order("position", { ascending: true })
         .order("created_at", { ascending: true });
       if (customParagraphError) throw customParagraphError;
       const playableCustomParagraphRows = (customParagraphRows || []).filter((paragraph: any) => {
-        const content = paragraph.content && typeof paragraph.content === "object" ? paragraph.content : {};
+        let content = paragraph.content && typeof paragraph.content === "object" ? paragraph.content : {};
+        const hasCurrentItems = Array.isArray(content.categories) && content.categories.some((category: any) =>
+          Array.isArray(category?.items) && category.items.some((item: any) => typeof item?.text === "string" && item.text.trim())
+        );
+        if (!hasCurrentItems && typeof paragraph.rules === "string" && paragraph.rules.startsWith("__MAKRK_CUSTOM_PARAGRAPH_V1__")) {
+          try { content = JSON.parse(paragraph.rules.slice("__MAKRK_CUSTOM_PARAGRAPH_V1__".length)).content || content; } catch {}
+        }
         return Array.isArray(content.categories) && content.categories.some((category: any) =>
           Array.isArray(category?.items) && category.items.some((item: any) => typeof item?.text === "string" && item.text.trim())
         );
