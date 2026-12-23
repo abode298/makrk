@@ -4,28 +4,28 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 
-type Item = { id: string; text: string; answer?: string; imageUrl?: string; mediaUrl?: string; type?: "text" | "question" | "word" | "image" | "video" };
+type ItemType = "question" | "word" | "text" | "image" | "video";
+type Item = { id: string; text: string; answer?: string; imageUrl?: string; mediaUrl?: string; type?: ItemType };
 type Category = { id: string; name: string; items: Item[] };
 type Content = { categories: Category[] };
 
 function newId() {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export default function CustomContentEditor() {
   const params = useParams<{ id: string }>();
   const id = String(params.id || "");
-  const [title, setTitle] = useState("");
   const [content, setContent] = useState<Content>({ categories: [] });
   const [selectedId, setSelectedId] = useState("");
   const [categoryName, setCategoryName] = useState("");
   const [itemText, setItemText] = useState("");
   const [itemAnswer, setItemAnswer] = useState("");
-  const [itemImage, setItemImage] = useState("");\n  const [itemType, setItemType] = useState<Item["type"]>("question");\n  const [uploading, setUploading] = useState(false);
+  const [itemType, setItemType] = useState<ItemType>("question");
+  const [pendingMedia, setPendingMedia] = useState<{ url: string; type: "image" | "video" } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -43,23 +43,13 @@ export default function CustomContentEditor() {
     (async () => {
       try {
         const access = await token();
-        const response = await fetch(`/api/admin/paragraphs?id=${encodeURIComponent(id)}`, {
-          headers: { Authorization: `Bearer ${access}` }, cache: "no-store"
-        });
+        const response = await fetch(`/api/admin/paragraphs?id=${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${access}` }, cache: "no-store" });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "تعذر تحميل الفقرة.");
-        const saved = result.paragraph?.content;
-        const categories = Array.isArray(saved?.categories) ? saved.categories : [];
-        if (alive) {
-          setTitle(result.paragraph?.title || "الفقرة الإضافية");
-          setContent({ categories });
-          setSelectedId(categories[0]?.id || "");
-        }
-      } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : "تعذر تحميل محتوى الفقرة.");
-      } finally {
-        if (alive) setLoading(false);
-      }
+        const categories = Array.isArray(result.paragraph?.content?.categories) ? result.paragraph.content.categories : [];
+        if (alive) { setContent({ categories }); setSelectedId(categories[0]?.id || ""); }
+      } catch (e) { if (alive) setError(e instanceof Error ? e.message : "تعذر تحميل المحتوى."); }
+      finally { if (alive) setLoading(false); }
     })();
     return () => { alive = false; };
   }, [id]);
@@ -71,30 +61,45 @@ export default function CustomContentEditor() {
   function addCategory() {
     const name = categoryName.trim();
     if (!name) return;
-    const category = { id: newId(), name, items: [] };
+    const category = { id: newId(), name, items: [] as Item[] };
     setContent(old => ({ ...old, categories: [...old.categories, category] }));
-    setSelectedId(category.id);
-    setCategoryName("");
-    setNotice("");
+    setSelectedId(category.id); setCategoryName(""); setNotice("");
   }
 
   function removeCategory(categoryId: string) {
-    if (!window.confirm("حذف الفئة سيحذف جميع العناصر الموجودة داخلها. هل تريد المتابعة؟")) return;
+    if (!window.confirm("حذف الفئة سيحذف جميع عناصرها. هل تريد المتابعة؟")) return;
     const categories = content.categories.filter(category => category.id !== categoryId);
-    setContent(old => ({ ...old, categories }));
-    setSelectedId(categories[0]?.id || "");
+    setContent(old => ({ ...old, categories })); setSelectedId(categories[0]?.id || "");
+  }
+
+  async function uploadFile(file: File, replaceItemId?: string) {
+    setUploading(true); setError(""); setNotice("");
+    try {
+      const access = await token();
+      const form = new FormData(); form.append("file", file); form.append("paragraphId", id);
+      const response = await fetch("/api/admin/paragraph-media", { method: "POST", headers: { Authorization: `Bearer ${access}` }, body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر رفع الملف.");
+      const mediaType = result.type as "image" | "video";
+      if (replaceItemId && active) {
+        updateCategory(active.id, { items: active.items.map(item => item.id === replaceItemId ? (mediaType === "video" ? { ...item, mediaUrl: result.url, imageUrl: undefined, type: "video" } : { ...item, imageUrl: result.url, mediaUrl: undefined, type: "image" }) : item) });
+      } else {
+        setPendingMedia({ url: result.url, type: mediaType });
+        setItemType(mediaType);
+      }
+      setNotice("تم رفع الملف بنجاح. لا تنس حفظ محتوى الفقرة.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر رفع الملف."); }
+    finally { setUploading(false); }
   }
 
   function addItem() {
-    if (!active || !itemText.trim()) return;
-    const item: Item = { id: newId(), text: itemText.trim() };
+    if (!active || (!itemText.trim() && !pendingMedia)) return;
+    const item: Item = { id: newId(), text: itemText.trim() || (pendingMedia?.type === "video" ? "مقطع فيديو" : "صورة"), type: pendingMedia?.type || itemType };
     if (itemAnswer.trim()) item.answer = itemAnswer.trim();
-    if (itemImage.trim()) item.imageUrl = itemImage.trim();\n    if (pendingMedia?.type === "video") item.mediaUrl = pendingMedia.url;\n    if (pendingMedia?.type === "image") item.imageUrl = pendingMedia.url;
+    if (pendingMedia?.type === "image") item.imageUrl = pendingMedia.url;
+    if (pendingMedia?.type === "video") item.mediaUrl = pendingMedia.url;
     updateCategory(active.id, { items: [...active.items, item] });
-    setItemText("");
-    setItemAnswer("");
-    setItemImage("");
-    setNotice("");
+    setItemText(""); setItemAnswer(""); setPendingMedia(null); setItemType("question"); setNotice("");
   }
 
   function updateItem(itemId: string, patch: Partial<Item>) {
@@ -103,38 +108,29 @@ export default function CustomContentEditor() {
   }
 
   function removeItem(itemId: string) {
-    if (!active) return;
-    updateCategory(active.id, { items: active.items.filter(item => item.id !== itemId) });
+    if (active) updateCategory(active.id, { items: active.items.filter(item => item.id !== itemId) });
   }
 
   async function save() {
     setSaving(true); setError(""); setNotice("");
     try {
       if (content.categories.some(category => !category.name.trim() || category.items.some(item => !item.text.trim())))
-        throw new Error("تأكد من كتابة اسم كل فئة ونص كل عنصر قبل الحفظ.");
+        throw new Error("تأكد من كتابة اسم كل فئة ونص كل عنصر.");
       const access = await token();
-      const response = await fetch("/api/admin/paragraphs", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${access}` },
-        body: JSON.stringify({ id, content })
-      });
+      const response = await fetch("/api/admin/paragraphs", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${access}` }, body: JSON.stringify({ id, content }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "تعذر حفظ المحتوى.");
       setNotice("تم حفظ محتوى الفقرة بنجاح.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "حدث خطأ أثناء حفظ المحتوى.");
-    } finally {
-      setSaving(false);
-    }
+    } catch (e) { setError(e instanceof Error ? e.message : "حدث خطأ أثناء الحفظ."); }
+    finally { setSaving(false); }
   }
 
   if (loading) return <p className="admin-muted">جارٍ تحميل محتوى الفقرة...</p>;
 
   return <div className="paragraph-content-editor">
-    <p className="admin-muted">أنشئ فقرتك بالطريقة التي تريدها: أسئلة، كلمات، نصوص، صور وفيديوهات من ألبوم الآيفون. يمكنك خلط الأنواع داخل الفئة الواحدة وإضافة فئات وعناصر بلا حد عملي.</p>
+    <p className="admin-muted">أنشئ الفقرة بحرية: أسئلة، كلمات، نصوص، صور وفيديوهات مباشرة من ألبوم الآيفون. يمكنك خلط الأنواع داخل الفئة الواحدة وإضافة فئات وعناصر متعددة.</p>
     {error ? <p className="error-message" role="alert">{error}</p> : null}
     {notice ? <p className="admin-save-state" role="status">{notice}</p> : null}
-
     <section className="admin-content-add-category">
       <label className="field-label" htmlFor="custom-category-name">إضافة فئة جديدة</label>
       <div className="admin-inline-fields">
@@ -142,14 +138,12 @@ export default function CustomContentEditor() {
         <button type="button" className="primary" onClick={addCategory} disabled={!categoryName.trim() || saving}>إضافة الفئة</button>
       </div>
     </section>
-
     {content.categories.length ? <>
       <label className="field-label" htmlFor="custom-category-select">الفئات ({content.categories.length})</label>
       <select id="custom-category-select" className="field" value={selectedId} onChange={event => setSelectedId(event.target.value)}>
         {content.categories.map(category => <option key={category.id} value={category.id}>{category.name} · {category.items.length} عنصر</option>)}
       </select>
-    </> : <div className="admin-coming-soon"><strong>لا توجد فئات بعد</strong><p>أضف أول فئة للبدء بإدخال محتوى الفقرة.</p></div>}
-
+    </> : <div className="admin-coming-soon"><strong>لا توجد فئات بعد</strong><p>أضف أول فئة للبدء.</p></div>}
     {active ? <>
       <div className="admin-content-category-head">
         <input className="field" aria-label="اسم الفئة" value={active.name} maxLength={80} onChange={event => updateCategory(active.id, { name: event.target.value })} />
@@ -157,36 +151,42 @@ export default function CustomContentEditor() {
         <button type="button" className="secondary" disabled={saving} onClick={() => removeCategory(active.id)}>حذف الفئة</button>
       </div>
       <form className="admin-new-paragraph" onSubmit={event => { event.preventDefault(); addItem(); }}>
-        <h3>إضافة عنصر إلى {active.name}</h3>
-        <label className="field-label" htmlFor="custom-item-type">نوع العنصر</label>\n        <select id="custom-item-type" className="field" value={itemType} onChange={event => setItemType(event.target.value as Item["type"])}>\n          <option value="question">سؤال</option><option value="word">كلمة</option><option value="text">نص / تعليمات</option><option value="image">صورة</option><option value="video">فيديو</option>\n        </select>\n        <label className="field-label" htmlFor="custom-item-text">النص أو السؤال أو الكلمة (يمكن تركه للوسائط فقط)</label>
-        <input id="custom-item-text" className="field" value={itemText} maxLength={1000} onChange={event => setItemText(event.target.value)} placeholder="اكتب العنصر الأساسي" />
-        <label className="field-label" htmlFor="custom-item-answer">الإجابة أو الملاحظة (اختياري)</label>
-        <textarea id="custom-item-answer" className="field" rows={2} value={itemAnswer} maxLength={1000} onChange={event => setItemAnswer(event.target.value)} placeholder="اكتب الإجابة أو اتركها فارغة للكلمات فقط" />
-        <label className="field-label" htmlFor="custom-item-image">رابط صورة (اختياري)</label>
-        <input id="custom-item-image" className="field" type="url" dir="ltr" value={itemImage} maxLength={2000} onChange={event => setItemImage(event.target.value)} placeholder="https://..." />
-        <button type="submit" className="primary" disabled={uploading || saving || (!itemText.trim() && !pendingMedia && !itemImage.trim())}>إضافة العنصر</button>
+        <h3>إضافة عنصر جديد</h3>
+        <label className="field-label">نوع العنصر</label>
+        <select className="field" value={itemType} onChange={event => setItemType(event.target.value as ItemType)}>
+          <option value="question">سؤال</option><option value="word">كلمة</option><option value="text">نص / تعليمات</option><option value="image">صورة</option><option value="video">فيديو</option>
+        </select>
+        <label className="field-label">النص أو السؤال أو الكلمة</label>
+        <textarea className="field" rows={2} value={itemText} maxLength={1000} onChange={event => setItemText(event.target.value)} placeholder="اكتب المحتوى هنا (اختياري إذا أضفت صورة أو فيديو)" />
+        <label className="field-label">الإجابة أو الملاحظة (اختياري)</label>
+        <textarea className="field" rows={2} value={itemAnswer} maxLength={1000} onChange={event => setItemAnswer(event.target.value)} placeholder="تظهر بعد كشف المضيف" />
+        <label className="field-label">اختيار صورة أو فيديو من ألبوم الآيفون</label>
+        <input className="field" type="file" accept="image/*,video/*" disabled={uploading || saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file); event.currentTarget.value = ""; }} />
+        <p className="admin-muted">{uploading ? "جارٍ رفع الملف..." : pendingMedia ? (pendingMedia.type === "video" ? "تم تجهيز الفيديو" : "تم تجهيز الصورة") : "الصور حتى 15MB والفيديو حتى 100MB."}</p>
+        <button type="submit" className="primary" disabled={uploading || saving || (!itemText.trim() && !pendingMedia)}>إضافة العنصر</button>
       </form>
-
       <h3 className="admin-content-list-title">محتوى الفئة ({active.items.length})</h3>
       {active.items.length ? <div className="admin-content-question-list">
         {active.items.map((item, index) => <article className="admin-content-question" key={item.id}>
-          <div className="admin-content-question-top">
-            <strong>العنصر {index + 1}</strong>
-            <button type="button" className="secondary" disabled={saving} onClick={() => removeItem(item.id)}>حذف</button>
-          </div>
-          <label className="field-label">النوع</label>\n          <select className="field" value={item.type || "question"} onChange={event => updateItem(item.id, { type: event.target.value as Item["type"] })}><option value="question">سؤال</option><option value="word">كلمة</option><option value="text">نص</option><option value="image">صورة</option><option value="video">فيديو</option></select>\n          <label className="field-label">النص</label>
-          <input className="field" value={item.text} maxLength={1000} onChange={event => updateItem(item.id, { text: event.target.value })} />
-          <label className="field-label">الإجابة أو الملاحظة</label>
+          <div className="admin-content-question-top"><strong>العنصر {index + 1}</strong><button type="button" className="secondary" disabled={saving} onClick={() => removeItem(item.id)}>حذف</button></div>
+          <label className="field-label">النوع</label>
+          <select className="field" value={item.type || "question"} onChange={event => updateItem(item.id, { type: event.target.value as ItemType })}>
+            <option value="question">سؤال</option><option value="word">كلمة</option><option value="text">نص</option><option value="image">صورة</option><option value="video">فيديو</option>
+          </select>
+          <label className="field-label">النص</label>
+          <textarea className="field" rows={2} value={item.text} maxLength={1000} onChange={event => updateItem(item.id, { text: event.target.value })} />
+          <label className="field-label">الإجابة / الملاحظة</label>
           <textarea className="field" rows={2} value={item.answer || ""} maxLength={1000} onChange={event => updateItem(item.id, { answer: event.target.value })} />
-          <label className="field-label">رابط الصورة</label>
-          <input className="field" type="url" dir="ltr" value={item.imageUrl || ""} maxLength={2000} onChange={event => updateItem(item.id, { imageUrl: event.target.value })} />
+          {item.imageUrl ? <img src={item.imageUrl} alt="معاينة الصورة" style={{ width: "100%", maxHeight: 180, objectFit: "contain" }} /> : null}
+          {item.mediaUrl ? <video src={item.mediaUrl} controls playsInline style={{ width: "100%", maxHeight: 220 }} /> : null}
+          <label className="field-label">تغيير أو إضافة صورة / فيديو من الألبوم</label>
+          <input className="field" type="file" accept="image/*,video/*" disabled={uploading || saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file, item.id); event.currentTarget.value = ""; }} />
         </article>)}
       </div> : <p className="admin-muted">هذه الفئة فارغة. أضف أول عنصر أعلاه.</p>}
     </> : null}
-
     <div className="admin-section-navigation">
       <span className="admin-muted">الفئات: {content.categories.length} · إجمالي العناصر: {content.categories.reduce((sum, category) => sum + category.items.length, 0)}</span>
-      <button type="button" className="primary" onClick={() => void save()} disabled={saving}>{saving ? "جارٍ الحفظ..." : "حفظ محتوى الفقرة ←"}</button>
+      <button type="button" className="primary" onClick={() => void save()} disabled={saving || uploading}>{saving ? "جارٍ الحفظ..." : "حفظ محتوى الفقرة ←"}</button>
     </div>
   </div>;
 }
