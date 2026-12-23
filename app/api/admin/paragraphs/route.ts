@@ -12,22 +12,22 @@ function db() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-function unpackRules(value: unknown): { rules: string; content: any } {
-  const raw = typeof value === "string" ? value : "";
-  if (!raw.startsWith(CONTENT_PREFIX)) return { rules: raw, content: { categories: [] } };
-  try {
-    const saved = JSON.parse(raw.slice(CONTENT_PREFIX.length));
-    return {
-      rules: typeof saved.rules === "string" ? saved.rules : "",
-      content: saved.content && Array.isArray(saved.content.categories) ? saved.content : { categories: [] }
-    };
-  } catch {
-    return { rules: raw, content: { categories: [] } };
+function unpackParagraph(rulesValue: unknown, contentValue: unknown): { rules: string; content: any } {
+  const rules = typeof rulesValue === "string" ? rulesValue : "";
+  const content = contentValue && typeof contentValue === "object" && Array.isArray((contentValue as any).categories)
+    ? contentValue
+    : { categories: [] };
+  // Backward compatibility for content saved in the rules field by earlier builds.
+  if (rules.startsWith(CONTENT_PREFIX)) {
+    try {
+      const legacy = JSON.parse(rules.slice(CONTENT_PREFIX.length));
+      return {
+        rules: typeof legacy.rules === "string" ? legacy.rules : "",
+        content: legacy.content && Array.isArray(legacy.content.categories) ? legacy.content : content
+      };
+    } catch { return { rules, content }; }
   }
-}
-
-function packRules(rules: string, content: any) {
-  return CONTENT_PREFIX + JSON.stringify({ rules, content });
+  return { rules, content };
 }
 
 function validId(id: string) {
@@ -59,11 +59,11 @@ export async function GET(request: NextRequest) {
     if (id) {
       if (!validId(id)) return NextResponse.json({ error: "معرّف الفقرة غير صحيح." }, { status: 400 });
       const { data, error } = await supabase.from("game_paragraphs")
-        .select("id,title,description,position,game_mode,duration_seconds,rounds,points,rules,is_active,created_at")
+        .select("id,title,description,position,game_mode,duration_seconds,rounds,points,rules,content,is_active,created_at")
         .eq("id", id).maybeSingle();
       if (error) throw error;
       if (!data) return NextResponse.json({ error: "لم يتم العثور على الفقرة." }, { status: 404 });
-      const saved = unpackRules(data.rules);
+      const saved = unpackParagraph(data.rules, data.content);
       return NextResponse.json({ paragraph: { ...data, rules: saved.rules, content: saved.content } });
     }
     const { data, error } = await supabase.from("game_paragraphs")
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
       .order("position", { ascending: true }).order("created_at", { ascending: true });
     if (error) throw error;
     const paragraphs = (data || []).map(row => {
-      const saved = unpackRules(row.rules);
+      const saved = unpackParagraph(row.rules, row.content);
       return { ...row, rules: saved.rules, contentCount: saved.content.categories.reduce((sum: number, category: any) => sum + category.items.length, 0) };
     });
     return NextResponse.json({ paragraphs });
@@ -131,16 +131,16 @@ export async function PATCH(request: NextRequest) {
     }
 
     const { data: existing, error: readError } = await supabase.from("game_paragraphs")
-      .select("rules").eq("id", id).maybeSingle();
+      .select("rules,content").eq("id", id).maybeSingle();
     if (readError) throw readError;
     if (!existing) return NextResponse.json({ error: "لم يتم العثور على الفقرة." }, { status: 404 });
-    const saved = unpackRules(existing.rules);
+    const saved = unpackParagraph(existing.rules, existing.content);
 
     if (body.content !== undefined) {
       if (!validContent(body.content))
         return NextResponse.json({ error: "تحقق من الفئات والعناصر: كل عنصر يحتاج نصاً، ويمكن إضافة إجابة أو صورة اختيارياً." }, { status: 400 });
       const { error } = await supabase.from("game_paragraphs")
-        .update({ rules: packRules(saved.rules, body.content), updated_at: new Date().toISOString() })
+        .update({ content: body.content, rules: saved.rules, updated_at: new Date().toISOString() })
         .eq("id", id);
       if (error) throw error;
       return NextResponse.json({ success: true });
@@ -157,7 +157,7 @@ export async function PATCH(request: NextRequest) {
     if ([duration, rounds, points].some(value => value !== null && (!Number.isInteger(value) || value < 0 || value > 10000)))
       return NextResponse.json({ error: "تأكد من صحة الوقت والجولات والنقاط." }, { status: 400 });
     const { data, error } = await supabase.from("game_paragraphs").update({
-      title, description, rules: packRules(rules, saved.content), game_mode: gameMode,
+      title, description, rules, content: saved.content, game_mode: gameMode,
       duration_seconds: duration, rounds, points, updated_at: new Date().toISOString()
     }).eq("id", id).select("id,title,position").single();
     if (error) throw error;
