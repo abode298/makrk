@@ -26,7 +26,8 @@ export default function CustomParagraphHostPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");\n  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [notice, setNotice] = useState("");
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   const load = useCallback(async (roomCode = code, hostToken = token, id = paragraphId) => {
     if (!roomCode || !hostToken || !id) return;
@@ -142,9 +143,11 @@ export default function CustomParagraphHostPage() {
         <Link className="secondary" href={`/host?code=${encodeURIComponent(code)}`}>العودة إلى لوحة المضيف</Link>
       </div> : item ? <>
         <div className="session-box">
-          <span className="eyebrow">{game.categoryName} · العنصر {game.itemIndex + 1} من {game.items.length}</span>\n          {game.durationSeconds ? <div className="tv-code" style={{fontSize:24,marginTop:10}}>{remainingSeconds ?? game.durationSeconds} ثانية متبقية</div> : null}
+          <span className="eyebrow">{game.categoryName} · العنصر {game.itemIndex + 1} من {game.items.length}</span>
+          {game.durationSeconds ? <div className="tv-code" style={{fontSize:24,marginTop:10}}>{remainingSeconds ?? game.durationSeconds} ثانية متبقية</div> : null}
           <h2>{item.text}</h2>
-          {item.imageUrl ? <img src={item.imageUrl} alt="صورة العنصر" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 14, marginTop: 12 }} /> : null}\n          {item.mediaUrl ? <video src={item.mediaUrl} controls playsInline style={{ width: "100%", maxHeight: 360, borderRadius: 14, marginTop: 12 }} /> : null}
+          {item.imageUrl ? <img src={item.imageUrl} alt="صورة العنصر" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 14, marginTop: 12 }} /> : null}
+          {item.mediaUrl ? <video src={item.mediaUrl} controls playsInline style={{ width: "100%", maxHeight: 360, borderRadius: 14, marginTop: 12 }} /> : null}
           {game.answerRevealed ? <div style={{ marginTop: 14 }}><strong>الإجابة / الملاحظة</strong><p>{item.answer || "لا توجد إجابة مسجلة لهذا العنصر."}</p></div> : <p className="muted">الإجابة مخفية عن شاشة التلفزيون حتى تكشفها.</p>}
         </div>
         <div className="tv-teams" style={{ marginTop: 16 }}>
