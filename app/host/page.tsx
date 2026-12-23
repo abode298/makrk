@@ -165,7 +165,8 @@ export default function HostPage() {
               "وزع يا ذيبان",
               "عون ولا فرعون",
               "ازهلني",
-              "اسكت بدون كلام"
+              "اسكت بدون كلام",
+              "كود نيمز"
             ].map((title,index) => {
               const paragraphNumber = index + 1;
               const href = paragraphNumber === 1
@@ -190,7 +191,9 @@ export default function HostPage() {
                                 ? `/host/paragraph-ten?code=${encodeURIComponent(room.code)}`
                                 : paragraphNumber === 11
                                   ? `/host/paragraph-eleven?code=${encodeURIComponent(room.code)}`
-                                  : "";
+                                  : paragraphNumber === 12
+                                    ? `/host/codenames?code=${encodeURIComponent(room.code)}`
+                                    : "";
               return href ? (
                 <Link key={paragraphNumber} href={href} className="host-paragraph-card">
                   <span className="host-paragraph-number">الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
