@@ -57,6 +57,8 @@ function publicGame(game: AnyState | null) {
     item: item ? {
       text: String(item.text || ""),
       imageUrl: String(item.imageUrl || ""),
+      mediaUrl: String(item.mediaUrl || ""),
+      type: String(item.type || "question"),
       answer: game.answerRevealed ? String(item.answer || "") : "",
       answerRevealed: Boolean(game.answerRevealed)
     } : null,
@@ -156,7 +158,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         categoryId, categoryName: String(category.name || ""),
         items: items.map((item: any) => ({
           id: String(item.id), text: String(item.text), answer: String(item.answer || ""),
-          imageUrl: String(item.imageUrl || "")
+          imageUrl: String(item.imageUrl || ""), mediaUrl: String(item.mediaUrl || ""), type: String(item.type || "question")
         })),
         itemIndex: 0, answerRevealed: false,
         scores: Object.fromEntries(teams.map((team: any) => [team.id, 0])),

@@ -65,6 +65,8 @@ export async function GET(_request: Request, context: { params: { code: string }
           item: item ? {
             text: String(item.text || ""),
             imageUrl: String(item.imageUrl || ""),
+            mediaUrl: String(item.mediaUrl || ""),
+            type: String(item.type || "question"),
             answer: g.answerRevealed ? String(item.answer || "") : "",
             answerRevealed: Boolean(g.answerRevealed)
           } : null,
