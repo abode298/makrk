@@ -76,10 +76,13 @@ export default function CustomContentEditor() {
     setUploading(true); setError(""); setNotice("");
     try {
       const access = await token();
-      const form = new FormData(); form.append("file", file); form.append("paragraphId", id);
-      const response = await fetch("/api/admin/paragraph-media", { method: "POST", headers: { Authorization: `Bearer ${access}` }, body: form });
+      const response = await fetch("/api/admin/paragraph-media", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${access}` }, body: JSON.stringify({ paragraphId: id, mimeType: file.type, fileName: file.name, size: file.size }) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "تعذر رفع الملف.");
+      if (!response.ok) throw new Error(result.error || "تعذر تجهيز رفع الملف.");
+      const { error: uploadError } = await supabase!.storage.from(result.bucket).uploadToSignedUrl(result.path, result.token, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = supabase!.storage.from(result.bucket).getPublicUrl(result.path);
+      result.url = publicData.publicUrl;
       const mediaType = result.type as "image" | "video";
       if (replaceItemId && active) {
         updateCategory(active.id, { items: active.items.map(item => item.id === replaceItemId ? (mediaType === "video" ? { ...item, mediaUrl: result.url, imageUrl: undefined, type: "video" } : { ...item, imageUrl: result.url, mediaUrl: undefined, type: "image" }) : item) });
