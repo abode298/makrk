@@ -91,7 +91,7 @@ export async function GET(request: Request, context: { params: { code: string } 
       return {
         id: String(row.id), title: String(snapshot[index]?.title || row.title || "فقرة إضافية"),
         position: Number(row.position || 12 + Math.max(index, 0)),
-        paragraphNumber: index >= 0 ? 12 + index : Number(row.position || 12)
+        paragraphNumber: index >= 0 ? 13 + index : Number(row.position || 12)
       };
     });
     const selected = visibleRows.find((row: any) => row.id === paragraphId) || null;
@@ -149,7 +149,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         .select("id,name").eq("room_id", room.id).order("name");
       if (teamsError) throw teamsError;
       if (!teams || teams.length !== 2) return NextResponse.json({ error: "يجب وجود فريقين في الجلسة." }, { status: 409 });
-      const paragraphNumber = 12 + index;
+      const paragraphNumber = 13 + index;
       const key = String(paragraphNumber);
       if ((Array.isArray(state.countedParagraphs) ? state.countedParagraphs.map(String) : []).includes(key))
         return NextResponse.json({ error: "تم لعب هذه الفقرة بالفعل." }, { status: 409 });
