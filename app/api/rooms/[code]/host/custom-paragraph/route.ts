@@ -56,7 +56,7 @@ function publicGame(game: AnyState | null) {
     itemCount: Array.isArray(game.items) ? game.items.length : 0,
     item: item ? {
       text: String(item.text || ""),
-      imageUrl: String(item.imageUrl || ""),
+      imageUrl: String(item.imageUrl || ""),\n      mediaUrl: String(item.mediaUrl || ""),\n      type: String(item.type || "question"),
       answer: game.answerRevealed ? String(item.answer || "") : "",
       answerRevealed: Boolean(game.answerRevealed)
     } : null,
