@@ -46,7 +46,9 @@ function validContent(content: any) {
         typeof item.id === "string" && item.id.trim().length > 0 &&
         typeof item.text === "string" && item.text.trim().length > 0 && item.text.length <= 1000 &&
         (item.answer === undefined || (typeof item.answer === "string" && item.answer.length <= 1000)) &&
-        (item.imageUrl === undefined || (typeof item.imageUrl === "string" && item.imageUrl.length <= 2000))
+        (item.imageUrl === undefined || (typeof item.imageUrl === "string" && item.imageUrl.length <= 2000)) &&
+        (item.mediaUrl === undefined || (typeof item.mediaUrl === "string" && item.mediaUrl.length <= 2000)) &&
+        (item.type === undefined || ["text", "question", "word", "image", "video"].includes(item.type))
       )
     );
 }
@@ -140,7 +142,7 @@ export async function PATCH(request: NextRequest) {
 
     if (body.content !== undefined) {
       if (!validContent(body.content))
-        return NextResponse.json({ error: "تحقق من الفئات والعناصر: كل عنصر يحتاج نصاً، ويمكن إضافة إجابة أو صورة اختيارياً." }, { status: 400 });
+        return NextResponse.json({ error: "تحقق من الفئات والعناصر: أضف نصاً أو سؤالاً أو كلمة أو وسائط صحيحة." }, { status: 400 });
       const { error } = await supabase.from("game_paragraphs")
         .update({ content: body.content, rules: saved.rules, updated_at: new Date().toISOString() })
         .eq("id", id);
