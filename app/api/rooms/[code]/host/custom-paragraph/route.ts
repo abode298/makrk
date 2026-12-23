@@ -30,13 +30,16 @@ async function hostRoom(request: Request, param: string) {
     return { error: NextResponse.json({ error: "رمز المضيف غير صحيح." }, { status: 403 }) };
   return { supabase, room };
 }
-function unpackContent(value: unknown) {
-  const raw = typeof value === "string" ? value : "";
-  if (!raw.startsWith(CONTENT_PREFIX)) return { categories: [] as AnyState[] };
-  try {
-    const saved = JSON.parse(raw.slice(CONTENT_PREFIX.length));
-    return saved.content && Array.isArray(saved.content.categories) ? saved.content : { categories: [] };
-  } catch { return { categories: [] as AnyState[] }; }
+function unpackContent(value: unknown, legacyRules?: unknown) {
+  if (value && typeof value === "object" && Array.isArray((value as any).categories)) return value as AnyState;
+  const raw = typeof legacyRules === "string" ? legacyRules : "";
+  if (raw.startsWith(CONTENT_PREFIX)) {
+    try {
+      const saved = JSON.parse(raw.slice(CONTENT_PREFIX.length));
+      if (saved.content && Array.isArray(saved.content.categories)) return saved.content;
+    } catch {}
+  }
+  return { categories: [] as AnyState[] };
 }
 function publicGame(game: AnyState | null) {
   if (!game) return null;
@@ -70,18 +73,25 @@ export async function GET(request: Request, context: { params: { code: string } 
     const params = new URL(request.url).searchParams;
     const paragraphId = params.get("id") || "";
     const [{ data: rows, error: rowsError }, { data: teams, error: teamsError }] = await Promise.all([
-      supabase.from("game_paragraphs").select("id,title,position,rules").eq("is_active", true).order("position", { ascending: true }),
+      supabase.from("game_paragraphs").select("id,title,position,rules,content,is_active").order("position", { ascending: true }),
       supabase.from("teams").select("id,name").eq("room_id", room.id).order("name")
     ]);
     if (rowsError) throw rowsError;
     if (teamsError) throw teamsError;
-    const paragraphs = (rows || []).map((row: any, index: number) => ({
-      id: String(row.id), title: String(row.title || "فقرة إضافية"),
-      position: Number(row.position || 12 + index), paragraphNumber: 12 + index
-    }));
-    const selected = (rows || []).find((row: any) => row.id === paragraphId) || null;
-    const selectedContent = selected ? unpackContent(selected.rules) : { categories: [] };
     const gameState = room.settings?.gameState || {};
+    const snapshot = Array.isArray(gameState.customParagraphs) ? gameState.customParagraphs : [];
+    const snapshotIds = new Set(snapshot.map((p: any) => String(p.id)));
+    const visibleRows = (rows || []).filter((row: any) => row.is_active || snapshotIds.has(String(row.id)));
+    const paragraphs = visibleRows.map((row: any) => {
+      const index = snapshot.findIndex((p: any) => String(p.id) === String(row.id));
+      return {
+        id: String(row.id), title: String(row.title || snapshot[index]?.title || "فقرة إضافية"),
+        position: Number(row.position || 12 + Math.max(index, 0)),
+        paragraphNumber: index >= 0 ? 12 + index : Number(row.position || 12)
+      };
+    });
+    const selected = visibleRows.find((row: any) => row.id === paragraphId) || null;
+    const selectedContent = selected ? unpackContent(selected.content, selected.rules) : { categories: [] };
     const game = gameState.customParagraph || null;
     return NextResponse.json({
       paragraphs,
@@ -121,13 +131,13 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const paragraphId = String(body.paragraphId || "");
       const categoryId = String(body.categoryId || "");
       const { data: row, error } = await supabase.from("game_paragraphs")
-        .select("id,title,position,rules").eq("id", paragraphId).eq("is_active", true).maybeSingle();
+        .select("id,title,position,rules,content").eq("id", paragraphId).maybeSingle();
       if (error) throw error;
-      if (!row) return NextResponse.json({ error: "الفقرة غير موجودة أو مؤرشفة." }, { status: 404 });
+      if (!row) return NextResponse.json({ error: "الفقرة غير موجودة." }, { status: 404 });
       const snapshot = Array.isArray(state.customParagraphs) ? state.customParagraphs : [];
       const index = snapshot.findIndex((p: any) => p.id === paragraphId);
       if (index < 0) return NextResponse.json({ error: "هذه الفقرة لم تكن ضمن فقرات المباراة عند بدايتها." }, { status: 409 });
-      const content = unpackContent(row.rules);
+      const content = unpackContent(row.content, row.rules);
       const category = (content.categories || []).find((c: any) => c.id === categoryId);
       const items = Array.isArray(category?.items) ? category.items.filter((item: any) => String(item.text || "").trim()) : [];
       if (!category || !items.length) return NextResponse.json({ error: "اختر فئة تحتوي على عنصر واحد على الأقل." }, { status: 409 });
