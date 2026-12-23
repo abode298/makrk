@@ -211,7 +211,7 @@ export default function HostPage() {
             <p className="muted">اختر فقرة أضفتها من لوحة الإدارة لإدارتها أثناء المباراة.</p>
             <div className="host-paragraph-grid">
               {(room.settings.gameState?.customParagraphs || []).map((paragraph, index) => (
-                <Link key={paragraph.id} href={`${/(codenames|كود\\s*نيمز)/i.test(paragraph.title) ? "/host/codenames" : "/host/custom-paragraph"}?code=${encodeURIComponent(room.code)}&id=${encodeURIComponent(paragraph.id)}`} className="host-paragraph-card">
+                <Link key={paragraph.id} href={`${/(codenames|كود\s*نيمز)/i.test(paragraph.title) ? "/host/codenames" : "/host/custom-paragraph"}?code=${encodeURIComponent(room.code)}&id=${encodeURIComponent(paragraph.id)}`} className="host-paragraph-card">
                   <span className="host-paragraph-number">الفقرة {index + 12}</span>
                   <strong>{paragraph.title}</strong>
                   <span className="host-paragraph-open">إدارة الفقرة ←</span>
