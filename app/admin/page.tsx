@@ -260,25 +260,52 @@ export default function AdminPage() {
                 <button type="button" className="primary admin-add-button" onClick={() => setShowNewParagraph(value => !value)}>＋ إضافة فقرة جديدة</button>
               </div>
               {showNewParagraph && !editingParagraphId ? (
-                <form className="admin-new-paragraph" onSubmit={createCustomParagraph}>
-                  <h2>{editingParagraphId ? "تعديل الفقرة" : "إنشاء فقرة جديدة"}</h2>
-                  <label className="field-label" htmlFor="new-paragraph-title">1. اسم الفقرة</label>
-                  <input id="new-paragraph-title" className="field" value={newTitle} onChange={event => setNewTitle(event.target.value)} maxLength={80} placeholder="مثال: تحدي الذاكرة" required />
-                  <label className="field-label" htmlFor="new-paragraph-description">2. وصف الفقرة</label>
-                  <textarea id="new-paragraph-description" className="field" rows={2} value={newDescription} onChange={event => setNewDescription(event.target.value)} placeholder="اشرح فكرة الفقرة باختصار" />
-                  <label className="field-label" htmlFor="new-paragraph-mode">3. نظام اللعب</label>
-                  <select id="new-paragraph-mode" className="field" value={newMode} onChange={event => setNewMode(event.target.value)}>
-                    <option value="teams">فرق ضد فرق</option><option value="individual">لاعب ضد لاعب</option><option value="both">حسب الجولة: فرق أو أفراد</option>
-                  </select>
-                  <div className="settings-grid">
-                    <div><label className="field-label" htmlFor="new-paragraph-duration">4. الوقت بالثواني (اختياري)</label><input id="new-paragraph-duration" className="field" type="number" min="0" value={newDuration} onChange={event => setNewDuration(event.target.value)} placeholder="مثال: 30" /></div>
-                    <div><label className="field-label" htmlFor="new-paragraph-rounds">5. عدد الجولات (اختياري)</label><input id="new-paragraph-rounds" className="field" type="number" min="0" value={newRounds} onChange={event => setNewRounds(event.target.value)} placeholder="مثال: 5" /></div>
-                    <div><label className="field-label" htmlFor="new-paragraph-points">6. النقاط (اختياري)</label><input id="new-paragraph-points" className="field" type="number" min="0" value={newPoints} onChange={event => setNewPoints(event.target.value)} placeholder="مثال: 10" /></div>
+                <form className="admin-new-paragraph" onSubmit={createCustomParagraph} dir="rtl">
+                  <div className="admin-detail-heading">
+                    <div><div className="eyebrow">CUSTOM GAME BUILDER</div><h2>{editingParagraphId ? "تعديل الفقرة" : "إنشاء فقرة جديدة"}</h2><p className="admin-muted">عرّف فكرتك أولاً، ثم أضف محتواها من محرر الفقرة. كل إعداد موضح معه مثال.</p></div>
                   </div>
-                  <label className="field-label" htmlFor="new-paragraph-rules">7. القوانين الخاصة بالفقرة</label>
-                  <textarea id="new-paragraph-rules" className="field" rows={7} value={newRules} onChange={event => setNewRules(event.target.value)} placeholder={"اكتب القوانين بالتفصيل إذا كانت فقرتك تحتاجها، أو اتركها فارغة إذا كانت تعتمد على المحتوى أو نوع لعبة خاص. مثال:\n1. يبدأ الفريق الأول.\n2. لكل فريق محاولتان.\n3. الإجابة الصحيحة تمنح نقطة.\n4. عند التعادل ننتقل لسؤال فاصل."} required />
-                  <p className="admin-muted">القوانين اختيارية. بعد إنشاء الفقرة افتح إدارة المحتوى لإضافة أسئلة أو كلمات أو صور أو فيديوهات. إذا كان اسمها كود نيمز فستفتح واجهة اللعبة المخصصة.</p>
-                  <div className="admin-section-navigation"><button type="button" className="secondary" onClick={() => { setShowNewParagraph(false); setEditingParagraphId(null); }}>إلغاء</button><button type="submit" className="primary" disabled={savingParagraph || !newTitle.trim()}>{savingParagraph ? "جارٍ الحفظ..." : editingParagraphId ? "حفظ التعديلات ←" : "حفظ الفقرة ←"}</button></div>
+                  <section className="session-box" style={{display:"grid",gap:10}}>
+                    <h3>١. المعلومات الأساسية</h3>
+                    <label className="field-label" htmlFor="new-paragraph-title">اسم الفقرة</label>
+                    <input id="new-paragraph-title" className="field" value={newTitle} onChange={event => setNewTitle(event.target.value)} maxLength={80} placeholder="مثال: تحدي الذاكرة" required />
+                    <p className="admin-muted">اختر اسماً قصيراً يظهر في لوحة المضيف وعلى شاشة التلفزيون. مثال: «تحدي الذاكرة».</p>
+                    <label className="field-label" htmlFor="new-paragraph-description">وصف الفقرة</label>
+                    <textarea id="new-paragraph-description" className="field" rows={3} value={newDescription} onChange={event => setNewDescription(event.target.value)} maxLength={500} placeholder="اكتب وصفاً مختصراً يشرح فكرة اللعبة." />
+                    <p className="admin-muted">الوصف للتعريف بالفقرة داخل لوحة الإدارة. مثال: «يتنافس الفريقان على تذكر أكبر عدد من الصور».</p>
+                  </section>
+                  <section className="session-box" style={{display:"grid",gap:10}}>
+                    <h3>٢. طريقة المشاركة</h3>
+                    <label className="field-label" htmlFor="new-paragraph-mode">نظام اللعب</label>
+                    <select id="new-paragraph-mode" className="field" value={newMode} onChange={event => setNewMode(event.target.value)}>
+                      <option value="teams">فريق ضد فريق</option><option value="individual">لاعب ضد لاعب</option><option value="both">يدعم الفرق والأفراد</option>
+                    </select>
+                    <p className="admin-muted">حدد من يتنافس. مثال: اختر «فريق ضد فريق» إذا كان الفريق الأزرق ينافس الفريق الأخضر، أو «لاعب ضد لاعب» إذا كانت المواجهة بين مشاركين.</p>
+                  </section>
+                  <section className="session-box" style={{display:"grid",gap:10}}>
+                    <h3>٣. الوقت والجولات والنقاط</h3>
+                    <div><label className="field-label" htmlFor="new-paragraph-duration">مدة التحدي بالثواني (اختياري)</label><input id="new-paragraph-duration" className="field" type="number" min="0" max="10000" value={newDuration} onChange={event => setNewDuration(event.target.value)} placeholder="مثال: 30" /><p className="admin-muted">المدة التي تصفها إعدادات الفقرة. مثال: 30 ثانية لكل محاولة. اتركها فارغة إذا لم تحتج وقتاً محدداً.</p></div>
+                    <div><label className="field-label" htmlFor="new-paragraph-rounds">عدد الجولات (اختياري)</label><input id="new-paragraph-rounds" className="field" type="number" min="0" max="10000" value={newRounds} onChange={event => setNewRounds(event.target.value)} placeholder="مثال: 5" /><p className="admin-muted">عدد مرات تكرار التحدي. مثال: 5 جولات، ثم تُقارن النتيجة النهائية.</p></div>
+                    <div><label className="field-label" htmlFor="new-paragraph-points">قيمة النقاط (اختياري)</label><input id="new-paragraph-points" className="field" type="number" min="0" max="10000" value={newPoints} onChange={event => setNewPoints(event.target.value)} placeholder="مثال: 10" /><p className="admin-muted">قيمة النقاط التي تريد ربطها بالفقرة عند بناء نظامها. مثال: 10 نقاط للإجابة الصحيحة. اتركها فارغة إذا كانت آلية الفوز لا تعتمد على نقاط رقمية.</p></div>
+                  </section>
+                  <section className="session-box" style={{display:"grid",gap:10}}>
+                    <h3>٤. قوانين الفقرة</h3>
+                    <label className="field-label" htmlFor="new-paragraph-rules">القوانين والتعليمات (اختياري)</label>
+                    <textarea id="new-paragraph-rules" className="field" rows={6} value={newRules} onChange={event => setNewRules(event.target.value)} placeholder={"مثال:\n1. يبدأ الفريق الأزرق.\n2. لكل فريق 30 ثانية.\n3. الإجابة الصحيحة تمنح 10 نقاط.\n4. تنتهي الجولة بعد خمس محاولات."} />
+                    <p className="admin-muted">اكتب القوانين إذا كانت تساعدك على تذكر طريقة اللعبة. مثال: من يبدأ، كيف تُحسب النقاط، ومتى ينتهي الدور. لا تحتاج لكتابة قوانين إذا كانت الفقرة بسيطة.</p>
+                  </section>
+                  <section className="session-box" style={{display:"grid",gap:8}}>
+                    <h3>٥. المحتوى الذي ستضيفه بعد الإنشاء</h3>
+                    <p className="admin-muted">بعد الحفظ ستفتح إدارة الفقرة. يمكنك إنشاء فئات وإضافة عناصر متعددة من الأنواع التالية:</p>
+                    <ul className="admin-muted" style={{margin:0,paddingInlineStart:22}}>
+                      <li><b>سؤال:</b> مثال «ما عاصمة السعودية؟» مع إجابة مخفية.</li>
+                      <li><b>كلمة:</b> مثال «نخلة» لتحديات التخمين والتمثيل.</li>
+                      <li><b>نص:</b> مثال تعليمات أو عبارة تظهر للمضيف واللاعبين.</li>
+                      <li><b>صورة:</b> تختار صورة مباشرة من ألبوم الآيفون.</li>
+                      <li><b>فيديو:</b> تختار مقطعاً من ألبوم الآيفون ويظهر في العرض.</li>
+                    </ul>
+                    <p className="admin-muted">تقدر تخلط أكثر من نوع داخل الفئة نفسها، وتضيف أكثر من فئة. مثال: فئة «أفلام» فيها أسئلة وصور ومقاطع فيديو.</p>
+                  </section>
+                  <div className="admin-section-navigation"><button type="button" className="secondary" onClick={() => { setShowNewParagraph(false); setEditingParagraphId(null); }}>إلغاء</button><button type="submit" className="primary" disabled={savingParagraph || !newTitle.trim()}>{savingParagraph ? "جارٍ الحفظ..." : editingParagraphId ? "حفظ التعديلات ←" : "إنشاء الفقرة ←"}</button></div>
                 </form>
               ) : null}
               {customParagraphs.length ? <div className="admin-paragraph-grid admin-custom-grid">{customParagraphs.map((paragraph, index) => <div className="admin-paragraph-card admin-custom-paragraph-card" key={paragraph.id}><button type="button" className="admin-trash-icon" aria-label={`نقل ${paragraph.title} إلى سلة المحذوفات`} title="نقل إلى سلة المحذوفات" disabled={paragraphActionId === paragraph.id} onClick={() => { if (window.confirm("نقل هذه الفقرة إلى سلة المحذوفات؟ يمكنك استعادتها لاحقاً.")) void changeParagraphStatus(paragraph.id, "archive"); }}>{paragraphActionId === paragraph.id ? "…" : "🗑"}</button><span className="admin-paragraph-number">إضافية {index + 1} · ترتيب {paragraph.position}</span><strong>{paragraph.title}</strong><span className="admin-muted">{paragraph.description || "بدون وصف"}</span><span className="admin-card-open">{paragraph.game_mode === "teams" ? "فرق" : paragraph.game_mode === "individual" ? "أفراد" : "فرق أو أفراد"} · {paragraph.rounds ? paragraph.rounds + " جولات" : "جولات غير محددة"}</span><span className="admin-muted">المحتوى المضاف: {paragraph.contentCount || 0} عنصر</span><Link className="primary" href={"/admin/custom-paragraph/" + paragraph.id}>إدارة الأسئلة والمحتوى ←</Link><details><summary>عرض القوانين</summary><p className="admin-muted" style={{whiteSpace:"pre-wrap"}}>{paragraph.rules}</p></details><button type="button" className="secondary" onClick={() => { setEditingParagraphId(paragraph.id); setNewTitle(paragraph.title || ""); setNewDescription(paragraph.description || ""); setNewRules(paragraph.rules || ""); setNewMode(paragraph.game_mode || "teams"); setNewDuration(paragraph.duration_seconds == null ? "" : String(paragraph.duration_seconds)); setNewRounds(paragraph.rounds == null ? "" : String(paragraph.rounds)); setNewPoints(paragraph.points == null ? "" : String(paragraph.points)); setShowNewParagraph(true);  }}>تعديل الفقرة</button>{editingParagraphId === paragraph.id ? (
