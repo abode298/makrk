@@ -14,7 +14,7 @@ export default function ParagraphTwelveEditor() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const words = useMemo(() => splitWords(raw), [raw]);
-  const uniqueWords = useMemo(() => [...new Set(words)], [words]);
+  const uniqueWords = useMemo(() => Array.from(new Set(words)), [words]);
   const duplicates = words.length - uniqueWords.length;
 
   useEffect(() => {
