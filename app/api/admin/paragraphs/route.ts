@@ -21,9 +21,11 @@ function unpackParagraph(rulesValue: unknown, contentValue: unknown): { rules: s
   if (rules.startsWith(CONTENT_PREFIX)) {
     try {
       const legacy = JSON.parse(rules.slice(CONTENT_PREFIX.length));
+      const legacyContent = legacy.content && Array.isArray(legacy.content.categories) ? legacy.content : null;
+      const hasCurrentItems = content.categories.some((category: any) => Array.isArray(category?.items) && category.items.length);
       return {
         rules: typeof legacy.rules === "string" ? legacy.rules : "",
-        content: legacy.content && Array.isArray(legacy.content.categories) ? legacy.content : content
+        content: hasCurrentItems || !legacyContent ? content : legacyContent
       };
     } catch { return { rules, content }; }
   }
