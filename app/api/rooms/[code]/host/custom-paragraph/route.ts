@@ -49,7 +49,7 @@ function publicGame(game: AnyState | null) {
   return {
     status: String(game.status || "playing"),
     paragraphId: String(game.paragraphId || ""),
-    paragraphNumber: Number(game.paragraphNumber || 12),
+    paragraphNumber: Number(game.paragraphNumber || 13),\n    durationSeconds: Number(game.durationSeconds || 0), deadlineAt: game.deadlineAt || null, pointsPerWin: Number(game.pointsPerWin || 1),
     title: String(game.title || "فقرة إضافية"),
     categoryName: String(game.categoryName || ""),
     itemIndex: Number(game.itemIndex || 0),
@@ -135,7 +135,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const paragraphId = String(body.paragraphId || "");
       const categoryId = String(body.categoryId || "");
       const { data: row, error } = await supabase.from("game_paragraphs")
-        .select("id,title,position,rules,content").eq("id", paragraphId).maybeSingle();
+        .select("id,title,position,rules,content,duration_seconds,rounds,points").eq("id", paragraphId).maybeSingle();
       if (error) throw error;
       if (!row) return NextResponse.json({ error: "الفقرة غير موجودة." }, { status: 404 });
       const snapshot = Array.isArray(state.customParagraphs) ? state.customParagraphs : [];
@@ -144,7 +144,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const content = unpackContent(row.content, row.rules);
       const category = (content.categories || []).find((c: any) => c.id === categoryId);
       const items = Array.isArray(category?.items) ? category.items.filter((item: any) => String(item.text || "").trim()) : [];
-      if (!category || !items.length) return NextResponse.json({ error: "اختر فئة تحتوي على عنصر واحد على الأقل." }, { status: 409 });
+      if (!category || !items.length) return NextResponse.json({ error: "اختر فئة تحتوي على عنصر واحد على الأقل." }, { status: 409 });\n      const selectedItems = Number(row.rounds) > 0 ? items.slice(0, Number(row.rounds)) : items;\n      const durationSeconds = Number(row.duration_seconds) > 0 ? Number(row.duration_seconds) : 0;\n      const pointsPerWin = Number(row.points) > 0 ? Number(row.points) : 1;
       const { data: teams, error: teamsError } = await supabase.from("teams")
         .select("id,name").eq("room_id", room.id).order("name");
       if (teamsError) throw teamsError;
@@ -156,11 +156,11 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const game = {
         status: "playing", paragraphId, paragraphNumber, title: String(row.title || "فقرة إضافية"),
         categoryId, categoryName: String(category.name || ""),
-        items: items.map((item: any) => ({
+        items: selectedItems.map((item: any) => ({
           id: String(item.id), text: String(item.text), answer: String(item.answer || ""),
           imageUrl: String(item.imageUrl || ""), mediaUrl: String(item.mediaUrl || ""), type: String(item.type || "question")
         })),
-        itemIndex: 0, answerRevealed: false,
+        itemIndex: 0, answerRevealed: false, durationSeconds, pointsPerWin, deadlineAt: durationSeconds ? new Date(Date.now() + durationSeconds * 1000).toISOString() : null,
         scores: Object.fromEntries(teams.map((team: any) => [team.id, 0])),
         history: [], winnerTeamId: null, message: "بدأت الفقرة الإضافية."
       };
@@ -189,11 +189,11 @@ export async function PATCH(request: Request, context: { params: { code: string 
         else if (winner === "tie") winners = teamIds;
         else if (winner !== "none") return NextResponse.json({ error: "اختر الفريق الفائز أو التعادل أو بدون نقطة." }, { status: 400 });
         const scores = { ...(game.scores || {}) };
-        winners.forEach(id => { scores[id] = Number(scores[id] || 0) + 1; });
+        const points = Math.max(1, Number(game.pointsPerWin) || 1);\n        winners.forEach(id => { scores[id] = Number(scores[id] || 0) + points; });
         game.scores = scores;
         game.history = [...(game.history || []), { itemId: currentItem.id, itemText: currentItem.text, winnerTeamIds: winners }];
         game.answerRevealed = true;
-        game.message = winners.length === 2 ? "تعادل الفريقان في هذا العنصر." : winners.length === 1 ? "تم احتساب نقطة للفريق الفائز." : "لم يحصل أي فريق على نقطة.";
+        game.message = winners.length === 2 ? `تعادل الفريقان وحصل كل فريق على ${points} نقطة.` : winners.length === 1 ? `تم احتساب ${points} نقطة للفريق الفائز.` : "لم يحصل أي فريق على نقطة.";
       } else if (body.action === "next") {
         if (!game.history.some((entry: any) => entry.itemId === currentItem.id))
           return NextResponse.json({ error: "حدد نتيجة العنصر الحالي أولاً." }, { status: 409 });
