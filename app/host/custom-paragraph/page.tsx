@@ -156,7 +156,7 @@ export default function CustomParagraphHostPage() {
         {!game.answerRevealed ? <button className="primary" onClick={() => void action("reveal")} disabled={busy}>كشف الإجابة</button> : !scored ? <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
           <strong>من فاز بهذا العنصر؟</strong>
           {teams.map(team => <button key={team.id} className="secondary" onClick={() => void action("award", { winner: team.id })} disabled={busy}>فاز {team.name} (+{game.pointsPerWin || 1})</button>)}
-          <button className="secondary" onClick={() => void action("award", { winner: "tie" })} disabled={busy}>تعادل الفريقان (+1 لكل فريق)</button>
+          <button className="secondary" onClick={() => void action("award", { winner: "tie" })} disabled={busy}>تعادل الفريقان (+{game.pointsPerWin || 1} لكل فريق)</button>
           <button className="secondary" onClick={() => void action("award", { winner: "none" })} disabled={busy}>بدون نقاط</button>
         </div> : <button className="primary" style={{ marginTop: 16 }} onClick={() => void action("next")} disabled={busy}>{game.itemIndex + 1 === game.items.length ? "إنهاء الفقرة واحتساب الفائز" : "العنصر التالي ←"}</button>}
         <p className="muted" style={{ marginTop: 12 }}>{game.message}</p>
