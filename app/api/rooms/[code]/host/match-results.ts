@@ -42,7 +42,7 @@ export function recordParagraphResult(
     winners = scoreWinners(tally);
   } else if (paragraphNumber === 4) {
     winners = game.paragraphWinner ? [String(game.paragraphWinner)] : scoreWinners(game.wins);
-  } else if (paragraphNumber > 11 && Array.isArray(game.winnerTeamIds)) {
+  } else if (paragraphNumber === 12 && Array.isArray(game.winnerTeamIds)) {
     winners = game.winnerTeamIds.map(String);
   } else {
     winners = game.winnerTeamId ? [String(game.winnerTeamId)] : scoreWinners(game.scores);
