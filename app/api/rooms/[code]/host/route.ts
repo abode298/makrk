@@ -90,12 +90,18 @@ export async function PATCH(request: Request, context: { params: { code: string 
 
       const { data: customParagraphRows, error: customParagraphError } = await supabase
         .from("game_paragraphs")
-        .select("id,title,position")
+        .select("id,title,position,content")
         .eq("is_active", true)
         .order("position", { ascending: true })
         .order("created_at", { ascending: true });
       if (customParagraphError) throw customParagraphError;
-      const customParagraphs = (customParagraphRows || []).map((paragraph: any, index: number) => ({
+      const playableCustomParagraphRows = (customParagraphRows || []).filter((paragraph: any) => {
+        const content = paragraph.content && typeof paragraph.content === "object" ? paragraph.content : {};
+        return Array.isArray(content.categories) && content.categories.some((category: any) =>
+          Array.isArray(category?.items) && category.items.some((item: any) => typeof item?.text === "string" && item.text.trim())
+        );
+      });
+      const customParagraphs = playableCustomParagraphRows.map((paragraph: any, index: number) => ({
         id: String(paragraph.id),
         title: String(paragraph.title || "فقرة إضافية"),
         position: Number(paragraph.position || 12 + index)
