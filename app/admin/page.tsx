@@ -259,7 +259,7 @@ export default function AdminPage() {
                 <div><strong>الفقرات الإضافية</strong><p className="admin-muted">فقرات تنشئها بنفسك بعد الفقرات الأساسية.</p></div>
                 <button type="button" className="primary admin-add-button" onClick={() => setShowNewParagraph(value => !value)}>＋ إضافة فقرة جديدة</button>
               </div>
-              {showNewParagraph ? (
+              {showNewParagraph && !editingParagraphId ? (
                 <form className="admin-new-paragraph" onSubmit={createCustomParagraph} dir="rtl">
                   <div className="admin-detail-heading" style={{alignItems:"center",gap:18,marginBottom:8}}>
                     <div><div className="eyebrow">MAKRK · PARAGRAPH STUDIO</div><h2>{editingParagraphId ? "تعديل الفقرة" : "إنشاء فقرة جديدة"}</h2><p className="admin-muted">مصمم فقرات مرن: عرّف الفكرة، اضبط طريقة اللعب، ثم ابنِ مكتبة المحتوى من محرر مستقل. كل خيار تحته شرح ومثال.</p></div>
