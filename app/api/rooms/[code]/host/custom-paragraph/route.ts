@@ -83,11 +83,11 @@ export async function GET(request: Request, context: { params: { code: string } 
     const gameState = room.settings?.gameState || {};
     const snapshot = Array.isArray(gameState.customParagraphs) ? gameState.customParagraphs : [];
     const snapshotIds = new Set(snapshot.map((p: any) => String(p.id)));
-    const visibleRows = (rows || []).filter((row: any) => snapshot.length ? snapshotIds.has(String(row.id)) : row.is_active);
+    const visibleRows = (rows || []).filter((row: any) => snapshotIds.has(String(row.id)));
     const paragraphs = visibleRows.map((row: any) => {
       const index = snapshot.findIndex((p: any) => String(p.id) === String(row.id));
       return {
-        id: String(row.id), title: String(row.title || snapshot[index]?.title || "فقرة إضافية"),
+        id: String(row.id), title: String(snapshot[index]?.title || row.title || "فقرة إضافية"),
         position: Number(row.position || 12 + Math.max(index, 0)),
         paragraphNumber: index >= 0 ? 12 + index : Number(row.position || 12)
       };
