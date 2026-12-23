@@ -14,8 +14,8 @@ function db() {
 
 function unpackParagraph(rulesValue: unknown, contentValue: unknown): { rules: string; content: any } {
   const rules = typeof rulesValue === "string" ? rulesValue : "";
-  const content = contentValue && typeof contentValue === "object" && Array.isArray((contentValue as any).categories)
-    ? contentValue
+  const content: { categories: any[] } = contentValue && typeof contentValue === "object" && Array.isArray((contentValue as any).categories)
+    ? contentValue as { categories: any[] }
     : { categories: [] };
   // Backward compatibility for content saved in the rules field by earlier builds.
   if (rules.startsWith(CONTENT_PREFIX)) {
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ paragraph: { ...data, rules: saved.rules, content: saved.content } });
     }
     const { data, error } = await supabase.from("game_paragraphs")
-      .select("id,title,description,position,game_mode,duration_seconds,rounds,points,rules,is_active,created_at")
+      .select("id,title,description,position,game_mode,duration_seconds,rounds,points,rules,content,is_active,created_at")
       .eq("is_active", params.get("trash") === "1" ? false : true)
       .order("position", { ascending: true }).order("created_at", { ascending: true });
     if (error) throw error;
