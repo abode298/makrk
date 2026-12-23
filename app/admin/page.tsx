@@ -61,7 +61,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     const savedParagraph = window.localStorage.getItem("makrk_admin_last_paragraph");
-    if (savedParagraph && /^(?:[1-9]|10|11)$/.test(savedParagraph)) setLastParagraph(savedParagraph);
+    if (savedParagraph && /^(?:[1-9]|1[0-2])$/.test(savedParagraph)) setLastParagraph(savedParagraph);
     verifyOwner();
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange(() => {
@@ -246,7 +246,7 @@ export default function AdminPage() {
               <div className="admin-paragraph-grid">
                 {[
                   "شف الوقت ينقص ويزيد","اكشط وأخسر","ورط خويك","الشفرة","الأوسكاري بدون كلام",
-                  "الجواب المستخبي","التخاطر","وزع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام"
+                  "الجواب المستخبي","التخاطر","وزع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام","كود نيمز"
                 ].map((title, index) => (
                   <Link className="admin-paragraph-card" href={`/admin/paragraph/${index + 1}`} key={title}>
                     <span className="admin-paragraph-number">{String(index + 1).padStart(2, "0")}</span>
