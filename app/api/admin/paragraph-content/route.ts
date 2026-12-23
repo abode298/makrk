@@ -64,7 +64,7 @@ export async function PUT(request: NextRequest) {
     if (paragraphNumber === 12) {
       if (!Array.isArray(content.words) || content.words.length > 2000 || content.words.some((word: any) => typeof word !== "string" || !word.trim() || word.length > 100))
         return NextResponse.json({ error: "تأكد من الكلمات: كل كلمة يجب أن تكون نصاً لا يتجاوز 100 حرف." }, { status: 400 });
-      const normalized = [...new Set(content.words.map((word: string) => word.trim()).filter(Boolean))];
+      const normalized = Array.from(new Set(content.words.map((word: string) => word.trim()).filter(Boolean)));
       if (normalized.length !== content.words.length)
         return NextResponse.json({ error: "احذف الكلمات الفارغة أو المكررة ثم أعد الحفظ." }, { status: 400 });
     } else if (paragraphNumber === 11) {
