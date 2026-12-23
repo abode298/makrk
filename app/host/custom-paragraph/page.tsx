@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Team = { id: string; name: string };
 type Category = { id: string; name: string; itemCount: number };
-type ParagraphItem = { id: string; text: string; answer?: string; imageUrl?: string };
+type ParagraphItem = { id: string; text: string; answer?: string; imageUrl?: string; mediaUrl?: string; type?: string };
 type Game = {
   status: string; paragraphId: string; paragraphNumber: number; title: string;
   categoryName: string; itemIndex: number; items: ParagraphItem[];
@@ -128,7 +128,7 @@ export default function CustomParagraphHostPage() {
         <div className="session-box">
           <span className="eyebrow">{game.categoryName} · العنصر {game.itemIndex + 1} من {game.items.length}</span>
           <h2>{item.text}</h2>
-          {item.imageUrl ? <img src={item.imageUrl} alt="صورة العنصر" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 14, marginTop: 12 }} /> : null}
+          {item.imageUrl ? <img src={item.imageUrl} alt="صورة العنصر" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 14, marginTop: 12 }} /> : null}\n          {item.mediaUrl ? <video src={item.mediaUrl} controls playsInline style={{ width: "100%", maxHeight: 360, borderRadius: 14, marginTop: 12 }} /> : null}
           {game.answerRevealed ? <div style={{ marginTop: 14 }}><strong>الإجابة / الملاحظة</strong><p>{item.answer || "لا توجد إجابة مسجلة لهذا العنصر."}</p></div> : <p className="muted">الإجابة مخفية عن شاشة التلفزيون حتى تكشفها.</p>}
         </div>
         <div className="tv-teams" style={{ marginTop: 16 }}>
