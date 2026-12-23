@@ -90,7 +90,7 @@ export async function GET(request: Request, context: { params: { code: string } 
       const index = snapshot.findIndex((p: any) => String(p.id) === String(row.id));
       return {
         id: String(row.id), title: String(snapshot[index]?.title || row.title || "فقرة إضافية"),
-        position: Number(row.position || 12 + Math.max(index, 0)),
+        position: Number(row.position || 13 + Math.max(index, 0)),
         paragraphNumber: index >= 0 ? 13 + index : Number(row.position || 13)
       };
     });
