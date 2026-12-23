@@ -109,7 +109,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         title = String(row.title || "كود نيمز");
         categoryName = String(cat.name || "");
       }
-      if (Number(state.matchParagraphTotal || 12) < 12) state.matchParagraphTotal = 12;
+      if (builtin && (Array.isArray(state.countedParagraphs) ? state.countedParagraphs.map(String) : []).includes("12")) return NextResponse.json({ error: "تم لعب فقرة كود نيمز بالفعل في هذه المباراة." }, { status: 409 });\n      if (Number(state.matchParagraphTotal || 12) < 12) state.matchParagraphTotal = 12;
       if (g.status === "playing") return NextResponse.json({ error: "أكمل لعبة كود نيمز الحالية أولاً." }, { status: 409 });
       const { data: teams, error: te } = await supabase.from("teams").select("id,name").eq("room_id", room.id).order("name");
       if (te) throw te;
