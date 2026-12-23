@@ -277,7 +277,7 @@ export default function AdminPage() {
                   </div>
                   <label className="field-label" htmlFor="new-paragraph-rules">7. القوانين الخاصة بالفقرة</label>
                   <textarea id="new-paragraph-rules" className="field" rows={7} value={newRules} onChange={event => setNewRules(event.target.value)} placeholder={"اكتب القوانين بالتفصيل إذا كانت فقرتك تحتاجها، أو اتركها فارغة إذا كانت تعتمد على المحتوى أو نوع لعبة خاص. مثال:\n1. يبدأ الفريق الأول.\n2. لكل فريق محاولتان.\n3. الإجابة الصحيحة تمنح نقطة.\n4. عند التعادل ننتقل لسؤال فاصل."} required />
-                  <p className="admin-muted">تُحفظ القوانين كما تكتبها، ويمكننا لاحقاً ربط كل قاعدة بأزرار وخطوات تنفيذ داخل شاشة اللعب.</p>
+                  <p className="admin-muted">القوانين اختيارية. بعد إنشاء الفقرة افتح إدارة المحتوى لإضافة أسئلة أو كلمات أو صور أو فيديوهات. إذا كان اسمها كود نيمز فستفتح واجهة اللعبة المخصصة.</p>
                   <div className="admin-section-navigation"><button type="button" className="secondary" onClick={() => { setShowNewParagraph(false); setEditingParagraphId(null); }}>إلغاء</button><button type="submit" className="primary" disabled={savingParagraph || !newTitle.trim()}>{savingParagraph ? "جارٍ الحفظ..." : editingParagraphId ? "حفظ التعديلات ←" : "حفظ الفقرة ←"}</button></div>
                 </form>
               ) : null}
