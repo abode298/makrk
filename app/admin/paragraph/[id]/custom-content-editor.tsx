@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 
-type Item = { id: string; text: string; answer?: string; imageUrl?: string };
+type Item = { id: string; text: string; answer?: string; imageUrl?: string; mediaUrl?: string; type?: "text" | "question" | "word" | "image" | "video" };
 type Category = { id: string; name: string; items: Item[] };
 type Content = { categories: Category[] };
 
@@ -23,7 +23,7 @@ export default function CustomContentEditor() {
   const [categoryName, setCategoryName] = useState("");
   const [itemText, setItemText] = useState("");
   const [itemAnswer, setItemAnswer] = useState("");
-  const [itemImage, setItemImage] = useState("");
+  const [itemImage, setItemImage] = useState("");\n  const [itemType, setItemType] = useState<Item["type"]>("question");\n  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -89,7 +89,7 @@ export default function CustomContentEditor() {
     if (!active || !itemText.trim()) return;
     const item: Item = { id: newId(), text: itemText.trim() };
     if (itemAnswer.trim()) item.answer = itemAnswer.trim();
-    if (itemImage.trim()) item.imageUrl = itemImage.trim();
+    if (itemImage.trim()) item.imageUrl = itemImage.trim();\n    if (pendingMedia?.type === "video") item.mediaUrl = pendingMedia.url;\n    if (pendingMedia?.type === "image") item.imageUrl = pendingMedia.url;
     updateCategory(active.id, { items: [...active.items, item] });
     setItemText("");
     setItemAnswer("");
@@ -131,7 +131,7 @@ export default function CustomContentEditor() {
   if (loading) return <p className="admin-muted">جارٍ تحميل محتوى الفقرة...</p>;
 
   return <div className="paragraph-content-editor">
-    <p className="admin-muted">أضف فئات غير محدودة عملياً، ثم أضف داخل كل فئة كلمات أو أسئلة أو عناصر. يمكنك إضافة إجابة/ملاحظة وصورة اختيارياً لكل عنصر. لا تتم إضافة أي محتوى تلقائياً.</p>
+    <p className="admin-muted">أنشئ فقرتك بالطريقة التي تريدها: أسئلة، كلمات، نصوص، صور وفيديوهات من ألبوم الآيفون. يمكنك خلط الأنواع داخل الفئة الواحدة وإضافة فئات وعناصر بلا حد عملي.</p>
     {error ? <p className="error-message" role="alert">{error}</p> : null}
     {notice ? <p className="admin-save-state" role="status">{notice}</p> : null}
 
@@ -158,13 +158,13 @@ export default function CustomContentEditor() {
       </div>
       <form className="admin-new-paragraph" onSubmit={event => { event.preventDefault(); addItem(); }}>
         <h3>إضافة عنصر إلى {active.name}</h3>
-        <label className="field-label" htmlFor="custom-item-text">الكلمة أو السؤال أو النص</label>
+        <label className="field-label" htmlFor="custom-item-type">نوع العنصر</label>\n        <select id="custom-item-type" className="field" value={itemType} onChange={event => setItemType(event.target.value as Item["type"])}>\n          <option value="question">سؤال</option><option value="word">كلمة</option><option value="text">نص / تعليمات</option><option value="image">صورة</option><option value="video">فيديو</option>\n        </select>\n        <label className="field-label" htmlFor="custom-item-text">النص أو السؤال أو الكلمة (يمكن تركه للوسائط فقط)</label>
         <input id="custom-item-text" className="field" value={itemText} maxLength={1000} onChange={event => setItemText(event.target.value)} placeholder="اكتب العنصر الأساسي" />
         <label className="field-label" htmlFor="custom-item-answer">الإجابة أو الملاحظة (اختياري)</label>
         <textarea id="custom-item-answer" className="field" rows={2} value={itemAnswer} maxLength={1000} onChange={event => setItemAnswer(event.target.value)} placeholder="اكتب الإجابة أو اتركها فارغة للكلمات فقط" />
         <label className="field-label" htmlFor="custom-item-image">رابط صورة (اختياري)</label>
         <input id="custom-item-image" className="field" type="url" dir="ltr" value={itemImage} maxLength={2000} onChange={event => setItemImage(event.target.value)} placeholder="https://..." />
-        <button type="submit" className="primary" disabled={!itemText.trim() || saving}>إضافة العنصر</button>
+        <button type="submit" className="primary" disabled={uploading || saving || (!itemText.trim() && !pendingMedia && !itemImage.trim())}>إضافة العنصر</button>
       </form>
 
       <h3 className="admin-content-list-title">محتوى الفئة ({active.items.length})</h3>
@@ -174,7 +174,7 @@ export default function CustomContentEditor() {
             <strong>العنصر {index + 1}</strong>
             <button type="button" className="secondary" disabled={saving} onClick={() => removeItem(item.id)}>حذف</button>
           </div>
-          <label className="field-label">النص</label>
+          <label className="field-label">النوع</label>\n          <select className="field" value={item.type || "question"} onChange={event => updateItem(item.id, { type: event.target.value as Item["type"] })}><option value="question">سؤال</option><option value="word">كلمة</option><option value="text">نص</option><option value="image">صورة</option><option value="video">فيديو</option></select>\n          <label className="field-label">النص</label>
           <input className="field" value={item.text} maxLength={1000} onChange={event => updateItem(item.id, { text: event.target.value })} />
           <label className="field-label">الإجابة أو الملاحظة</label>
           <textarea className="field" rows={2} value={item.answer || ""} maxLength={1000} onChange={event => updateItem(item.id, { answer: event.target.value })} />
