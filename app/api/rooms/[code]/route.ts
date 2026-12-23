@@ -61,7 +61,8 @@ export async function GET(_request: Request, context: { params: { code: string }
           title: String(g.title || "فقرة إضافية"),
           categoryName: String(g.categoryName || ""),
           itemIndex: Number(g.itemIndex || 0),
-          itemCount: Array.isArray(g.items) ? g.items.length : 0,\n          durationSeconds: Number(g.durationSeconds || 0), deadlineAt: g.deadlineAt || null, pointsPerWin: Number(g.pointsPerWin || 1),
+          itemCount: Array.isArray(g.items) ? g.items.length : 0,
+          durationSeconds: Number(g.durationSeconds || 0), deadlineAt: g.deadlineAt || null, pointsPerWin: Number(g.pointsPerWin || 1),
           item: item ? {
             text: String(item.text || ""),
             imageUrl: String(item.imageUrl || ""),
