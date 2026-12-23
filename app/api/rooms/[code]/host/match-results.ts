@@ -52,7 +52,7 @@ export function recordParagraphResult(
   const matchWins: Record<string, number> = { ...(state.matchWins || {}) };
   for (const id of winners) matchWins[id] = Number(matchWins[id] || 0) + 1;
 
-  const paragraphTotal = Math.max(1, Number(state.matchParagraphTotal) || 11);
+  const paragraphTotal = Math.max(1, Number(state.matchParagraphTotal) || 12);
   const target = Math.floor(paragraphTotal / 2) + 1;
   const reached = Object.keys(matchWins).filter(id => matchWins[id] >= target);
   const matchComplete = Boolean(state.matchComplete || reached.length);
