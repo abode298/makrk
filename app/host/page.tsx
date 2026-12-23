@@ -149,10 +149,10 @@ export default function HostPage() {
         {room.status === "playing" ? <div style={{ marginTop: 20, padding: 16, borderRadius: 14, background: "rgba(255,255,255,.07)" }}>
           {matchComplete ? <div className="session-box" role="status">
             <span className="eyebrow">انتهت المباراة</span><h2>{matchWinnerNames.length > 1 ? "تعادل المباراة" : `بطل مكرك: ${matchWinnerNames[0] || "الفريق الفائز"}`}</h2>
-            <p className="muted">{matchWinnerNames.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `فاز الفريق بعد تحقيق ${room.settings.gameState?.matchWinTarget || 6} من ${room.settings.gameState?.matchParagraphTotal || 11} فقرة.`}</p>
+            <p className="muted">{matchWinnerNames.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `فاز الفريق بعد تحقيق ${room.settings.gameState?.matchWinTarget || 7} من ${room.settings.gameState?.matchParagraphTotal || 12} فقرة.`}</p>
           </div> : <>
           <strong>اختر الفقرة التي ستديرها</strong>
-          <p className="muted">اختر واحدة من فقرات مكرك الـ11 لفتح لوحة إدارتها.</p>
+          <p className="muted">اختر واحدة من فقرات مكرك الـ12 لفتح لوحة إدارتها.</p>
           <div className="host-paragraph-grid">
             {[
               "شف الوقت ينقص ويزيد",
