@@ -24,4 +24,4 @@ if(g.status==="playing")state.codenames=g;
 }
 if(!settings.gameState)settings.gameState=state;
 if(g.status==="paragraph_complete"&&settings.gameState.codenames){settings.gameState.codenames=g;}
-const {data:updated,error:ue}=await supabase.from("rooms").update({settings}).eq("id",room.id).eq("settings",room.settings).select("id").maybeSingle();if(ue)throw ue;if(!updated)return NextResponse.json({error:"تغيرت حالة اللعبة، حدّث الصفحة وحاول مجدداً."},{status:409});return NextResponse.json({success:true,game:publicGame(g)});}catch(e){console.error("Codenames PATCH",e);return NextResponse.json({error:"تعذر تحديث كود نيمز."},{status:500});}}
+const {data:updated,error:ue}=await supabase.from("rooms").update({settings}).eq("id",room.id).eq("settings",room.settings).select("id").maybeSingle();if(ue)throw ue;if(!updated)return NextResponse.json({error:"تغيرت حالة اللعبة، حدّث الصفحة وحاول مجدداً."},{status:409});return NextResponse.json({success:true,game:g});}catch(e){console.error("Codenames PATCH",e);return NextResponse.json({error:"تعذر تحديث كود نيمز."},{status:500});}}
