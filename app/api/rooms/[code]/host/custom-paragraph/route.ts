@@ -31,7 +31,9 @@ async function hostRoom(request: Request, param: string) {
   return { supabase, room };
 }
 function unpackContent(value: unknown, legacyRules?: unknown) {
-  if (value && typeof value === "object" && Array.isArray((value as any).categories)) return value as AnyState;
+  const current = value && typeof value === "object" && Array.isArray((value as any).categories) ? value as AnyState : null;
+  const hasCurrentItems = Boolean(current?.categories.some((category: any) => Array.isArray(category?.items) && category.items.length));
+  if (hasCurrentItems) return current!;
   const raw = typeof legacyRules === "string" ? legacyRules : "";
   if (raw.startsWith(CONTENT_PREFIX)) {
     try {
@@ -39,7 +41,7 @@ function unpackContent(value: unknown, legacyRules?: unknown) {
       if (saved.content && Array.isArray(saved.content.categories)) return saved.content;
     } catch {}
   }
-  return { categories: [] as AnyState[] };
+  return current || { categories: [] as AnyState[] };
 }
 function publicGame(game: AnyState | null) {
   if (!game) return null;
@@ -81,7 +83,7 @@ export async function GET(request: Request, context: { params: { code: string } 
     const gameState = room.settings?.gameState || {};
     const snapshot = Array.isArray(gameState.customParagraphs) ? gameState.customParagraphs : [];
     const snapshotIds = new Set(snapshot.map((p: any) => String(p.id)));
-    const visibleRows = (rows || []).filter((row: any) => row.is_active || snapshotIds.has(String(row.id)));
+    const visibleRows = (rows || []).filter((row: any) => snapshot.length ? snapshotIds.has(String(row.id)) : row.is_active);
     const paragraphs = visibleRows.map((row: any) => {
       const index = snapshot.findIndex((p: any) => String(p.id) === String(row.id));
       return {
