@@ -13,7 +13,7 @@ function db() {
 
 function validParagraph(value: string | null) {
   const number = Number(value);
-  return Number.isInteger(number) && number >= 1 && number <= 11 ? number : null;
+  return Number.isInteger(number) && number >= 1 && number <= 12 ? number : null;
 }
 
 export async function GET(request: NextRequest) {
@@ -61,7 +61,13 @@ export async function PUT(request: NextRequest) {
           }))
         return NextResponse.json({ error: "إحدى قيم إعدادات الفقرة غير صحيحة أو خارج النطاق المسموح." }, { status: 400 });
     }
-    if (paragraphNumber === 11) {
+    if (paragraphNumber === 12) {
+      if (!Array.isArray(content.words) || content.words.length > 2000 || content.words.some((word: any) => typeof word !== "string" || !word.trim() || word.length > 100))
+        return NextResponse.json({ error: "تأكد من الكلمات: كل كلمة يجب أن تكون نصاً لا يتجاوز 100 حرف." }, { status: 400 });
+      const normalized = Array.from(new Set(content.words.map((word: string) => word.trim()).filter(Boolean)));
+      if (normalized.length !== content.words.length)
+        return NextResponse.json({ error: "احذف الكلمات الفارغة أو المكررة ثم أعد الحفظ." }, { status: 400 });
+    } else if (paragraphNumber === 11) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
             !Array.isArray(c.questions) || c.questions.length !== 10 || c.questions.some((word: any) => typeof word !== "string" || !word.trim() || word.length > 300)))

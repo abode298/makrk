@@ -11,7 +11,7 @@ type Game = {
   categoryName: string; itemIndex: number; items: ParagraphItem[];
   answerRevealed: boolean; scores: Record<string, number>;
   history: { itemId: string; winnerTeamIds: string[] }[];
-  message?: string; winnerTeamId?: string | null;
+  message?: string; winnerTeamId?: string | null; durationSeconds?: number; deadlineAt?: string | null; pointsPerWin?: number;
 };
 
 export default function CustomParagraphHostPage() {
@@ -27,6 +27,7 @@ export default function CustomParagraphHostPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   const load = useCallback(async (roomCode = code, hostToken = token, id = paragraphId) => {
     if (!roomCode || !hostToken || !id) return;
@@ -95,6 +96,22 @@ export default function CustomParagraphHostPage() {
     } finally { setBusy(false); }
   }
 
+  useEffect(() => {
+    if (!game?.deadlineAt || game.answerRevealed) { setRemainingSeconds(null); return; }
+    let revealRequested = false;
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((new Date(game.deadlineAt as string).getTime() - Date.now()) / 1000));
+      setRemainingSeconds(remaining);
+      if (remaining === 0 && !revealRequested) {
+        revealRequested = true;
+        void action("reveal");
+      }
+    };
+    update();
+    const timer = window.setInterval(update, 200);
+    return () => window.clearInterval(timer);
+  }, [game?.deadlineAt, game?.answerRevealed]);
+
   const paragraph = paragraphs.find(p => p.id === paragraphId);
   const item = game?.items?.[game.itemIndex] || null;
   const scored = Boolean(item && game?.history?.some(entry => entry.itemId === item.id));
@@ -127,8 +144,10 @@ export default function CustomParagraphHostPage() {
       </div> : item ? <>
         <div className="session-box">
           <span className="eyebrow">{game.categoryName} · العنصر {game.itemIndex + 1} من {game.items.length}</span>
+          {game.durationSeconds ? <div className="tv-code" style={{fontSize:24,marginTop:10}}>{remainingSeconds ?? game.durationSeconds} ثانية متبقية</div> : null}
           <h2>{item.text}</h2>
-          {item.imageUrl ? <img src={item.imageUrl} alt="صورة العنصر" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 14, marginTop: 12 }} /> : null}\n          {item.mediaUrl ? <video src={item.mediaUrl} controls playsInline style={{ width: "100%", maxHeight: 360, borderRadius: 14, marginTop: 12 }} /> : null}
+          {item.imageUrl ? <img src={item.imageUrl} alt="صورة العنصر" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 14, marginTop: 12 }} /> : null}
+          {item.mediaUrl ? <video src={item.mediaUrl} controls playsInline style={{ width: "100%", maxHeight: 360, borderRadius: 14, marginTop: 12 }} /> : null}
           {game.answerRevealed ? <div style={{ marginTop: 14 }}><strong>الإجابة / الملاحظة</strong><p>{item.answer || "لا توجد إجابة مسجلة لهذا العنصر."}</p></div> : <p className="muted">الإجابة مخفية عن شاشة التلفزيون حتى تكشفها.</p>}
         </div>
         <div className="tv-teams" style={{ marginTop: 16 }}>
@@ -136,8 +155,8 @@ export default function CustomParagraphHostPage() {
         </div>
         {!game.answerRevealed ? <button className="primary" onClick={() => void action("reveal")} disabled={busy}>كشف الإجابة</button> : !scored ? <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
           <strong>من فاز بهذا العنصر؟</strong>
-          {teams.map(team => <button key={team.id} className="secondary" onClick={() => void action("award", { winner: team.id })} disabled={busy}>فاز {team.name} (+1)</button>)}
-          <button className="secondary" onClick={() => void action("award", { winner: "tie" })} disabled={busy}>تعادل الفريقان (+1 لكل فريق)</button>
+          {teams.map(team => <button key={team.id} className="secondary" onClick={() => void action("award", { winner: team.id })} disabled={busy}>فاز {team.name} (+{game.pointsPerWin || 1})</button>)}
+          <button className="secondary" onClick={() => void action("award", { winner: "tie" })} disabled={busy}>تعادل الفريقان (+{game.pointsPerWin || 1} لكل فريق)</button>
           <button className="secondary" onClick={() => void action("award", { winner: "none" })} disabled={busy}>بدون نقاط</button>
         </div> : <button className="primary" style={{ marginTop: 16 }} onClick={() => void action("next")} disabled={busy}>{game.itemIndex + 1 === game.items.length ? "إنهاء الفقرة واحتساب الفائز" : "العنصر التالي ←"}</button>}
         <p className="muted" style={{ marginTop: 12 }}>{game.message}</p>

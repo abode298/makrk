@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await supabase.from("game_paragraphs").insert({
       title, description, rules, game_mode: gameMode,
       duration_seconds: duration, rounds, points,
-      position: Math.max(12, (last?.position || 11) + 1)
+      position: Math.max(13, (last?.position || 12) + 1)
     }).select("id,title,position").single();
     if (error) throw error;
     return NextResponse.json({ paragraph: data }, { status: 201 });

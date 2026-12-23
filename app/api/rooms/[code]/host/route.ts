@@ -110,9 +110,9 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const customParagraphs = playableCustomParagraphRows.map((paragraph: any, index: number) => ({
         id: String(paragraph.id),
         title: String(paragraph.title || "فقرة إضافية"),
-        position: Number(paragraph.position || 12 + index)
+        position: Number(paragraph.position || 13 + index)
       }));
-      const matchParagraphTotal = 11 + customParagraphs.length;
+      const matchParagraphTotal = 12 + customParagraphs.length;
       const matchWinTarget = Math.floor(matchParagraphTotal / 2) + 1;
 
       const settings = {

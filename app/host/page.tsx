@@ -149,10 +149,10 @@ export default function HostPage() {
         {room.status === "playing" ? <div style={{ marginTop: 20, padding: 16, borderRadius: 14, background: "rgba(255,255,255,.07)" }}>
           {matchComplete ? <div className="session-box" role="status">
             <span className="eyebrow">انتهت المباراة</span><h2>{matchWinnerNames.length > 1 ? "تعادل المباراة" : `بطل مكرك: ${matchWinnerNames[0] || "الفريق الفائز"}`}</h2>
-            <p className="muted">{matchWinnerNames.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `فاز الفريق بعد تحقيق ${room.settings.gameState?.matchWinTarget || 6} من ${room.settings.gameState?.matchParagraphTotal || 11} فقرة.`}</p>
+            <p className="muted">{matchWinnerNames.length > 1 ? "وصل أكثر من فريق إلى هدف الانتصارات في الجولة نفسها." : `فاز الفريق بعد تحقيق ${room.settings.gameState?.matchWinTarget || 7} من ${room.settings.gameState?.matchParagraphTotal || 12} فقرة.`}</p>
           </div> : <>
           <strong>اختر الفقرة التي ستديرها</strong>
-          <p className="muted">اختر واحدة من فقرات مكرك الـ11 لفتح لوحة إدارتها.</p>
+          <p className="muted">اختر واحدة من فقرات مكرك الـ12 لفتح لوحة إدارتها.</p>
           <div className="host-paragraph-grid">
             {[
               "شف الوقت ينقص ويزيد",
@@ -165,7 +165,8 @@ export default function HostPage() {
               "وزع يا ذيبان",
               "عون ولا فرعون",
               "ازهلني",
-              "اسكت بدون كلام"
+              "اسكت بدون كلام",
+              "كود نيمز"
             ].map((title,index) => {
               const paragraphNumber = index + 1;
               const href = paragraphNumber === 1
@@ -190,7 +191,9 @@ export default function HostPage() {
                                 ? `/host/paragraph-ten?code=${encodeURIComponent(room.code)}`
                                 : paragraphNumber === 11
                                   ? `/host/paragraph-eleven?code=${encodeURIComponent(room.code)}`
-                                  : "";
+                                  : paragraphNumber === 12
+                                    ? `/host/codenames?code=${encodeURIComponent(room.code)}`
+                                    : "";
               return href ? (
                 <Link key={paragraphNumber} href={href} className="host-paragraph-card">
                   <span className="host-paragraph-number">الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
@@ -212,7 +215,7 @@ export default function HostPage() {
             <div className="host-paragraph-grid">
               {(room.settings.gameState?.customParagraphs || []).map((paragraph, index) => (
                 <Link key={paragraph.id} href={`${/(codenames|كود\s*نيمز)/i.test(paragraph.title) ? "/host/codenames" : "/host/custom-paragraph"}?code=${encodeURIComponent(room.code)}&id=${encodeURIComponent(paragraph.id)}`} className="host-paragraph-card">
-                  <span className="host-paragraph-number">الفقرة {index + 12}</span>
+                  <span className="host-paragraph-number">الفقرة {index + 13}</span>
                   <strong>{paragraph.title}</strong>
                   <span className="host-paragraph-open">إدارة الفقرة ←</span>
                 </Link>

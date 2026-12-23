@@ -45,8 +45,8 @@ export async function GET(_request: Request, context: { params: { code: string }
       completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : [],
       paragraphWinners: rawState.paragraphWinners && typeof rawState.paragraphWinners === "object" ? rawState.paragraphWinners : {},
       matchWins: rawState.matchWins && typeof rawState.matchWins === "object" ? rawState.matchWins : {},
-      matchParagraphTotal: Number(rawState.matchParagraphTotal || 11),
-      matchWinTarget: Number(rawState.matchWinTarget || 6),
+      matchParagraphTotal: Number(rawState.matchParagraphTotal || 12),
+      matchWinTarget: Number(rawState.matchWinTarget || 7),
       matchWinnerTeamId: rawState.matchWinnerTeamId || null,
       matchWinnerTeamIds: Array.isArray(rawState.matchWinnerTeamIds) ? rawState.matchWinnerTeamIds : [],
       matchComplete: Boolean(rawState.matchComplete),
@@ -62,6 +62,7 @@ export async function GET(_request: Request, context: { params: { code: string }
           categoryName: String(g.categoryName || ""),
           itemIndex: Number(g.itemIndex || 0),
           itemCount: Array.isArray(g.items) ? g.items.length : 0,
+          durationSeconds: Number(g.durationSeconds || 0), deadlineAt: g.deadlineAt || null, pointsPerWin: Number(g.pointsPerWin || 1),
           item: item ? {
             text: String(item.text || ""),
             imageUrl: String(item.imageUrl || ""),
