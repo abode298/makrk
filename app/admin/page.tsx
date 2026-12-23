@@ -270,7 +270,7 @@ export default function AdminPage() {
                     <div style={{fontSize:22,fontWeight:900}}>{newTitle.trim() || "اسم فقرتك يظهر هنا"}</div>
                     <p className="admin-muted" style={{margin:0}}>{newDescription.trim() || "اكتب وصفاً مختصراً ليظهر هنا ويشرح فكرة الفقرة."}</p>
                     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                      <span className="admin-paragraph-number">{newMode === "teams" ? "فريق ضد فريق" : newMode === "individual" ? "لاعب ضد لاعب" : "فرق أو أفراد"}</span>
+                      <span className="admin-paragraph-number">{"فريق ضد فريق"}</span>
                       <span className="admin-paragraph-number">{newDuration ? newDuration + " ثانية للعنصر" : "بدون مؤقت"}</span>
                       <span className="admin-paragraph-number">{newRounds ? newRounds + " عناصر كحد أقصى" : "كل عناصر الفئة"}</span>
                       <span className="admin-paragraph-number">{newPoints ? newPoints + " نقطة لكل فوز" : "نقطة افتراضية لكل فوز"}</span>
@@ -287,11 +287,10 @@ export default function AdminPage() {
                   </section>
                   <section className="session-box" style={{display:"grid",gap:12,border:"1px solid rgba(255,255,255,.12)"}}>
                     <h3>02 · طريقة المشاركة</h3>
-                    <label className="field-label" htmlFor="new-paragraph-mode">نظام اللعب</label>
-                    <select id="new-paragraph-mode" className="field" value={newMode} onChange={event => setNewMode(event.target.value)}>
-                      <option value="teams">فريق ضد فريق</option><option value="individual">لاعب ضد لاعب</option><option value="both">يدعم الفرق والأفراد</option>
-                    </select>
-                    <p className="admin-muted">حدد من يتنافس. مثال: اختر «فريق ضد فريق» إذا كان الفريق الأزرق ينافس الفريق الأخضر، أو «لاعب ضد لاعب» إذا كانت المواجهة بين مشاركين.</p>
+                    <div className="field" style={{display:"grid",gap:6}}>
+                      <strong>نظام اللعب الحالي: فريق ضد فريق</strong>
+                      <span className="admin-muted">المحرك العام يدعم حالياً فريقين. مثال: الفريق الأزرق ضد الفريق الأخضر، ويختار المضيف الفائز بعد كشف الإجابة.</span>
+                    </div>
                   </section>
                   <section className="session-box" style={{display:"grid",gap:12,border:"1px solid rgba(255,255,255,.12)"}}>
                     <h3>03 · الوقت والجولات والنقاط</h3>
