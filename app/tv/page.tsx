@@ -22,7 +22,8 @@ export default function TVPage() {
   const [paragraphElevenSeconds, setParagraphElevenSeconds] = useState(0);
   const [paragraphThreeSeconds, setParagraphThreeSeconds] = useState(0);
   const [paragraphFiveSeconds, setParagraphFiveSeconds] = useState(0);
-  const [paragraphSevenSeconds, setParagraphSevenSeconds] = useState(0);\n  const [customParagraphSeconds, setCustomParagraphSeconds] = useState(0);
+  const [paragraphSevenSeconds, setParagraphSevenSeconds] = useState(0);
+  const [customParagraphSeconds, setCustomParagraphSeconds] = useState(0);
   const [introStage, setIntroStage] = useState<"versus" | "board" | null>(null);
   const introStarted = useRef(false);
   const introFinished = useRef(false);
