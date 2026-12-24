@@ -165,7 +165,7 @@ export default function CustomContentEditor() {
         <textarea className="field" rows={2} value={itemAnswer} maxLength={1000} onChange={event => setItemAnswer(event.target.value)} placeholder="تظهر بعد كشف المضيف" />
         <label className="field-label">اختيار صورة أو فيديو من ألبوم الآيفون</label>
         <input className="field" type="file" accept="image/*,video/*" disabled={uploading || saving} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file); event.currentTarget.value = ""; }} />
-        <p className="admin-muted">{uploading ? "جارٍ رفع الملف..." : pendingMedia ? (pendingMedia.type === "video" ? "تم تجهيز الفيديو" : "تم تجهيز الصورة") : "الصور حتى 15MB والفيديو حتى 100MB."}</p>
+        <p className="admin-muted">{uploading ? "جارٍ رفع الملف..." : pendingMedia ? (pendingMedia.type === "video" ? "تم تجهيز الفيديو" : "تم تجهيز الصورة") : "الصور حتى 15MB والفيديو حتى 50MB."}</p>
         <button type="submit" className="primary" disabled={uploading || saving || (!itemText.trim() && !pendingMedia)}>إضافة العنصر</button>
       </form>
       <h3 className="admin-content-list-title">محتوى الفئة ({active.items.length})</h3>
