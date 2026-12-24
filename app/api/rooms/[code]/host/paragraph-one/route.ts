@@ -34,6 +34,7 @@ function choose<T>(items: T[]): T | null {
   return items.length ? items[Math.floor(Math.random() * items.length)] : null;
 }
 function remaining(game: AnyState) {
+  if (game.paused) return Math.max(0, Math.ceil((Number(game.remainingMs) || 0) / 1000));
   if (!game.deadlineAt) return Number(game.teamTimes?.[game.activeTeamId] || 0);
   return Math.max(0, Math.ceil((new Date(game.deadlineAt).getTime() - Date.now()) / 1000));
 }
@@ -59,6 +60,8 @@ function nextQuestion(questions: PictureQuestion[], usedIds: string[], currentId
 function activateTeam(game: AnyState, teamId: string) {
   game.activeTeamId = teamId;
   const seconds = Number(game.teamTimes?.[teamId] ?? 40);
+  game.paused = false;
+  game.remainingMs = null;
   game.deadlineAt = new Date(Date.now() + seconds * 1000).toISOString();
 }
 function finishIfOneLeft(game: AnyState) {
@@ -153,7 +156,17 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const secondsLeft = remaining(game);
       game.teamTimes = { ...(game.teamTimes || {}), [activeTeamId]: secondsLeft };
 
-      if (body.action === "correct") {
+      if (body.action === "pause") {
+        if (game.paused) return NextResponse.json({ error: "الوقت متوقف بالفعل." }, { status: 409 });
+        game.paused = true;
+        game.remainingMs = secondsLeft * 1000;
+        game.deadlineAt = null;
+      } else if (body.action === "resume") {
+        if (!game.paused) return NextResponse.json({ error: "الوقت يعمل بالفعل." }, { status: 409 });
+        game.paused = false;
+        game.deadlineAt = new Date(Date.now() + secondsLeft * 1000).toISOString();
+        game.remainingMs = null;
+      } else if (body.action === "correct") {
         if (secondsLeft <= 0) return NextResponse.json({ error: "انتهى وقت الفريق. سجّل انتهاء الوقت أولاً." }, { status: 409 });
         const contentRow = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 1).maybeSingle();
         if (contentRow.error) throw contentRow.error;
