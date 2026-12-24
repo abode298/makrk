@@ -73,6 +73,20 @@ export default function CustomContentEditor() {
   }
 
   async function uploadFile(file: File, replaceItemId?: string) {
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    const limit = (isVideo ? 50 : 15) * 1024 * 1024;
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    if (!isVideo && !isImage) {
+      setError("نوع الملف غير مدعوم. اختر صورة أو فيديو.");
+      setNotice("");
+      return;
+    }
+    if (file.size > limit) {
+      setError(`حجم الملف ${sizeMb} MB، والحد الأقصى المسموح ${isVideo ? "50" : "15"} MB. اختر ملفاً أصغر.`);
+      setNotice("");
+      return;
+    }
     setUploading(true); setError(""); setNotice("");
     try {
       const access = await token();
