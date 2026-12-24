@@ -57,7 +57,7 @@ export default function TVPage() {
       }
     };
     load();
-    const timer = window.setInterval(load, 2500);
+    const timer = window.setInterval(load, 1000);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
@@ -150,12 +150,14 @@ export default function TVPage() {
 
   useEffect(() => {
     const deadlineAt = gameState?.paragraphOne?.deadlineAt;
-    if (!deadlineAt || gameState?.paragraphOne?.status !== "playing") { setParagraphOneSeconds(0); return; }
+    const game = gameState?.paragraphOne;
+    if (game?.paused) { setParagraphOneSeconds(Math.max(0, Math.ceil((Number(game.remainingMs) || 0) / 1000))); return; }
+    if (!deadlineAt || game?.status !== "playing") { setParagraphOneSeconds(0); return; }
     const update = () => setParagraphOneSeconds(Math.max(0, Math.ceil((new Date(deadlineAt).getTime() - Date.now()) / 1000)));
     update();
     const timer = window.setInterval(update, 250);
     return () => window.clearInterval(timer);
-  }, [gameState?.paragraphOne?.deadlineAt, gameState?.paragraphOne?.status]);
+  }, [gameState?.paragraphOne?.deadlineAt, gameState?.paragraphOne?.status, gameState?.paragraphOne?.paused, gameState?.paragraphOne?.remainingMs]);
 
   useEffect(() => {
     const game = gameState?.paragraphEleven;
@@ -238,7 +240,7 @@ export default function TVPage() {
             <h2>شف الوقت ينقص ويزيد</h2>
             <p>الفريق الحالي: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.activeTeamId)?.name || "—"}</p>
             <div className="tv-code" style={{fontSize:34,marginTop:12}}>{paragraphOneSeconds} ثانية</div>
-            {gameState.paragraphOne.currentQuestion?.imageUrl ? <img src={gameState.paragraphOne.currentQuestion.imageUrl} alt="صورة التحدي" style={{display:"block",width:"100%",maxHeight:"48vh",objectFit:"contain",borderRadius:16,margin:"18px auto",background:"rgba(0,0,0,.2)"}} /> : <p>بانتظار الصورة...</p>}
+            {gameState.paragraphOne.currentQuestion?.imageUrl ? <img src={gameState.paragraphOne.currentQuestion.imageUrl} alt="صورة التحدي" onError={e => { e.currentTarget.style.display = "none"; const fallback = e.currentTarget.nextElementSibling as HTMLElement | null; if (fallback) fallback.style.display = "block"; }} style={{display:"block",width:"100%",maxHeight:"48vh",objectFit:"contain",borderRadius:16,margin:"18px auto",background:"rgba(0,0,0,.2)"}} /> : null}<p style={{display:gameState.paragraphOne.currentQuestion?.imageUrl ? "none" : "block"}}>بانتظار الصورة...</p><p style={{display:"none"}}>تعذر تحميل الصورة. راجع رابط الصورة من لوحة الإدارة.</p>
             {gameState.paragraphOne.currentQuestion?.categoryName ? <p>{gameState.paragraphOne.currentQuestion.categoryName}</p> : null}
             {gameState.paragraphOne.status==="paragraph_complete" ? <p className="tv-waiting">الفائز: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.winnerTeamId)?.name || "—"}</p> : <p className="tv-waiting">جاوبوا قبل انتهاء الوقت!</p>}
           </section> : null}
