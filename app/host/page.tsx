@@ -108,7 +108,7 @@ export default function HostPage() {
   const matchWinnerIds = room?.settings?.gameState?.matchWinnerTeamIds || (room?.settings?.gameState?.matchWinnerTeamId ? [room.settings.gameState.matchWinnerTeamId] : []);
   const matchWinnerNames = teams.filter(team => matchWinnerIds.includes(team.id)).map(team => team.name);
   const matchComplete = Boolean(room?.settings?.gameState?.matchComplete || matchWinnerIds.length);
-  const teamsReady = teams.length === 2 && teams.every(team => team.players.length >= 1);
+  const teamsReady = teams.length === 2;
   const allTeamsFull = teams.length === 2 && teams.every(team => team.players.length === team.capacity);
   const incompleteTeams = teams.filter(team => team.players.length < team.capacity);
   const incompleteTeamNames = incompleteTeams.map(team => `${team.name} (${team.players.length}/${team.capacity})`);
