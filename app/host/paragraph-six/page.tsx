@@ -13,7 +13,7 @@ export default function ParagraphSixHostPage(){
  <div className="session-box"><p>الجولة {game.roundIndex+1} من 3 — {round?.title}</p><h2 style={{fontSize:26}}>{game.status==="clue_question"?q?.prompt:game.status==="round_complete"?"انتهت الجولة":"انتهت الفقرة"}</h2>
  {game.status==="clue_question"&&<><p>القرينة {game.questionIndex+1} من 3</p></>}{game.status==="round_complete"&&<><p className="eyebrow">الجواب النهائي المخفي</p><h2>{round?.finalAnswer}</h2><p>نقاط الجولة: {round?.points}</p></>}
  
- <h3>القرائن التي ظهرت</h3>{game.revealedClues?.length?game.revealedClues.map((c:any,i:number)=><p key={i}>{i+1}. {c.answer}</p>):<p className="muted">لم تظهر قرائن بعد.</p>}
+ 
  {game.buzz?<div style={{padding:14,border:"1px solid var(--cyan)",borderRadius:12,marginTop:14}}><strong>أول من ضغط الجرس</strong><h2>{game.buzz.playerName}</h2><p>{game.buzz.teamName}</p></div>:<p className="muted">بانتظار ضغط أحد اللاعبين على الجرس.</p>}
  <div className="tv-teams" style={{marginTop:16}}>{Object.entries(game.scores||{}).map(([id,score]:any)=><div className="tv-team" key={id}><strong>{game.history?.find((h:any)=>h.teamId===id)?.teamName||game.buzz?.teamName||"الفريق"}</strong><span>{score} نقطة</span></div>)}</div>
  {game.lastMessage&&<p className="muted">{game.lastMessage}</p>}</div>
