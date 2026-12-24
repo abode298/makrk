@@ -40,15 +40,16 @@ export default function ParagraphOneHostPage() {
   }, [code, token]);
 
   useEffect(() => {
+    if (game?.paused) { setSeconds(Math.max(0, Math.ceil((Number(game.remainingMs) || 0) / 1000))); return; }
     if (!game?.deadlineAt || game.status !== "playing") { setSeconds(0); return; }
     const update = () => setSeconds(Math.max(0, Math.ceil((new Date(game.deadlineAt).getTime() - Date.now()) / 1000)));
     update();
     const timer = window.setInterval(update, 200);
     return () => window.clearInterval(timer);
-  }, [game?.deadlineAt, game?.status]);
+  }, [game?.deadlineAt, game?.status, game?.paused, game?.remainingMs]);
 
   useEffect(() => {
-    if (!game || game.status !== "playing" || seconds > 0 || busy || timeoutSent.current) return;
+    if (!game || game.status !== "playing" || game.paused || seconds > 0 || busy || timeoutSent.current) return;
     timeoutSent.current = true;
     void action("timeout");
   }, [seconds, game?.status, busy]);
@@ -100,9 +101,11 @@ export default function ParagraphOneHostPage() {
             {game.currentQuestion?.imageUrl ? <img src={game.currentQuestion.imageUrl} alt="الصورة المعروضة للاعبين" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 16, margin: "22px auto", background: "rgba(0,0,0,.2)" }} /> : <p className="error-message">لا توجد صورة معروضة.</p>}
             <p className="muted">الفئة: {game.currentQuestion?.categoryName || "—"}</p>
             
+            <p className="muted">{game.paused ? "المؤقت متوقف مؤقتاً." : "المؤقت يعمل."}</p>
             <div className="actions" style={{ marginTop: 18 }}>
-              <button className="primary" disabled={busy || seconds <= 0} onClick={() => action("correct")}>انتقال للفريق التالي</button>
-              <button className="secondary" disabled={busy || seconds <= 0} onClick={() => action("skip")}>تخطي −3 ثوانٍ</button>
+              <button className="secondary" disabled={busy || (!game.paused && seconds <= 0)} onClick={() => action(game.paused ? "resume" : "pause")}>{game.paused ? "استئناف الوقت ▶" : "إيقاف مؤقت ⏸"}</button>
+              <button className="primary" disabled={busy || game.paused || seconds <= 0} onClick={() => action("correct")}>انتقال للفريق التالي</button>
+              <button className="secondary" disabled={busy || game.paused || seconds <= 0} onClick={() => action("skip")}>تخطي −3 ثوانٍ</button>
             </div>
           </> : <div style={{ marginTop: 18 }}>
             <h2>الفائز بالفقرة: {winner?.name || "—"}</h2>
