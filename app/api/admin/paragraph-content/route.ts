@@ -80,6 +80,17 @@ export async function PUT(request: NextRequest) {
               !Number.isInteger(Number(a.timeLimit)) || Number(a.timeLimit) < 1 || Number(a.timeLimit) > 600 ||
               (a.imageUrl !== undefined && (typeof a.imageUrl !== "string" || a.imageUrl.length > 2000)))))
         return NextResponse.json({ error: "كل فئة تحتاج خمسة تحديات مكتملة، ويمكن إرفاق صورة بكل تحدٍ." }, { status: 400 });
+    } else if (paragraphNumber === 5) {
+      if (!Array.isArray(content.categories) ||
+          content.categories.some((category: any) =>
+            typeof category.id !== "string" || !category.id.trim() ||
+            typeof category.name !== "string" || !category.name.trim() || category.name.length > 80 ||
+            !Array.isArray(category.questions) ||
+            (category.questions.length !== 0 && category.questions.length !== 5) ||
+            category.questions.some((word: any) =>
+              typeof word.id !== "string" || !word.id.trim() ||
+              typeof word.answer !== "string" || !word.answer.trim() || word.answer.length > 100)))
+        return NextResponse.json({ error: "كل فئة يجب أن تحتوي على خمس كلمات بالضبط، أو تكون فارغة أثناء تجهيزها." }, { status: 400 });
     } else if (paragraphNumber === 6) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
