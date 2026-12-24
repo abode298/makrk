@@ -53,7 +53,7 @@ export default function ParagraphFiveEditor() {
 
   useEffect(() => {
     setWords(Array.from({ length: 5 }, (_, i) => String(activeCategory?.questions?.[i]?.answer || activeCategory?.questions?.[i]?.prompt || "")));
-  }, [selectedCategory]);
+  }, [selectedCategory, content.categories]);
 
   async function save(next: Content) {
     setSaving(true); setError(""); setNotice("");
