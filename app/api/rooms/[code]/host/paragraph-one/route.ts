@@ -202,7 +202,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
     gameState.paragraphOne = game;
     const resultState = recordParagraphResult(gameState, 1, game, Number(settings.winTarget) || 5);
     settings.gameState = resultState;
-    const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings }).eq("id", room.id).eq("settings", room.settings).select("id").maybeSingle();
+    const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings }).eq("id", room.id).select("id").maybeSingle();
     if (updateError) throw updateError;
     if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, game });
