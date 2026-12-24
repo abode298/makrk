@@ -76,8 +76,6 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (playersError) throw playersError;
       if (!teams || teams.length !== 2)
         return NextResponse.json({ error: "يجب أن تحتوي الجلسة على فريقين بالضبط." }, { status: 409 });
-      if (teams.some(team => (players || []).filter(player => player.team_id === team.id).length < 1))
-        return NextResponse.json({ error: "يجب وجود لاعب واحد على الأقل في كل فريق قبل بدء المباراة." }, { status: 409 });
       const { data: customParagraphRows, error: customParagraphError } = await supabase
         .from("game_paragraphs")
         .select("id,title,position,content,rules")
