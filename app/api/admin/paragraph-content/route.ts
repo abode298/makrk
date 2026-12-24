@@ -95,9 +95,9 @@ export async function PUT(request: NextRequest) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
             !Array.isArray(c.rounds) || c.rounds.length !== 3 || c.rounds.some((r: any) =>
-              !Array.isArray(r.questions) || !r.questions.length || r.questions.some((q: any) => !q.prompt?.trim() || !q.answer?.trim()) ||
+              !Array.isArray(r.questions) || r.questions.length !== 3 || r.questions.some((q: any) => typeof q.prompt !== "string" || !q.prompt.trim()) ||
               !r.finalAnswer?.trim() || !Number.isInteger(Number(r.points)) || Number(r.points) < 1)))
-        return NextResponse.json({ error: "كل فئة تحتاج ثلاث جولات مكتملة مع القرائن والجواب النهائي والنقاط." }, { status: 400 });
+        return NextResponse.json({ error: "كل فئة تحتاج ثلاث جولات، وفي كل جولة ثلاثة أسئلة مكتملة مع الجواب النهائي والنقاط." }, { status: 400 });
     } else if (paragraphNumber === 7) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
