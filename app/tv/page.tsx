@@ -9,6 +9,7 @@ type GameState = { phase: string; currentParagraph: number; currentRound: number
 
 export default function TVPage() {
   const [code, setCode] = useState("");
+  const [codeDraft, setCodeDraft] = useState("");
   const [roomName, setRoomName] = useState("");
   const [roomStatus, setRoomStatus] = useState("waiting");
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -277,7 +278,12 @@ export default function TVPage() {
           </div>
           <p className="tv-waiting">بانتظار المضيف لبدء اللعبة</p>
         </>}
-      </> : <p>افتح شاشة التلفزيون من لوحة المضيف بعد إنشاء جلسة.</p>}
+      </> : <form onSubmit={(event) => { event.preventDefault(); const value = codeDraft.trim().toUpperCase(); if (value) window.location.href = `/tv?code=${encodeURIComponent(value)}`; }} style={{display:"grid",gap:12,maxWidth:420,margin:"24px auto",width:"100%"}}>
+        <p>اكتب رمز الجلسة لفتح شاشة العرض، وليس رابط دخول اللاعبين.</p>
+        <label htmlFor="tv-room-code" className="field-label">رمز الجلسة</label>
+        <input id="tv-room-code" className="field code-input" value={codeDraft} onChange={event=>setCodeDraft(event.target.value.toUpperCase())} placeholder="MK-XXXX" maxLength={7} />
+        <button className="primary" type="submit" disabled={!codeDraft.trim()}>فتح شاشة العرض ←</button>
+      </form>}
       {error && <small>{error}</small>}
     </div>
     <section className="tv-match-scoreboard" dir="rtl" aria-label="نتيجة المباراة والفقرات">
