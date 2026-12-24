@@ -76,18 +76,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (playersError) throw playersError;
       if (!teams || teams.length !== 2)
         return NextResponse.json({ error: "يجب أن تحتوي الجلسة على فريقين بالضبط." }, { status: 409 });
-      if (teams.some(team => (players || []).filter(player => player.team_id === team.id).length < 2))
-        return NextResponse.json({ error: "يجب وجود لاعبين على الأقل في كل فريق قبل بدء المباراة." }, { status: 409 });
-      const incompleteTeams = teams.filter(team =>
-        (players || []).filter(player => player.team_id === team.id).length !== team.capacity
-      );
-      if (incompleteTeams.length) {
-        const names = incompleteTeams.map(team => team.name).join("، ");
-        return NextResponse.json({
-          error: `لا يمكن بدء اللعبة قبل اكتمال جميع الفرق. الفرق غير المكتملة: ${names}.`
-        }, { status: 409 });
-      }
-
+      if (teams.some(team => (players || []).filter(player => player.team_id === team.id).length < 1))
+        return NextResponse.json({ error: "يجب وجود لاعب واحد على الأقل في كل فريق قبل بدء المباراة." }, { status: 409 });
       const { data: customParagraphRows, error: customParagraphError } = await supabase
         .from("game_paragraphs")
         .select("id,title,position,content,rules")
