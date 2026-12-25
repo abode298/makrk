@@ -21,7 +21,7 @@ export default function ParagraphTwoHostPage() {
     setCode(c);setToken(t);
     if(c&&t)load(c,t).catch(e=>setError(e.message));else setError("افتح الصفحة من لوحة المضيف.");
   },[]);
-  useEffect(()=>{if(!code||!token)return;const id=setInterval(()=>load().catch(e=>setError(e.message)),1200);return()=>clearInterval(id);},[code,token]);
+  useEffect(()=>{if(!code||!token)return;const id=setInterval(()=>load().catch(e=>setError(e.message)),500);return()=>clearInterval(id);},[code,token]);
   async function action(name:string){
     setBusy(true);setError("");setNotice("");
     try{
