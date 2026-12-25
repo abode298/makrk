@@ -43,7 +43,7 @@ export default function PlayPage(){
   },1000);
   return()=>window.clearInterval(timer);
  },[game?.status,code,token]);
- useEffect(()=>{if(!code||!token||game?.status==="spectating")return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),1100);return()=>window.clearInterval(timer);},[code,token,game?.status]);
+ useEffect(()=>{if(!code||!token||game?.status==="spectating")return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),500);return()=>window.clearInterval(timer);},[code,token,game?.status]);
  useEffect(()=>{
   if(game?.paused){setSeconds(Math.ceil((Number(game.remainingMs)||0)/1000));return;}
   if(!game?.deadlineAt){setSeconds(30);return;}
