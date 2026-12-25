@@ -35,7 +35,7 @@ export default function ParagraphOneHostPage() {
 
   useEffect(() => {
     if (!code || !token) return;
-    const timer = window.setInterval(() => load().catch(e => setError(e.message)), 900);
+    const timer = window.setInterval(() => load().catch(e => setError(e.message)), 500);
     return () => window.clearInterval(timer);
   }, [code, token]);
 
