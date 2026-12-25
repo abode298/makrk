@@ -99,6 +99,7 @@ export default function ParagraphOneHostPage() {
               <div style={{ height: "100%", width: (Math.min(100, Math.max(0, (seconds / Math.max(1, Number(game.teamSeconds) || 40)) * 100))) + "%", background: seconds <= 10 ? "#ff6868" : "#55d6c2", transition: "width .2s" }} />
             </div>
             {game.currentQuestion?.imageUrl ? <img src={game.currentQuestion.imageUrl} alt="الصورة المعروضة للاعبين" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 16, margin: "22px auto", background: "rgba(0,0,0,.2)" }} /> : <p className="error-message">لا توجد صورة معروضة.</p>}
+            <div style={{ margin: "10px 0 14px", padding: "12px 14px", borderRadius: 12, background: "rgba(85,214,194,.10)", border: "1px solid rgba(85,214,194,.28)" }}><small style={{ display: "block", opacity: .75, marginBottom: 4 }}>اسم الصورة — يظهر للمضيف فقط</small><strong style={{ fontSize: 18 }}>{game.currentQuestion?.answer || "لم يُضف اسم لهذه الصورة بعد"}</strong></div>
             <p className="muted">الفئة: {game.currentQuestion?.categoryName || "—"}</p>
             
             <p className="muted">{game.paused ? "المؤقت متوقف مؤقتاً." : "المؤقت يعمل."}</p>
