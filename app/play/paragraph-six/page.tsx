@@ -5,7 +5,7 @@ export default function ParagraphSixPlayerPage(){
  const[code,setCode]=useState(""),[token,setToken]=useState(""),[data,setData]=useState<any>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[now,setNow]=useState(Date.now());
  async function load(c=code,t=token){if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/paragraph-six`,{headers:{"x-player-token":t},cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error||"تعذر تحميل الفقرة.");setData(j);}
  useEffect(()=>{const c=new URLSearchParams(location.search).get("code")?.toUpperCase()||"";let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}setCode(c);setToken(t);if(c&&t)load(c,t).catch(e=>setError(e.message));else setError("ارجع لصفحة الانضمام وسجّل دخولك.");},[]);
- useEffect(()=>{if(!code||!token)return;const id=setInterval(()=>load().catch(e=>setError(e.message)),700);return()=>clearInterval(id);},[code,token]);
+ useEffect(()=>{if(!code||!token)return;const id=setInterval(()=>load().catch(e=>setError(e.message)),500);return()=>clearInterval(id);},[code,token]);
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),200);return()=>clearInterval(id);},[]);
  async function buzz(){setBusy(true);setError("");try{const r=await fetch(`/api/rooms/${encodeURIComponent(code)}/player/paragraph-six`,{method:"POST",headers:{"x-player-token":token}});const j=await r.json();if(!r.ok)throw new Error(j.error||"تعذر الضغط.");await load();}catch(e){setError(e instanceof Error?e.message:"تعذر الضغط.");}finally{setBusy(false);}}
  const g=data?.game,teamId=data?.player?.teamId,lockUntil=Number(g?.lockedUntilByTeam?.[teamId]||0),locked=lockUntil>now;
