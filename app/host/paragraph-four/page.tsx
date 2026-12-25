@@ -44,7 +44,7 @@ export default function ParagraphFourHostPage() {
     <section className="panel">
       <span className="eyebrow">PARAGRAPH 04 · THE CODE</span><h1>إدارة فقرة الشفرة</h1>
       {!code||!token?<p className="error-message">{error||"صلاحية المضيف غير متاحة."}</p>:!game?
-        <><p className="muted">أضف خمس كلمات سرية على الأقل من إدارة الفقرة، ثم ابدأ.</p><button className="primary" disabled={busy} onClick={()=>action("start")}><button className="secondary" style={{marginTop:10}} disabled={busy||!token} onClick={()=>action("force_start")}>ابدأ غصب للتجربة ←</button>{busy?"جارٍ التجهيز...":"ابدأ الشفرة ←"}</button></>:
+        <><p className="muted">أضف خمس كلمات سرية على الأقل من إدارة الفقرة، ثم ابدأ.</p><button className="primary" disabled={busy} onClick={()=>action("start")}>{busy?"جارٍ التجهيز...":"ابدأ الشفرة ←"}</button><button className="secondary" style={{marginTop:10}} disabled={busy||!token} onClick={()=>action("force_start")}>ابدأ غصب للتجربة ←</button></>:
         <>
           <div className="session-box">
             <span className="eyebrow">الكلمة السرية — للمضيف فقط</span><h2 style={{fontSize:30}}>{game.word?.answer}</h2>
