@@ -19,7 +19,7 @@ export default function ParagraphFourHostPage() {
     setCode(c);setToken(t); if(c&&t)load(c,t).catch(e=>setError(e.message));
     else setError("تعذر العثور على صلاحية المضيف. افتح الصفحة من لوحة المضيف.");
   },[]);
-  useEffect(()=>{if(!code||!token)return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),1200);return()=>window.clearInterval(timer);},[code,token]);
+  useEffect(()=>{if(!code||!token)return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),500);return()=>window.clearInterval(timer);},[code,token]);
   useEffect(()=>{
     if(game?.paused){setSeconds(Math.ceil((Number(game.remainingMs)||0)/1000));return;}
     if(!game?.deadlineAt){setSeconds(30);return;}
