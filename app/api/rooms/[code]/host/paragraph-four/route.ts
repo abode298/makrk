@@ -63,6 +63,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
     if ("error" in auth) return auth.error;
     const { supabase, room } = auth;
     const body = await request.json();
+const forceStart = body.action === "force_start";
+if (forceStart) body.action = "start";
     const settings: AnyState = { ...(room.settings || {}) };
     let gameState: AnyState = { ...(settings.gameState || {}) };
     if (body.action === "start" && gameState.matchComplete) return NextResponse.json({ error: "انتهت المباراة بالفعل." }, { status: 409 });
@@ -79,8 +81,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (teamsError) throw teamsError;
       if (playersError) throw playersError;
       if (!teams || teams.length !== 2) return NextResponse.json({ error: "تحتاج الفقرة إلى فريقين بالضبط." }, { status: 409 });
-      const participants = makeParticipants(teams, players || []);
-      if (participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يكون في كل فريق لاعب واحد على الأقل." }, { status: 409 });
+      const participants = makeParticipants(teams, players || []).map((item:any,index:number)=>item|| (forceStart?{teamId:teams[index].id,teamName:teams[index].name,playerId:`test-${teams[index].id}`,playerName:"لاعب تجريبي"}:null));
+      if (!forceStart && participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يكون في كل فريق لاعب واحد على الأقل." }, { status: 409 });
       type ParagraphFourCategory = { id: string; name?: string; questions: Array<{ id?: string; prompt?: string; answer?: string }> };
       const categories: ParagraphFourCategory[] = Array.isArray(contentRow?.content?.categories) ? contentRow.content.categories.filter((category: any) => Array.isArray(category.questions) && category.questions.filter((q: any) => String(q.answer || q.prompt || "").trim()).length === 5) : [];
       const category: ParagraphFourCategory | null = pick<ParagraphFourCategory>(categories);
@@ -91,7 +93,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const clueSeconds = Math.min(300, Math.max(5, Number(timing.clueSeconds) || 30));
       const guessSeconds = Math.min(300, Math.max(5, Number(timing.guessSeconds) || 30));
       game = {
-        round: 1, categoryId: String(category.id), categoryName: String(category.name || ""), wins: Object.fromEntries(participants.map((participant: any) => [String(participant.teamId), 0])), usedWordIds: [firstWord.id], word: firstWord,
+        forceStart: Boolean(forceStart), round: 1, categoryId: String(category.id), categoryName: String(category.name || ""), wins: Object.fromEntries(participants.map((participant: any) => [String(participant.teamId), 0])), usedWordIds: [firstWord.id], word: firstWord,
         participants, activeTeamIndex: 0, turnStartedAt: new Date().toISOString(),
         deadlineAt: deadline(clueSeconds), paused: false, remainingMs: clueSeconds * 1000, clueSeconds, guessSeconds,
         draft: "", submittedClue: null, visibleClue: "", clueNumber: 1,
@@ -152,7 +154,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
             const candidates = wordsFrom({ categories: (contentRow?.content?.categories || []).filter((category: any) => String(category.id) === String(game.categoryId)) }).filter(word => !used.has(word.id));
             const nextWord = pick(candidates);
             if (!nextWord) return NextResponse.json({ error: "نفدت الكلمات السرية غير المستخدمة. أضف كلمات جديدة." }, { status: 409 });
-            const participants = makeParticipants(teams || [], players || []);
+            const participants = makeParticipants(teams || [], players || []).map((item:any,index:number)=>item|| (game.forceStart?{teamId:teams[index].id,teamName:teams[index].name,playerId:`test-${teams[index].id}`,playerName:"لاعب تجريبي"}:null));
             if (participants.some(item => !item)) return NextResponse.json({ error: "يجب أن يبقى في كل فريق لاعب واحد على الأقل." }, { status: 409 });
             game.round += 1; game.word = nextWord; game.usedWordIds = [...(game.usedWordIds || []), nextWord.id];
             game.participants = participants; game.activeTeamIndex = nextIndex;
