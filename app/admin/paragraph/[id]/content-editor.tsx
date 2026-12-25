@@ -146,6 +146,15 @@ export default function ParagraphOneEditor() {
     if (await save(next)) await deleteStoredImage(picture.imageUrl);
   }
 
+  async function savePictureText(picture: Picture, answer: string) {
+    if (!active) return;
+    const next = { categories: content.categories.map(category => category.id === active.id ? {
+      ...category,
+      questions: category.questions.map(item => item.id === picture.id ? { ...item, answer } : item)
+    } : category) };
+    await save(next);
+  }
+
   async function renameCategory() {
     if (!active || !editCategoryName.trim()) return;
     if (await save({ categories: content.categories.map(category => category.id === active.id ? { ...category, name: editCategoryName.trim() } : category) })) setEditingCategory(false);
@@ -222,6 +231,17 @@ export default function ParagraphOneEditor() {
               <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={uploading || saving} style={{ display: "none" }} onChange={event => { void replacePicture(picture, event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
             </label>
           </div> : <p className="admin-muted">لا توجد صورة مضافة.</p>}
+          <div style={{ marginTop: 12 }}>
+            <label className="field-label" htmlFor={`picture-answer-${picture.id}`}>اسم الصورة أو النص الخاص بها (يظهر للمضيف فقط)</label>
+            <textarea id={`picture-answer-${picture.id}`} className="field" rows={2} maxLength={1000}
+              value={picture.answer || ""}
+              disabled={saving || uploading}
+              placeholder="اكتب اسم الصورة أو المعلومة التي تريد أن تظهر للمضيف..."
+              onChange={event => setContent(current => ({ ...current, categories: current.categories.map(category => category.id === active.id ? { ...category, questions: category.questions.map(item => item.id === picture.id ? { ...item, answer: event.target.value } : item) } : category) }))}
+            />
+            <button type="button" className="secondary" disabled={saving || uploading}
+              onClick={() => void savePictureText(picture, picture.answer || "")}>حفظ نص هذه الصورة</button>
+          </div>
         </article>)}
       </div> : <p className="admin-muted">ما أضفت صوراً لهذه الفئة بعد.</p>}
     </> : null}
