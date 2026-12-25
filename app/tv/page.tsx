@@ -57,7 +57,7 @@ export default function TVPage() {
       }
     };
     load();
-    const timer = window.setInterval(load, 1000);
+    const timer = window.setInterval(load, 400);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
