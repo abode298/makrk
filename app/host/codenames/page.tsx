@@ -20,7 +20,7 @@ export default function CodenamesHost() {
     setTeams(d.teams||[]);setCategoryId(v=>v||d.categories?.[0]?.id||"");setGame(d.game);
   },[code,id,token]);
   useEffect(()=>{const p=new URLSearchParams(location.search),c=(p.get("code")||"").toUpperCase(),i=p.get("id")||"";setCode(c);setId(i);setToken(sessionStorage.getItem(`makrk-host-${c}`)||"");},[]);
-  useEffect(()=>{if(!code||!token)return;void load().catch(e=>setError(e.message));const t=setInterval(()=>void load().catch(e=>setError(e.message)),1800);return()=>clearInterval(t);},[code,token,load]);
+  useEffect(()=>{if(!code||!token)return;void load().catch(e=>setError(e.message));const t=setInterval(()=>void load().catch(e=>setError(e.message)),600);return()=>clearInterval(t);},[code,token,load]);
   async function act(action:string,extra:any={}){setBusy(true);setError("");try{const r=await fetch(`/api/rooms/${encodeURIComponent(code)}/host/codenames`,{method:"PATCH",headers:{"Content-Type":"application/json","x-host-token":token},body:JSON.stringify({action,builtin,paragraphId:id,categoryId,...extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تنفيذ الأمر");setGame(d.game||null);}catch(e){setError(e instanceof Error?e.message:"حدث خطأ");}finally{setBusy(false);}}
   const current=game?.teams?.find(t=>t.id===game.currentTeamId);const colors:any={};if(game?.teams?.[0]){colors[game.teams[0].id]="#3288ff";colors[game.teams[1]?.id||""]="#20b56b";}
   const ready=builtin?words.length>=25:categories.some(c=>c.id===categoryId&&c.itemCount>=25);
