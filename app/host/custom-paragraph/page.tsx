@@ -120,7 +120,7 @@ export default function CustomParagraphHostPage() {
   if (loading) return <main className="subpage"><section className="panel"><p>جارٍ تحميل الفقرة...</p></section></main>;
 
   return <main className="subpage">
-    <header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href={`/host?code=${encodeURIComponent(code)}`} className="back">لوحة المضيف ←</Link></header>
+    <header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href={`/host?code=${encodeURIComponent(code)}#paragraph-selection`} className="back">لوحة المضيف ←</Link></header>
     <section className="panel">
       <span className="eyebrow">CUSTOM PARAGRAPH</span>
       <h1>{paragraph?.title || game?.title || "إدارة فقرة إضافية"}</h1>
@@ -140,7 +140,7 @@ export default function CustomParagraphHostPage() {
         <p>{game.message}</p>
         <div className="tv-teams">{teams.map(team => <div className="tv-team" key={team.id}><strong>{team.name}</strong><span>{game.scores?.[team.id] || 0} نقطة</span></div>)}</div>
         <p className="muted">تم احتساب نتيجة هذه الفقرة ضمن نتيجة المباراة.</p>
-        <Link className="secondary" href={`/host?code=${encodeURIComponent(code)}`}>العودة إلى لوحة المضيف</Link>
+        <Link className="secondary" href={`/host?code=${encodeURIComponent(code)}#paragraph-selection`}>العودة إلى لوحة المضيف</Link>
       </div> : item ? <>
         <div className="session-box">
           <span className="eyebrow">{game.categoryName} · العنصر {game.itemIndex + 1} من {game.items.length}</span>
