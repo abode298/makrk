@@ -262,10 +262,11 @@ export default function TVPage() {
   const matchComplete = Boolean((gameState as any)?.matchComplete || matchWinnerTeams.length);
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
-    {wrongAnswerFlash ? <div role="alert" dir="rtl" style={{position:"fixed",inset:0,zIndex:1000,display:"grid",placeItems:"center",padding:24,background:"rgba(0,0,0,.72)",backdropFilter:"blur(5px)"}}>
-      <div style={{width:"min(720px,92vw)",padding:"clamp(28px,6vw,64px)",borderRadius:28,textAlign:"center",background:"linear-gradient(145deg,#3b1010,#170909)",border:"3px solid #ff5555",boxShadow:"0 24px 90px rgba(0,0,0,.55)"}}>
-        <div style={{fontSize:"clamp(52px,10vw,100px)",lineHeight:1,marginBottom:18}}>✕</div>
-        <h2 style={{fontSize:"clamp(38px,7vw,76px)",fontWeight:1000,color:"#fff",margin:0}}>الإجابة غلط!</h2>
+    {wrongAnswerFlash ? <div role="alert" dir="rtl" style={{position:"fixed",inset:0,zIndex:1000,display:"grid",placeItems:"center",padding:24,background:"rgba(0,0,0,.78)",backdropFilter:"blur(7px)"}}>
+      <style>{`@keyframes makrkWrongPop{0%{opacity:0;transform:scale(.55) rotate(-5deg)}65%{opacity:1;transform:scale(1.08) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0)}}@keyframes makrkWrongShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}`}</style>
+      <div style={{width:"min(720px,92vw)",padding:"clamp(28px,6vw,64px)",borderRadius:28,textAlign:"center",background:"linear-gradient(145deg,#641414,#170909)",border:"4px solid #ff5555",boxShadow:"0 24px 90px rgba(0,0,0,.65)",animation:"makrkWrongPop .42s cubic-bezier(.2,.9,.25,1.2) both, makrkWrongShake .38s .42s ease-in-out"}}>
+        <div style={{fontSize:"clamp(58px,11vw,112px)",lineHeight:1,marginBottom:18}}>✕</div>
+        <h2 style={{fontSize:"clamp(42px,8vw,82px)",fontWeight:1000,color:"#fff",margin:0}}>الإجابة غلط!</h2>
       </div>
     </div> : null}
     {introStage ? <div className={`tv-game-intro ${introStage === "board" ? "tv-game-intro-board" : "tv-game-intro-versus"}`} dir="rtl">
