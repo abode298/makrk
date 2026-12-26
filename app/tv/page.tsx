@@ -31,7 +31,7 @@ export default function TVPage() {
   const previousParagraph = useRef<number | null>(null);
   const [paragraphTransition, setParagraphTransition] = useState<number | null>(null);
   const [wrongAnswerFlash, setWrongAnswerFlash] = useState(false);
-  const lastWrongAnswerAt = useRef(0);
+  const lastWrongAnswerAt = useRef<number | null>(null);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام","كود نيمز"];
   const tvParagraphNames = [...tvParagraphs, ...(gameState?.customParagraphs || []).map(paragraph => paragraph.title)];
 
@@ -180,6 +180,10 @@ export default function TVPage() {
 
   useEffect(() => {
     const wrongAt = Number(gameState?.paragraphTwo?.lastWrongAt || 0);
+    if (lastWrongAnswerAt.current === null) {
+      lastWrongAnswerAt.current = wrongAt;
+      return;
+    }
     if (!wrongAt || wrongAt === lastWrongAnswerAt.current) return;
     lastWrongAnswerAt.current = wrongAt;
     setWrongAnswerFlash(true);
