@@ -56,7 +56,7 @@ export async function PATCH(req:Request,ctx:{params:{code:string}}){try{
   if(finalRound){const resultState=recordParagraphResult(state,8,g,Number(settings.winTarget)||5);settings.gameState=resultState;}else{settings.gameState=state;}
  }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
  if(body.action==="start")settings.gameState=state;
- const{data:updated,error}=await supabase.from("rooms").update({settings}).eq("id",room.id).eq("settings",room.settings).select("id").maybeSingle();
+ const{data:updated,error}=await supabase.from("rooms").update({settings}).eq("id",room.id).select("id").maybeSingle();
  if(error)throw error;if(!updated)return NextResponse.json({error:"تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً."},{status:409});
  return NextResponse.json({success:true,game:g});
  }catch(e){console.error("Paragraph eight host:",e);return NextResponse.json({error:"تعذر تحديث فقرة وزّع يا ذيبان."},{status:500});}}
