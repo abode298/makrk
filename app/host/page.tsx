@@ -24,6 +24,12 @@ export default function HostPage() {
   const [showIncompleteWarning, setShowIncompleteWarning] = useState(false);
 
   useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#paragraph-selection") return;
+    const timer = window.setTimeout(() => document.getElementById("paragraph-selection")?.scrollIntoView({ behavior: "smooth", block: "start" }), 180);
+    return () => window.clearTimeout(timer);
+  }, [room?.status]);
+
+  useEffect(() => {
     let active = true;
     async function restoreSession() {
       try {
@@ -105,6 +111,8 @@ export default function HostPage() {
     finally { setActionLoading(false); }
   }
 
+  const completedParagraphs = (room?.settings?.gameState as any)?.completedParagraphs || [];
+  const isParagraphCompleted = (number: number) => completedParagraphs.map(Number).includes(number);
   const matchWinnerIds = room?.settings?.gameState?.matchWinnerTeamIds || (room?.settings?.gameState?.matchWinnerTeamId ? [room.settings.gameState.matchWinnerTeamId] : []);
   const matchWinnerNames = teams.filter(team => matchWinnerIds.includes(team.id)).map(team => team.name);
   const matchComplete = Boolean(room?.settings?.gameState?.matchComplete || matchWinnerIds.length);
@@ -156,7 +164,7 @@ export default function HostPage() {
           </div> : <>
           <strong>اختر الفقرة التي ستديرها</strong>
           <p className="muted">اختر واحدة من فقرات مكرك الـ12 لفتح لوحة إدارتها.</p>
-          <div className="host-paragraph-grid">
+          <div id="paragraph-selection" className="host-paragraph-grid" style={{ scrollMarginTop: 24 }}>
             {[
               "شف الوقت ينقص ويزيد",
               "اكشط وأخسر",
@@ -201,6 +209,7 @@ export default function HostPage() {
                 <Link key={paragraphNumber} href={href} className="host-paragraph-card">
                   <span className="host-paragraph-number">الفقرة {String(paragraphNumber).padStart(2,"0")}</span>
                   <strong>{title}</strong>
+                  {isParagraphCompleted(paragraphNumber) ? <span style={{ color: "#35c978", fontWeight: 900, marginTop: 5 }}>✓ مكتملة</span> : null}
                   <span className="host-paragraph-open">إدارة الفقرة ←</span>
                 </Link>
               ) : (
