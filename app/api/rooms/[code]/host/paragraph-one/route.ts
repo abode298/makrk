@@ -145,6 +145,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         eliminatedTeamIds: [],
         winnerTeamId: null,
         currentQuestion: first,
+        nextImageUrl: nextQuestion(questions, [first.id], first.id)?.imageUrl || "",
         usedQuestionIds: [first.id],
         startedAt: new Date().toISOString(),
         deadlineAt: new Date(Date.now() + teamSeconds * 1000).toISOString()
@@ -175,6 +176,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
         if (!next) return NextResponse.json({ error: "لا توجد صور أخرى. أضف صوراً جديدة." }, { status: 409 });
         game.currentQuestion = next;
         game.usedQuestionIds = [...(game.usedQuestionIds || []), next.id];
+        game.nextImageUrl = nextQuestion(questions, game.usedQuestionIds, next.id)?.imageUrl || "";
         moveToNextTeam(game, activeTeamId);
       } else if (body.action === "skip") {
         const nextSeconds = Math.max(0, secondsLeft - 3);
