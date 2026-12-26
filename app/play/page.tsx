@@ -20,6 +20,7 @@ export default function PlayPage(){
   fetch(`/api/rooms/${encodeURIComponent(c)}`,{cache:"no-store"}).then(r=>r.json()).then(j=>{
    const paragraph=Number(j.room?.gameState?.currentParagraph||0);
    const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
+   if(paragraph===12){window.location.replace(`/play/codenames?code=${encodeURIComponent(c)}`);return;}
    if(routes[paragraph]){window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(c)}`);return;}
    if(paragraph===1||paragraph===2){setGame({status:"spectating",currentParagraph:paragraph});return;}
    if(paragraph===4){load(c,t).catch(e=>setError(e.message));return;}
@@ -36,6 +37,7 @@ export default function PlayPage(){
     const paragraph=Number(result.room?.gameState?.currentParagraph||0);
     if(paragraph===1||paragraph===2){setGame({status:"spectating",currentParagraph:paragraph});return;}
     const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
+    if(paragraph===12){window.location.replace(`/play/codenames?code=${encodeURIComponent(code)}`);return;}
     if(routes[paragraph])window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(code)}`);
     else if(paragraph===4)await load(code,token);
     else if(paragraph>11)setGame({status:"spectating",currentParagraph:paragraph,title:result.room?.gameState?.customParagraph?.title||"فقرة إضافية"});

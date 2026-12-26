@@ -46,15 +46,17 @@ export async function GET(request: Request, context: { params: { code: string } 
     const { supabase, room } = a;
     const id = new URL(request.url).searchParams.get("id") || "";
     const state = room.settings?.gameState || {};
-    const [{ data: teams, error: teamError }] = await Promise.all([
-      supabase.from("teams").select("id,name").eq("room_id", room.id).order("name")
+    const [{ data: teams, error: teamError }, { data: players, error: playersError }] = await Promise.all([
+      supabase.from("teams").select("id,name").eq("room_id", room.id).order("name"),
+      supabase.from("players").select("id,display_name,team_id").eq("room_id", room.id)
     ]);
     if (teamError) throw teamError;
+    if (playersError) throw playersError;
     if (!id) {
       const { data, error } = await supabase.from("paragraph_content").select("content").eq("paragraph_number", 12).maybeSingle();
       if (error) throw error;
       const words = Array.isArray(data?.content?.words) ? data.content.words : [];
-      return NextResponse.json({ title: "كود نيمز", words, teams: teams || [], game: Number(state.codenames?.paragraphNumber) === 12 ? state.codenames : null });
+      return NextResponse.json({ title: "كود نيمز", words, teams: teams || [], players: players || [], game: Number(state.codenames?.paragraphNumber) === 12 ? state.codenames : null });
     }
     const snapshot = Array.isArray(state.customParagraphs) ? state.customParagraphs : [];
     const idx = snapshot.findIndex((p: any) => String(p.id) === id);
@@ -62,7 +64,7 @@ export async function GET(request: Request, context: { params: { code: string } 
     const { data: row, error } = await supabase.from("game_paragraphs").select("id,title,content,rules").eq("id", id).maybeSingle();
     if (error) throw error;
     if (!row) return NextResponse.json({ error: "الفقرة غير موجودة." }, { status: 404 });
-    return NextResponse.json({ title: row.title, categories: (contentOf(row).categories || []).map((c: any) => ({ id: String(c.id), name: String(c.name), itemCount: Array.isArray(c.items) ? c.items.length : 0 })), teams: teams || [], game: state.codenames?.paragraphId === id ? state.codenames : null });
+    return NextResponse.json({ title: row.title, categories: (contentOf(row).categories || []).map((c: any) => ({ id: String(c.id), name: String(c.name), itemCount: Array.isArray(c.items) ? c.items.length : 0 })), teams: teams || [], players: players || [], game: state.codenames?.paragraphId === id ? state.codenames : null });
   } catch (e) {
     console.error("Codenames GET", e);
     return NextResponse.json({ error: "تعذر تحميل كود نيمز." }, { status: 500 });
@@ -75,6 +77,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
     const { supabase, room } = a;
     if (room.status !== "playing") return NextResponse.json({ error: "ابدأ المباراة أولاً." }, { status: 409 });
     const body = await request.json();
+    if (body.action !== "start") return NextResponse.json({ error: "المضيف لا يكتب التلميحات ولا يختار الكلمات. أكملوا اللعب من جوالات اللاعبين." }, { status: 403 });
     const settings: State = { ...(room.settings || {}) };
     const state: State = { ...(settings.gameState || {}) };
     if (state.matchComplete) return NextResponse.json({ error: "انتهت المباراة." }, { status: 409 });
@@ -117,8 +120,14 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (!teams || teams.length !== 2) return NextResponse.json({ error: "يجب وجود فريقين." }, { status: 409 });
       const first = teams[Math.floor(Math.random() * 2)];
       const second = teams.find((t: any) => t.id !== first.id)!;
+      const { data: roomPlayers, error: playersError } = await supabase.from("players").select("id,display_name,team_id").eq("room_id", room.id);
+      if (playersError) throw playersError;
+      const firstPlayers = (roomPlayers || []).filter((p: any) => p.team_id === first.id);
+      const secondPlayers = (roomPlayers || []).filter((p: any) => p.team_id === second.id);
+      if (firstPlayers.length < 2 || secondPlayers.length < 2) return NextResponse.json({ error: "يلزم وجود لاعبين على الأقل في كل فريق: قائد تلميح ولاعب للتخمين." }, { status: 409 });
+      const clueGiver = firstPlayers[Math.floor(Math.random() * firstPlayers.length)];
       const roles = shuffle([...Array(9).fill(first.id), ...Array(8).fill(second.id), ...Array(7).fill("neutral"), "assassin"]);
-      g = { status: "playing", ...(paragraphId ? { paragraphId } : {}), paragraphNumber, title, categoryName, teams, startingTeamId: first.id, currentTeamId: first.id, words: shuffle(words).slice(0, 25).map((word: string, i: number) => ({ id: String(i), text: word, role: roles[i], revealed: false })), clue: "", clueNumber: 0, guessesLeft: 0, winnerTeamId: null, message: "بدأت كود نيمز. الفريق صاحب 9 كلمات يبدأ أولاً." };
+      g = { status: "playing", ...(paragraphId ? { paragraphId } : {}), paragraphNumber, title, categoryName, teams, startingTeamId: first.id, currentTeamId: first.id, clueGiverId: clueGiver.id, clueGiverName: clueGiver.display_name, selectionCycle: 1, words: shuffle(words).slice(0, 25).map((word: string, i: number) => ({ id: String(i), text: word, role: roles[i], revealed: false })), clue: "", clueNumber: 0, guessesLeft: 0, winnerTeamId: null, message: "بدأت كود نيمز. شاهدوا شاشة العرض لاختيار قائد التلميح عشوائيًا." };
       state.currentParagraph = paragraphNumber;
       state.currentRound = 1;
       state.phase = "codenames";
