@@ -164,6 +164,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       } else if (body.action === "wrong") {
         team.attemptsLeft = Math.max(0, Number(team.attemptsLeft || 0) - 1);
         team.lastResult = "wrong";
+        game.lastWrongAt = Date.now();
         if (team.attemptsLeft === 0) {
           game.message = "انتهت محاولات الفريق وخسر السؤال.";
           advance(game);
