@@ -86,6 +86,7 @@ export async function GET(_request: Request, context: { params: { code: string }
         eliminatedTeamIds: Array.isArray(rawState.paragraphOne.eliminatedTeamIds) ? rawState.paragraphOne.eliminatedTeamIds : [],
         winnerTeamId: rawState.paragraphOne.winnerTeamId || null,
         deadlineAt: rawState.paragraphOne.deadlineAt || null,
+        nextImageUrl: String(rawState.paragraphOne.nextImageUrl || ""),
         currentQuestion: rawState.paragraphOne.currentQuestion ? {
           id: rawState.paragraphOne.currentQuestion.id,
           prompt: rawState.paragraphOne.currentQuestion.prompt,
