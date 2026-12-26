@@ -31,7 +31,8 @@ export default function TVPage() {
   const previousParagraph = useRef<number | null>(null);
   const [paragraphTransition, setParagraphTransition] = useState<number | null>(null);
   const [wrongAnswerFlash, setWrongAnswerFlash] = useState(false);
-  const lastWrongAnswerAt = useRef<number | null>(null);
+  const lastWrongAnswerCount = useRef<number | null>(null);
+  const [showParagraphTwoResult, setShowParagraphTwoResult] = useState(false);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام","كود نيمز"];
   const tvParagraphNames = [...tvParagraphs, ...(gameState?.customParagraphs || []).map(paragraph => paragraph.title)];
 
@@ -179,17 +180,28 @@ export default function TVPage() {
   }, [gameState?.paragraphEleven?.deadlineAt, gameState?.paragraphEleven?.status]);
 
   useEffect(() => {
-    const wrongAt = Number(gameState?.paragraphTwo?.lastWrongAt || 0);
-    if (lastWrongAnswerAt.current === null) {
-      lastWrongAnswerAt.current = wrongAt;
+    const wrongCount = Number(gameState?.paragraphTwo?.wrongCount || 0);
+    if (lastWrongAnswerCount.current === null) {
+      lastWrongAnswerCount.current = wrongCount;
       return;
     }
-    if (!wrongAt || wrongAt === lastWrongAnswerAt.current) return;
-    lastWrongAnswerAt.current = wrongAt;
+    if (wrongCount <= lastWrongAnswerCount.current) return;
+    lastWrongAnswerCount.current = wrongCount;
     setWrongAnswerFlash(true);
     const timer = window.setTimeout(() => setWrongAnswerFlash(false), 2000);
     return () => window.clearTimeout(timer);
-  }, [gameState?.paragraphTwo?.lastWrongAt]);
+  }, [gameState?.paragraphTwo?.wrongCount]);
+
+  useEffect(() => {
+    const isP2Complete = Number(gameState?.currentParagraph) === 2 && gameState?.paragraphTwo?.status === "paragraph_complete";
+    if (!isP2Complete) {
+      setShowParagraphTwoResult(false);
+      return;
+    }
+    setShowParagraphTwoResult(true);
+    const timer = window.setTimeout(() => setShowParagraphTwoResult(false), 4500);
+    return () => window.clearTimeout(timer);
+  }, [gameState?.currentParagraph, gameState?.paragraphTwo?.status]);
 
   useEffect(() => {
     const current = Number(gameState?.currentParagraph || 0);
@@ -241,7 +253,7 @@ export default function TVPage() {
         <small>أحسنتم جميعاً</small>
       </div>
     </div> : null}
-    {paragraphFinished && !matchComplete ? <div className="tv-champion-overlay" dir="rtl" role="status">
+    {paragraphFinished && !matchComplete && (Number(gameState?.currentParagraph) !== 2 || showParagraphTwoResult) ? <div className="tv-champion-overlay" dir="rtl" role="status">
       <div className="tv-champion-particles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i></div>
       <div className="tv-champion-card">
         <span className="tv-champion-kicker">MAKRK · نهاية الفقرة {gameState?.currentParagraph}</span>
@@ -278,6 +290,7 @@ export default function TVPage() {
             {gameState.paragraphTwo.status==="paragraph_complete" ? <>
               <h3 className="tv-waiting">انتهت الفقرة — {gameState.paragraphTwo.message}</h3>
               <div className="tv-teams">{gameState.paragraphTwo.finalScores?.map((s:any)=><div className="tv-team" key={s.teamId}><strong>{s.teamName}</strong><span>{s.total} نقطة</span></div>)}</div>
+              <p className="tv-waiting">بانتظار المضيف لاختيار الفقرة التالية...</p>
             </> : <>
               <h3>الفريق الحالي: {gameState.paragraphTwo.activeTeamName}</h3>
               <p>السؤال {gameState.paragraphTwo.questionNumber} من 3</p>
