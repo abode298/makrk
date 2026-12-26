@@ -40,7 +40,7 @@ export default function ParagraphFourHostPage() {
   const participants=game?.participants||[]; const active=participants[game?.activeTeamIndex||0];
   const finished=game?.status==="paragraph_complete";
   return <main className="subpage">
-    <header className="subnav"><Link href={`/host?code=${encodeURIComponent(code)}`} className="brand">MAKRK<span>مكرك</span></Link><Link href={`/host?code=${encodeURIComponent(code)}`} className="back">لوحة المضيف ←</Link></header>
+    <header className="subnav"><Link href={`/host?code=${encodeURIComponent(code)}#paragraph-selection`} className="brand">MAKRK<span>مكرك</span></Link><Link href={`/host?code=${encodeURIComponent(code)}#paragraph-selection`} className="back">لوحة المضيف ←</Link></header>
     <section className="panel">
       <span className="eyebrow">PARAGRAPH 04 · THE CODE</span><h1>إدارة فقرة الشفرة</h1>
       {!code||!token?<p className="error-message">{error||"صلاحية المضيف غير متاحة."}</p>:!game?
