@@ -39,7 +39,7 @@ export default function ParagraphTwoHostPage() {
       <span className="eyebrow">PARAGRAPH 02 · SCRATCH & LOSE</span><h1>إدارة فقرة اكشط وأخسر</h1>
       {!code||!token?<p className="error-message">{error||"صلاحية المضيف غير متاحة."}</p>:!game?
         <><p className="muted">كل فريق يجيب عن ثلاثة أسئلة. لكل سؤال 70 نقطة وثلاث محاولات وستة تلميحات.</p><button className="primary" disabled={busy} onClick={()=>action("start")}>{busy?"جارٍ التجهيز...":"ابدأ اكشط وأخسر ←"}</button></>:
-        done?<div className="session-box"><h2>انتهت الفقرة!</h2><p>{game.message}</p>{game.finalScores?.map((s:any)=><p key={s.teamId}><strong>{s.teamName}:</strong> {s.total} نقطة</p>)}</div>:
+        done?<div className="session-box"><h2>انتهت الفقرة!</h2><p>{game.message}</p>{game.finalScores?.map((s:any)=><p key={s.teamId}><strong>{s.teamName}:</strong> {s.total} نقطة</p>)}<Link className="primary" href={`/host?code=${encodeURIComponent(code)}`} style={{display:"inline-flex",justifyContent:"center",marginTop:18}}>العودة لاختيار الفقرة التالية ←</Link></div>:
         <div className="session-box">
           <span className="eyebrow">السؤال {team.questionIndex+1} من 3</span>
           <h2>{team.name}</h2><p>{question?.categoryName}</p>
