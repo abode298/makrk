@@ -151,6 +151,14 @@ export default function TVPage() {
   }, [gameState?.paragraphFour?.deadlineAt, gameState?.paragraphFour?.paused, gameState?.paragraphFour?.remainingMs]);
 
   useEffect(() => {
+    const nextImageUrl = gameState?.paragraphOne?.nextImageUrl;
+    if (!nextImageUrl) return;
+    const preload = new window.Image();
+    preload.decoding = "async";
+    preload.src = nextImageUrl;
+  }, [gameState?.paragraphOne?.nextImageUrl]);
+
+  useEffect(() => {
     const deadlineAt = gameState?.paragraphOne?.deadlineAt;
     const game = gameState?.paragraphOne;
     if (game?.paused) { setParagraphOneSeconds(Math.max(0, Math.ceil((Number(game.remainingMs) || 0) / 1000))); return; }
