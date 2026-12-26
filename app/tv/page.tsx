@@ -30,6 +30,8 @@ export default function TVPage() {
   const introFinished = useRef(false);
   const previousParagraph = useRef<number | null>(null);
   const [paragraphTransition, setParagraphTransition] = useState<number | null>(null);
+  const [wrongAnswerFlash, setWrongAnswerFlash] = useState(false);
+  const lastWrongAnswerAt = useRef(0);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام","كود نيمز"];
   const tvParagraphNames = [...tvParagraphs, ...(gameState?.customParagraphs || []).map(paragraph => paragraph.title)];
 
@@ -57,7 +59,7 @@ export default function TVPage() {
       }
     };
     load();
-    const timer = window.setInterval(load, 400);
+    const timer = window.setInterval(load, 250);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
@@ -169,6 +171,15 @@ export default function TVPage() {
   }, [gameState?.paragraphEleven?.deadlineAt, gameState?.paragraphEleven?.status]);
 
   useEffect(() => {
+    const wrongAt = Number(gameState?.paragraphTwo?.lastWrongAt || 0);
+    if (!wrongAt || wrongAt === lastWrongAnswerAt.current) return;
+    lastWrongAnswerAt.current = wrongAt;
+    setWrongAnswerFlash(true);
+    const timer = window.setTimeout(() => setWrongAnswerFlash(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [gameState?.paragraphTwo?.lastWrongAt]);
+
+  useEffect(() => {
     const current = Number(gameState?.currentParagraph || 0);
     if (!current) return;
     const previous = previousParagraph.current;
@@ -191,6 +202,12 @@ export default function TVPage() {
   const matchComplete = Boolean((gameState as any)?.matchComplete || matchWinnerTeams.length);
   return <main className="tv-screen">
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
+    {wrongAnswerFlash ? <div role="alert" dir="rtl" style={{position:"fixed",inset:0,zIndex:1000,display:"grid",placeItems:"center",padding:24,background:"rgba(0,0,0,.72)",backdropFilter:"blur(5px)"}}>
+      <div style={{width:"min(720px,92vw)",padding:"clamp(28px,6vw,64px)",borderRadius:28,textAlign:"center",background:"linear-gradient(145deg,#3b1010,#170909)",border:"3px solid #ff5555",boxShadow:"0 24px 90px rgba(0,0,0,.55)"}}>
+        <div style={{fontSize:"clamp(52px,10vw,100px)",lineHeight:1,marginBottom:18}}>✕</div>
+        <h2 style={{fontSize:"clamp(38px,7vw,76px)",fontWeight:1000,color:"#fff",margin:0}}>الإجابة غلط!</h2>
+      </div>
+    </div> : null}
     {introStage ? <div className={`tv-game-intro ${introStage === "board" ? "tv-game-intro-board" : "tv-game-intro-versus"}`} dir="rtl">
       {introStage === "versus" ? <div className="tv-versus-stage">
         <div className="tv-versus-team tv-versus-left"><strong>{teams[0]?.name || "الفريق الأول"}</strong>{players.filter(p=>p.team_id===teams[0]?.id).map(p=><span key={p.id}>{p.display_name}</span>)}</div>
