@@ -142,7 +142,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
           questionIndex: 0, attemptsLeft: attempts, currentPoints: startingPoints, revealedHints: [],
           total: 0, status: "playing"
         })),
-        message: "", winnerTeamId: null, finalScores: null, hintCost, startedPoints: startingPoints, attemptsPerQuestion: attempts, startedAt: new Date().toISOString()
+        message: "", winnerTeamId: null, finalScores: null, wrongCount: 0, lastWrongAt: 0, hintCost, startedPoints: startingPoints, attemptsPerQuestion: attempts, startedAt: new Date().toISOString()
       };
       state = { ...state, phase: "paragraph2", currentParagraph: 2, currentRound: 1, paragraphTwo: game };
     } else {
@@ -164,6 +164,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       } else if (body.action === "wrong") {
         team.attemptsLeft = Math.max(0, Number(team.attemptsLeft || 0) - 1);
         team.lastResult = "wrong";
+        game.wrongCount = Number(game.wrongCount || 0) + 1;
         game.lastWrongAt = Date.now();
         if (team.attemptsLeft === 0) {
           game.message = "انتهت محاولات الفريق وخسر السؤال.";
