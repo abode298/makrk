@@ -78,7 +78,7 @@ export default function ParagraphOneHostPage() {
   const winner = game?.teams?.find((team: any) => team.id === game.winnerTeamId);
 
   return <main className="subpage">
-    <header className="subnav"><Link href={`/host?code=${encodeURIComponent(code)}`} className="brand">MAKRK<span>مكرك</span></Link><Link href={`/host?code=${encodeURIComponent(code)}`} className="back">لوحة المضيف ←</Link></header>
+    <header className="subnav"><Link href={`/host?code=${encodeURIComponent(code)}#paragraph-selection`} className="brand">MAKRK<span>مكرك</span></Link><Link href={`/host?code=${encodeURIComponent(code)}#paragraph-selection`} className="back">لوحة المضيف ←</Link></header>
     <section className="panel">
       <span className="eyebrow">PARAGRAPH 01 · PICTURE RACE</span>
       <h1>شف الوقت ينقص ويزيد</h1>
@@ -111,7 +111,7 @@ export default function ParagraphOneHostPage() {
           </> : <div style={{ marginTop: 18 }}>
             <h2>الفائز بالفقرة: {winner?.name || "—"}</h2>
             <p className="muted">انتهى وقت بقية الفرق.</p>
-            <Link className="primary" href={`/host?code=${encodeURIComponent(code)}`}>العودة إلى قائمة الفقرات ←</Link>
+            <Link className="primary" href={`/host?code=${encodeURIComponent(code)}#paragraph-selection`}>العودة إلى قائمة الفقرات ←</Link>
           </div>}
         </div>
         <h3 style={{ marginTop: 20 }}>أوقات الفرق</h3>
