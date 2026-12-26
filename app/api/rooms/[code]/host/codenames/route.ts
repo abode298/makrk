@@ -158,7 +158,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if (g.status === "playing") state.codenames = g;
     }
     settings.gameState = state;
-    const { data: updated, error: ue } = await supabase.from("rooms").update({ settings }).eq("id", room.id).eq("settings", room.settings).select("id").maybeSingle();
+    const { data: updated, error: ue } = await supabase.from("rooms").update({ settings }).eq("id", room.id).select("id").maybeSingle();
     if (ue) throw ue;
     if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة، حدّث الصفحة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, game: g });
