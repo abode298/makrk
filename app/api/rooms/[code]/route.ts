@@ -111,6 +111,7 @@ export async function GET(_request: Request, context: { params: { code: string }
           revealedHints: Array.isArray(team?.revealedHints) ? team.revealedHints.map((i: number) => ({ index: i, text: q?.hints?.[i] || "" })) : [],
           message: String(g.message || ""),
           lastWrongAt: Number(g.lastWrongAt || 0),
+          wrongCount: Number(g.wrongCount || 0),
           finalScores: Array.isArray(g.finalScores) ? g.finalScores : null,
           winnerTeamId: g.winnerTeamId || null
         };
