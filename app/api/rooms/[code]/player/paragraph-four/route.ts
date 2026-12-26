@@ -99,7 +99,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       settings.gameState = { ...gameState, paragraphFour: nextGame };
       const { data: updated, error: updateError } = await auth.supabase
         .from("rooms").update({ settings }).eq("id", auth.room.id)
-        .eq("settings", latest.settings).select("id").maybeSingle();
+        .select("id").maybeSingle();
       if (updateError) throw updateError;
       if (updated) return NextResponse.json({ success: true, status: nextGame.status });
     }
