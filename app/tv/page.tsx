@@ -31,7 +31,7 @@ export default function TVPage() {
   const previousParagraph = useRef<number | null>(null);
   const [paragraphTransition, setParagraphTransition] = useState<number | null>(null);
   const [wrongAnswerFlash, setWrongAnswerFlash] = useState(false);
-  const lastWrongAnswerCount = useRef<number | null>(null);
+  const lastWrongAnswerCount = useRef<{ timestamp: number; count: number } | null>(null);
   const [showParagraphTwoResult, setShowParagraphTwoResult] = useState(false);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام","كود نيمز"];
   const tvParagraphNames = [...tvParagraphs, ...(gameState?.customParagraphs || []).map(paragraph => paragraph.title)];
@@ -76,20 +76,53 @@ export default function TVPage() {
 
   useEffect(() => {
     if (introStarted.current && !introFinished.current) return;
-    const paragraph = gameState?.currentParagraph;
-    const game = paragraph === 3 ? gameState?.paragraphThree : paragraph === 4 ? gameState?.paragraphFour : paragraph === 5 ? gameState?.paragraphFive : paragraph === 11 ? gameState?.paragraphEleven : null;
-    const participants = Array.isArray(game?.participants) ? game.participants : [];
-    if (participants.length < 2 || !participants.every((p: any) => p?.playerName && p?.teamId)) return;
-    const cycle = paragraph === 3 || paragraph === 4 ? game.round : paragraph === 5 ? game.selectionCycle : paragraph === 11 ? Math.floor(Number(game.turnIndex || 0) / 2) : "initial";
-    const key = `${paragraph}:${cycle}:${participants.map((p: any) => p.playerId || p.playerName).join("|")}`;
+    const paragraph = Number(gameState?.currentParagraph || 0);
+    const game = paragraph === 3 ? gameState?.paragraphThree
+      : paragraph === 4 ? gameState?.paragraphFour
+      : paragraph === 5 ? gameState?.paragraphFive
+      : paragraph === 9 ? gameState?.paragraphNine
+      : paragraph === 10 ? gameState?.paragraphTen
+      : paragraph === 11 ? gameState?.paragraphEleven : null;
+    let sides: any[] = [];
+    let cycle: any = "initial";
+    let keyParts: string[] = [];
+    if (paragraph === 9 && game?.selectedPlayers) {
+      cycle = game.questionIndex || 0;
+      sides = teams.map(team => {
+        const all = players.filter(player => player.team_id === team.id);
+        const selectedIds = game.selectedPlayers?.[team.id] || [];
+        const selectedName = selectedIds.map((id: string) => all.find(player => player.id === id)?.display_name).filter(Boolean).join(" + ");
+        const names = all.flatMap((one, i) => all.slice(i + 1).map(two => `${one.display_name} + ${two.display_name}`));
+        return { teamName: team.name, selectedName, names };
+      });
+      keyParts = teams.flatMap(team => (game.selectedPlayers?.[team.id] || []).map((id: string) => String(id)));
+    } else if (paragraph === 10 && game?.assignments) {
+      cycle = game.questionIndex || 0;
+      sides = teams.map(team => {
+        const all = players.filter(player => player.team_id === team.id);
+        const assignment = game.assignments?.[team.id] || {};
+        const chooser = all.find(player => player.id === assignment.chooserId)?.display_name || "";
+        const distributor = all.find(player => player.id === assignment.distributorId)?.display_name || "";
+        const selectedName = `الاختيار: ${chooser} · التوزيع: ${distributor}`;
+        const names = all.flatMap(one => all.filter(two => two.id !== one.id).map(two => `الاختيار: ${one.display_name} · التوزيع: ${two.display_name}`));
+        return { teamName: team.name, selectedName, names };
+      });
+      keyParts = teams.flatMap(team => [String(game.assignments?.[team.id]?.chooserId || ""), String(game.assignments?.[team.id]?.distributorId || "")]);
+    } else {
+      const participants = Array.isArray(game?.participants) ? game.participants : [];
+      if (participants.length < 2 || !participants.every((p: any) => p?.playerName && p?.teamId)) return;
+      cycle = paragraph === 3 || paragraph === 4 ? game.round : paragraph === 5 ? game.selectionCycle : paragraph === 11 ? Math.floor(Number(game.turnIndex || 0) / 2) : "initial";
+      sides = participants.slice(0, 2).map((p: any) => ({
+        teamName: p.teamName,
+        selectedName: p.playerName,
+        names: players.filter(player => player.team_id === p.teamId).map(player => player.display_name)
+      }));
+      keyParts = participants.map((p: any) => p.playerId || p.playerName);
+    }
+    if (sides.length !== 2 || sides.some((side: any) => !side.selectedName || !side.names.length)) return;
+    const key = `${paragraph}:${cycle}:${keyParts.join("|")}`;
     if (lastSelectionKey.current === key) return;
     lastSelectionKey.current = key;
-    const sides = participants.slice(0, 2).map((p: any) => ({
-      teamName: p.teamName,
-      selectedName: p.playerName,
-      names: players.filter(player => player.team_id === p.teamId).map(player => player.display_name)
-    }));
-    if (sides.some((side: any) => !side.names.length)) return;
     setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false });
     let step = 0;
     let cancelled = false;
@@ -111,7 +144,7 @@ export default function TVPage() {
       window.setTimeout(() => setSelection(null), 2400);
     }, 3500);
     return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); };
-  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphEleven?.turnIndex, players, introStage]);
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphNine?.questionIndex, gameState?.paragraphTen?.questionIndex, gameState?.paragraphEleven?.turnIndex, players, teams, introStage]);
 
   useEffect(() => {
     const game = gameState?.paragraphThree;
@@ -180,17 +213,20 @@ export default function TVPage() {
   }, [gameState?.paragraphEleven?.deadlineAt, gameState?.paragraphEleven?.status]);
 
   useEffect(() => {
-    const wrongCount = Number(gameState?.paragraphTwo?.wrongCount || 0);
+    const timestamp = Number(gameState?.paragraphTwo?.lastWrongAt || 0);
+    const count = Number(gameState?.paragraphTwo?.wrongCount || 0);
     if (lastWrongAnswerCount.current === null) {
-      lastWrongAnswerCount.current = wrongCount;
+      lastWrongAnswerCount.current = { timestamp, count };
       return;
     }
-    if (wrongCount <= lastWrongAnswerCount.current) return;
-    lastWrongAnswerCount.current = wrongCount;
-    setWrongAnswerFlash(true);
-    const timer = window.setTimeout(() => setWrongAnswerFlash(false), 2000);
-    return () => window.clearTimeout(timer);
-  }, [gameState?.paragraphTwo?.wrongCount]);
+    const previous = lastWrongAnswerCount.current;
+    if (timestamp <= previous.timestamp && count <= previous.count) return;
+    lastWrongAnswerCount.current = { timestamp, count };
+    setWrongAnswerFlash(false);
+    const showTimer = window.setTimeout(() => setWrongAnswerFlash(true), 20);
+    const hideTimer = window.setTimeout(() => setWrongAnswerFlash(false), 2020);
+    return () => { window.clearTimeout(showTimer); window.clearTimeout(hideTimer); };
+  }, [gameState?.paragraphTwo?.lastWrongAt, gameState?.paragraphTwo?.wrongCount]);
 
   useEffect(() => {
     const isP2Complete = Number(gameState?.currentParagraph) === 2 && gameState?.paragraphTwo?.status === "paragraph_complete";
