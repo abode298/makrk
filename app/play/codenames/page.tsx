@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {useCallback,useEffect,useState} from "react";
 export default function CodenamesPlayer(){
- const[code,setCode]=useState(""),[token,setToken]=useState(""),[player,setPlayer]=useState<any>(null),[game,setGame]=useState<any>(null),[clue,setClue]=useState(""),[count,setCount]=useState("1"),[selectedIndex,setSelectedIndex]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]="";
+ const[code,setCode]=useState(""),[token,setToken]=useState(""),[player,setPlayer]=useState<any>(null),[game,setGame]=useState<any>(null),[clue,setClue]=useState(""),[count,setCount]=useState("1"),[selectedIndex,setSelectedIndex]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const load=useCallback(async(c=code,t=token)=>{if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/codenames`,{headers:{"x-player-token":t},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تحميل اللعبة");setPlayer(d.player);setGame(d.game);},[code,token]);
  useEffect(()=>{const c=new URLSearchParams(location.search).get("code")?.toUpperCase()||"";let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}setCode(c);setToken(t);if(!c||!t)setError("ارجع لصفحة الانضمام وسجّل دخولك للجلسة.");},[]);
  useEffect(()=>{if(!code||!token)return;void load().catch(e=>setError(e.message));const timer=setInterval(()=>void load().catch(e=>setError(e.message)),600);return()=>clearInterval(timer);},[code,token,load]);
