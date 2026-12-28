@@ -218,7 +218,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
           state.phase = "paragraph_complete";
           settings.gameState = recordParagraphResult(state, Number(game.paragraphNumber), game);
           const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings })
-            .eq("id", room.id).eq("settings", room.settings).select("id").maybeSingle();
+            .eq("id", room.id).select("id").maybeSingle();
           if (updateError) throw updateError;
           if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
           return NextResponse.json({ success: true, game: publicGame(game) });
@@ -231,7 +231,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
 
     settings.gameState = state;
     const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings })
-      .eq("id", room.id).eq("settings", room.settings).select("id").maybeSingle();
+      .eq("id", room.id).select("id").maybeSingle();
     if (updateError) throw updateError;
     if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, game: publicGame(state.customParagraph) });
