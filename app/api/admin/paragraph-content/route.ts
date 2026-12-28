@@ -75,11 +75,11 @@ export async function PUT(request: NextRequest) {
     } else if (paragraphNumber === 3) {
       if (!Array.isArray(content.categories) || !content.categories.length ||
           content.categories.some((c: any) => typeof c.id !== "string" || !c.id.trim() || typeof c.name !== "string" || !c.name.trim() ||
-            !Array.isArray(c.auctions) || c.auctions.length !== 5 || c.auctions.some((a: any) =>
+            !Array.isArray(c.auctions) || c.auctions.length !== 3 || c.auctions.some((a: any) =>
               typeof a.prompt !== "string" || !a.prompt.trim() || a.prompt.length > 1000 ||
               !Number.isInteger(Number(a.timeLimit)) || Number(a.timeLimit) < 1 || Number(a.timeLimit) > 600 ||
               (a.imageUrl !== undefined && (typeof a.imageUrl !== "string" || a.imageUrl.length > 2000)))))
-        return NextResponse.json({ error: "كل فئة تحتاج خمسة تحديات مكتملة، ويمكن إرفاق صورة بكل تحدٍ." }, { status: 400 });
+        return NextResponse.json({ error: "كل فئة تحتاج ثلاثة تحديات مكتملة، ويمكن إرفاق صورة بكل تحدٍ." }, { status: 400 });
     } else if (paragraphNumber === 5) {
       if (!Array.isArray(content.categories) ||
           content.categories.some((category: any) =>
