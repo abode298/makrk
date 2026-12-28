@@ -136,7 +136,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
       game = {
         status: "playing",
         categoryId: String(category.id), categoryName: String(category.name || ""),
-        activeTeamIndex: 0,
+        activeTeamIndex: Math.floor(Math.random() * teams.length),
+        startingTeamIndex: Math.floor(Math.random() * teams.length), selectionCycle: Date.now(),
         teams: teams.map((team: any, i: number) => ({
           id: team.id, name: team.name, questions: shuffled.slice(i * 3, i * 3 + 3),
           questionIndex: 0, attemptsLeft: attempts, currentPoints: startingPoints, revealedHints: [],
