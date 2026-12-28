@@ -17,6 +17,8 @@ export default function TVPage() {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [selection, setSelection] = useState<any>(null);
   const lastSelectionKey = useRef("");
+  const playersRef = useRef<RoomPlayer[]>([]);
+  const teamsRef = useRef<Team[]>([]);
   const [error, setError] = useState("");
   const [paragraphOneSeconds, setParagraphOneSeconds] = useState(0);
   const [paragraphFourSeconds, setParagraphFourSeconds] = useState(0);
@@ -35,6 +37,8 @@ export default function TVPage() {
   const [showParagraphTwoResult, setShowParagraphTwoResult] = useState(false);
   const tvParagraphs = ["شف الوقت ينقص ويزيد","اكشط وأخسر","ورّط خويك","الشفرة","الأوسكاري بدون كلام","الجواب المستخبي","التخاطر","وزّع يا ذيبان","عون ولا فرعون","ازهلني","اسكت بدون كلام","كود نيمز"];
   const tvParagraphNames = [...tvParagraphs, ...(gameState?.customParagraphs || []).map(paragraph => paragraph.title)];
+  playersRef.current = players;
+  teamsRef.current = teams;
 
   useEffect(() => {
     const roomCode = new URLSearchParams(window.location.search).get("code")?.toUpperCase() || "";
@@ -75,6 +79,8 @@ export default function TVPage() {
   }, [roomStatus, teams.length]);
 
   useEffect(() => {
+    const currentPlayers = playersRef.current;
+    const currentTeams = teamsRef.current;
     if (introStarted.current && !introFinished.current) return;
     const paragraph = Number(gameState?.currentParagraph || 0);
     const game = paragraph === 3 ? gameState?.paragraphThree
@@ -88,26 +94,26 @@ export default function TVPage() {
     let keyParts: string[] = [];
     if (paragraph === 12 && game?.clueGiverId) {
       cycle = game.selectionCycle || 0;
-      const team = teams.find((t: any) => t.id === game.currentTeamId);
-      const selected = players.find((p: any) => p.id === game.clueGiverId);
-      const names = players.filter((p: any) => p.team_id === game.currentTeamId).map((p: any) => p.display_name);
+      const team = currentTeams.find((t: any) => t.id === game.currentTeamId);
+      const selected = currentPlayers.find((p: any) => p.id === game.clueGiverId);
+      const names = currentPlayers.filter((p: any) => p.team_id === game.currentTeamId).map((p: any) => p.display_name);
       if (!team || !selected || !names.length) return;
       sides = [{ teamName: team.name, selectedName: selected.display_name, names }];
       keyParts = [String(game.clueGiverId)];
     } else if (paragraph === 9 && game?.selectedPlayers) {
       cycle = game.questionIndex || 0;
-      sides = teams.map(team => {
-        const all = players.filter(player => player.team_id === team.id);
+      sides = currentTeams.map(team => {
+        const all = currentPlayers.filter(player => player.team_id === team.id);
         const selectedIds = game.selectedPlayers?.[team.id] || [];
         const selectedName = selectedIds.map((id: string) => all.find(player => player.id === id)?.display_name).filter(Boolean).join(" + ");
         const names = all.flatMap((one, i) => all.slice(i + 1).map(two => `${one.display_name} + ${two.display_name}`));
         return { teamName: team.name, selectedName, names };
       });
-      keyParts = teams.flatMap(team => (game.selectedPlayers?.[team.id] || []).map((id: string) => String(id)));
+      keyParts = currentTeams.flatMap(team => (game.selectedPlayers?.[team.id] || []).map((id: string) => String(id)));
     } else if (paragraph === 10 && game?.assignments) {
       cycle = game.questionIndex || 0;
-      sides = teams.map(team => {
-        const all = players.filter(player => player.team_id === team.id);
+      sides = currentTeams.map(team => {
+        const all = currentPlayers.filter(player => player.team_id === team.id);
         const assignment = game.assignments?.[team.id] || {};
         const chooser = all.find(player => player.id === assignment.chooserId)?.display_name || "";
         const distributor = all.find(player => player.id === assignment.distributorId)?.display_name || "";
@@ -115,7 +121,7 @@ export default function TVPage() {
         const names = all.flatMap(one => all.filter(two => two.id !== one.id).map(two => `الاختيار: ${one.display_name} · التوزيع: ${two.display_name}`));
         return { teamName: team.name, selectedName, names };
       });
-      keyParts = teams.flatMap(team => [String(game.assignments?.[team.id]?.chooserId || ""), String(game.assignments?.[team.id]?.distributorId || "")]);
+      keyParts = currentTeams.flatMap(team => [String(game.assignments?.[team.id]?.chooserId || ""), String(game.assignments?.[team.id]?.distributorId || "")]);
     } else {
       const participants = Array.isArray(game?.participants) ? game.participants : [];
       if (participants.length < 2 || !participants.every((p: any) => p?.playerName && p?.teamId)) return;
@@ -123,7 +129,7 @@ export default function TVPage() {
       sides = participants.slice(0, 2).map((p: any) => ({
         teamName: p.teamName,
         selectedName: p.playerName,
-        names: players.filter(player => player.team_id === p.teamId).map(player => player.display_name)
+        names: currentPlayers.filter(player => player.team_id === p.teamId).map(player => player.display_name)
       }));
       keyParts = participants.map((p: any) => p.playerId || p.playerName);
     }
@@ -135,6 +141,7 @@ export default function TVPage() {
     let step = 0;
     let cancelled = false;
     let spinTimer: number;
+    let hideTimer: number | undefined;
     const spin = () => {
       if (cancelled) return;
       setSelection((current: any) => current ? ({ ...current, names: current.sides.map((side: any) => side.names[Math.floor(Math.random() * side.names.length)]) }) : current);
@@ -149,10 +156,10 @@ export default function TVPage() {
       cancelled = true;
       window.clearTimeout(spinTimer);
       setSelection((current: any) => current ? ({ ...current, names: current.sides.map((side: any) => side.selectedName), done: true }) : current);
-      window.setTimeout(() => setSelection(null), 2400);
+      hideTimer = window.setTimeout(() => setSelection(null), 2400);
     }, 3500);
-    return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); };
-  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphNine?.questionIndex, gameState?.paragraphTen?.questionIndex, gameState?.paragraphEleven?.turnIndex, gameState?.codenames?.selectionCycle, gameState?.codenames?.clueGiverId, players, teams, introStage]);
+    return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); if (hideTimer !== undefined) window.clearTimeout(hideTimer); };
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphNine?.questionIndex, gameState?.paragraphTen?.questionIndex, gameState?.paragraphEleven?.turnIndex, gameState?.codenames?.selectionCycle, gameState?.codenames?.clueGiverId, introStage]);
 
   useEffect(() => {
     const game = gameState?.paragraphThree;
