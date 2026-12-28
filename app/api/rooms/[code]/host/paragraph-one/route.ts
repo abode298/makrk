@@ -177,7 +177,6 @@ export async function PATCH(request: Request, context: { params: { code: string 
         game.currentQuestion = next;
         game.usedQuestionIds = [...(game.usedQuestionIds || []), next.id];
         game.nextImageUrl = nextQuestion(questions, game.usedQuestionIds, next.id)?.imageUrl || "";
-        game.nextImageUrl = nextQuestion(questions, game.usedQuestionIds, next.id)?.imageUrl || "";
         moveToNextTeam(game, activeTeamId);
       } else if (body.action === "skip") {
         const nextSeconds = Math.max(0, secondsLeft - 3);
@@ -207,6 +206,9 @@ export async function PATCH(request: Request, context: { params: { code: string 
         if (next) {
           game.currentQuestion = next;
           game.usedQuestionIds = [...(game.usedQuestionIds || []), next.id];
+          game.nextImageUrl = nextQuestion(questions, game.usedQuestionIds, next.id)?.imageUrl || "";
+        } else {
+          game.nextImageUrl = "";
         }
         if (!finishIfOneLeft(game)) moveToNextTeam(game, activeTeamId);
       } else {
