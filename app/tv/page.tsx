@@ -88,11 +88,11 @@ export default function TVPage() {
       : paragraph === 5 ? gameState?.paragraphFive
       : paragraph === 9 ? gameState?.paragraphNine
       : paragraph === 10 ? gameState?.paragraphTen
-      : paragraph === 11 ? gameState?.paragraphEleven : paragraph === 12 ? gameState?.codenames : null;
+      : paragraph === 11 ? gameState?.paragraphEleven : paragraph === Number(gameState?.codenames?.paragraphNumber || 12) ? gameState?.codenames : null;
     let sides: any[] = [];
     let cycle: any = "initial";
     let keyParts: string[] = [];
-    if (paragraph === 12 && game?.clueGiverId) {
+    if (game?.clueGiverId && paragraph === Number(game.paragraphNumber || 12)) {
       cycle = game.selectionCycle || 0;
       const team = currentTeams.find((t: any) => t.id === game.currentTeamId);
       const selected = currentPlayers.find((p: any) => p.id === game.clueGiverId);
@@ -137,7 +137,7 @@ export default function TVPage() {
     const key = `${paragraph}:${cycle}:${keyParts.join("|")}`;
     if (lastSelectionKey.current === key) return;
     lastSelectionKey.current = key;
-    setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false, title: paragraph === 12 ? "اختيار قائد كود نيمز" : undefined });
+    setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false, title: game?.clueGiverId ? "اختيار قائد كود نيمز" : undefined });
     let step = 0;
     let cancelled = false;
     let spinTimer: number;
