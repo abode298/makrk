@@ -318,7 +318,7 @@ export default function TVPage() {
     {paragraphTransition ? <div className="tv-paragraph-transition" dir="rtl" aria-live="polite">
       <span>استعدوا للتحدي التالي</span>
       <small>الفقرة {paragraphTransition}</small>
-      <strong>{tvParagraphs[paragraphTransition - 1] || "الفقرة التالية"}</strong>
+      <strong>{tvParagraphNames[paragraphTransition - 1] || "الفقرة التالية"}</strong>
       <i>VS</i>
     </div> : null}
     <div className="tv-center">
