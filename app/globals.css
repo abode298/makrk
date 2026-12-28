@@ -320,3 +320,9 @@ select.field{appearance:auto;color-scheme:dark}
 .tv-match-paragraph.tv-tie{background:linear-gradient(135deg,#0878dc 0 50%,#07985b 50% 100%);border:1px solid #fff}
 @media(max-width:900px){.tv-match-paragraphs{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:560px){.tv-match-scoreboard{padding:10px}.tv-match-teams{gap:7px}.tv-match-team{padding:9px}.tv-match-paragraphs{grid-template-columns:repeat(4,minmax(0,1fr))}.tv-match-paragraph{min-height:78px}}
+
+.tv-selection-sides.single{grid-template-columns:minmax(0,720px);justify-content:center}
+.tv-codenames-word{transform-style:preserve-3d;backface-visibility:hidden}
+.tv-codenames-word.is-revealed{animation:tv-codenames-reveal .55s cubic-bezier(.16,1,.3,1) both}
+@keyframes tv-codenames-reveal{0%{opacity:0;transform:perspective(700px) rotateY(88deg) scale(.72)}65%{opacity:1;transform:perspective(700px) rotateY(-8deg) scale(1.05)}100%{opacity:1;transform:perspective(700px) rotateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.tv-codenames-word.is-revealed{animation:none!important}}
