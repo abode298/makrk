@@ -83,7 +83,8 @@ export default function TVPage() {
     const currentTeams = teamsRef.current;
     if (introStarted.current && !introFinished.current) return;
     const paragraph = Number(gameState?.currentParagraph || 0);
-    const game = paragraph === 3 ? gameState?.paragraphThree
+    const game = paragraph === 2 ? gameState?.paragraphTwo
+      : paragraph === 3 ? gameState?.paragraphThree
       : paragraph === 4 ? gameState?.paragraphFour
       : paragraph === 5 ? gameState?.paragraphFive
       : paragraph === 9 ? gameState?.paragraphNine
@@ -92,7 +93,14 @@ export default function TVPage() {
     let sides: any[] = [];
     let cycle: any = "initial";
     let keyParts: string[] = [];
-    if (game?.clueGiverId && paragraph === Number(game.paragraphNumber || 12)) {
+    if (paragraph === 2 && Array.isArray(game?.teams) && game.teams.length >= 2) {
+      const chosenTeam = game.teams[Number(game.startingTeamIndex ?? game.activeTeamIndex ?? 0)] || game.teams[0];
+      const teamNames = game.teams.map((team: any) => String(team.name || "")).filter(Boolean);
+      if (!chosenTeam?.name || teamNames.length < 2) return;
+      sides = [{ teamName: "مين يبدأ؟", selectedName: String(chosenTeam.name), names: teamNames }];
+      cycle = game.selectionCycle || game.startedAt || "initial";
+      keyParts = [String(chosenTeam.id || chosenTeam.name)];
+    } else if (game?.clueGiverId && paragraph === Number(game.paragraphNumber || 12)) {
       cycle = game.selectionCycle || 0;
       const team = currentTeams.find((t: any) => t.id === game.currentTeamId);
       const selected = currentPlayers.find((p: any) => p.id === game.clueGiverId);
@@ -137,7 +145,7 @@ export default function TVPage() {
     const key = `${paragraph}:${cycle}:${keyParts.join("|")}`;
     if (lastSelectionKey.current === key) return;
     lastSelectionKey.current = key;
-    setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false, title: game?.clueGiverId ? "اختيار قائد كود نيمز" : undefined });
+    setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false, title: game?.clueGiverId ? "اختيار قائد كود نيمز" : paragraph === 2 ? "اختيار الفريق الذي يبدأ" : undefined });
     let step = 0;
     let cancelled = false;
     let spinTimer: number;
@@ -159,7 +167,7 @@ export default function TVPage() {
       hideTimer = window.setTimeout(() => setSelection(null), 2400);
     }, 3500);
     return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); if (hideTimer !== undefined) window.clearTimeout(hideTimer); };
-  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphNine?.questionIndex, gameState?.paragraphTen?.questionIndex, gameState?.paragraphEleven?.turnIndex, gameState?.codenames?.selectionCycle, gameState?.codenames?.clueGiverId, introStage]);
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphTwo?.startingTeamIndex, gameState?.paragraphTwo?.selectionCycle, gameState?.paragraphTwo?.startedAt, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphNine?.questionIndex, gameState?.paragraphTen?.questionIndex, gameState?.paragraphEleven?.turnIndex, gameState?.codenames?.selectionCycle, gameState?.codenames?.clueGiverId, introStage]);
 
   useEffect(() => {
     const game = gameState?.paragraphThree;
@@ -230,16 +238,12 @@ export default function TVPage() {
   useEffect(() => {
     const timestamp = Number(gameState?.paragraphTwo?.lastWrongAt || 0);
     const count = Number(gameState?.paragraphTwo?.wrongCount || 0);
-    if (lastWrongAnswerCount.current === null) {
-      lastWrongAnswerCount.current = { timestamp, count };
-      return;
-    }
     const previous = lastWrongAnswerCount.current;
-    if (timestamp <= previous.timestamp && count <= previous.count) return;
     lastWrongAnswerCount.current = { timestamp, count };
+    if (timestamp <= 0 || (previous !== null && timestamp <= previous.timestamp && count <= previous.count)) return;
     setWrongAnswerFlash(false);
-    const showTimer = window.setTimeout(() => setWrongAnswerFlash(true), 20);
-    const hideTimer = window.setTimeout(() => setWrongAnswerFlash(false), 2020);
+    const showTimer = window.setTimeout(() => setWrongAnswerFlash(true), 30);
+    const hideTimer = window.setTimeout(() => setWrongAnswerFlash(false), 2300);
     return () => { window.clearTimeout(showTimer); window.clearTimeout(hideTimer); };
   }, [gameState?.paragraphTwo?.lastWrongAt, gameState?.paragraphTwo?.wrongCount]);
 
