@@ -133,11 +133,12 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const needed = teams.length * 3;
       if (!category || pool.length !== needed) return NextResponse.json({ error: `كل فئة في هذه الفقرة يجب أن تحتوي على ${needed} أسئلة بالضبط لجميع الفرق.` }, { status: 409 });
       const shuffled = shuffle(pool);
+      const startingTeamIndex = Math.floor(Math.random() * teams.length);
       game = {
         status: "playing",
         categoryId: String(category.id), categoryName: String(category.name || ""),
-        activeTeamIndex: Math.floor(Math.random() * teams.length),
-        startingTeamIndex: Math.floor(Math.random() * teams.length), selectionCycle: Date.now(),
+        activeTeamIndex: startingTeamIndex,
+        startingTeamIndex, selectionCycle: Date.now(),
         teams: teams.map((team: any, i: number) => ({
           id: team.id, name: team.name, questions: shuffled.slice(i * 3, i * 3 + 3),
           questionIndex: 0, attemptsLeft: attempts, currentPoints: startingPoints, revealedHints: [],
