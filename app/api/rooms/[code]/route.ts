@@ -148,7 +148,7 @@ export async function GET(_request: Request, context: { params: { code: string }
           questionCount: Array.isArray(round?.questions) ? round.questions.length : 0,
           prompt: g.status === "clue_question" ? String(question?.prompt || "") : "ما الجواب النهائي؟",
           imageUrl: g.status === "clue_question" ? String(question?.imageUrl || "") : "",
-          revealedClues: Array.isArray(g.revealedClues) ? g.revealedClues.map((clue: any) => ({ question: String(clue.question || ""), answer: String(clue.answer || "") })) : [],
+          revealedClues: Array.isArray(g.revealedClues) ? g.revealedClues.map((clue: any) => ({ prompt: String(clue.prompt || clue.question || "") })) : [],
           buzz: g.buzz ? { teamId: g.buzz.teamId, teamName: g.buzz.teamName, playerName: g.buzz.playerName } : null,
           scores: g.scores && typeof g.scores === "object" ? g.scores : {},
           history: Array.isArray(g.history) ? g.history : [],
