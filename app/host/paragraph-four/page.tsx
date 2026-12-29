@@ -50,7 +50,7 @@ export default function ParagraphFourHostPage() {
             <span className="eyebrow">الكلمة السرية — للمضيف فقط</span><h2 style={{fontSize:30}}>{game.word?.answer}</h2>
             <p>الفئة: {game.word?.categoryName}</p><p>الكلمة {game.round} من 5 · التلميح رقم {game.clueNumber||1}</p>
             <p>الفريق صاحب الدور: <strong>{active?.teamName}</strong> — اللاعب: <strong>{active?.playerName}</strong></p>
-            <p>الوقت المتبقي: <strong>{seconds}</strong> ثانية {game.paused?"(متوقف)":""}</p>
+            <p>الوقت المتبقي: <strong>{seconds}</strong> ثانية {game.paused?"(متوقف)":""}</p>{game.status==="ready"&&<p className="muted">التلميح جاهز — ابدأ الوقت عندما يستعد اللاعب.</p>}
             <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,marginTop:14}}>
               {participants.map((p:any)=><div key={p.teamId} style={{padding:12,border:"1px solid rgba(255,255,255,.14)",borderRadius:12}}>
                 <strong>{p.teamName}</strong><p>{p.playerName}</p><span>انتصارات: {game.wins?.[p.teamId]||0}</span>
@@ -61,6 +61,7 @@ export default function ParagraphFourHostPage() {
           <div style={{marginTop:20,padding:16,border:"1px solid rgba(255,255,255,.14)",borderRadius:14}}>
             <strong>التلميح المباشر (يظهر لك وحدك أثناء الكتابة)</strong>
             <p style={{whiteSpace:"pre-wrap",minHeight:34,marginTop:10}}>{game.draft||"بانتظار كتابة اللاعب..."}</p>
+            {game.status==="ready"&&<button className="primary" disabled={busy} onClick={()=>action("start_timer")}>ابدأ وقت التلميح — {game.clueSeconds||30} ثانية ▶</button>}
             {game.status==="submitted"&&<div className="actions">
               <button className="primary" disabled={busy} onClick={()=>action("approve")}>قبول التلميح وبدء {game.guessSeconds ?? 30} ثانية للتخمين</button>
               <button className="secondary" disabled={busy} onClick={()=>action("reject")}>رفض وإعادته للتعديل</button>
