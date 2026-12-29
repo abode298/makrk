@@ -1,5 +1,6 @@
 "use client";
 import Link from"next/link";import{useEffect,useState}from"react";
+import PlayerWaitButton from "../wait-button";
 export default function PlayerEleven(){const[code,C]=useState(""),[token,T]=useState(""),[data,D]=useState<any>(null),[number,N]=useState("1"),[busy,B]=useState(false),[error,E]=useState(""),[seconds,S]=useState(0);
 async function load(c=code,t=token){if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/paragraph-eleven`,{headers:{"x-player-token":t},cache:"no-store"}),j=await r.json();if(!r.ok)throw Error(j.error||"تعذر تحميل الفقرة.");D(j);}
 useEffect(()=>{const c=new URLSearchParams(location.search).get("code")?.toUpperCase()||"";let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}C(c);T(t);if(c&&t)load(c,t).catch(e=>E(e.message));else E("ارجع لصفحة الانضمام وسجّل دخولك.");},[]);
