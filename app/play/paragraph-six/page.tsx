@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import PlayerWaitButton from "../wait-button";
 import {useEffect,useState} from "react";
 export default function ParagraphSixPlayerPage(){
  const[code,setCode]=useState(""),[token,setToken]=useState(""),[data,setData]=useState<any>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[now,setNow]=useState(Date.now());
@@ -14,5 +15,5 @@ export default function ParagraphSixPlayerPage(){
  {g.revealedClues?.length>0&&<div className="session-box"><strong>القرائن المكتشفة</strong>{g.revealedClues.map((c:any,i:number)=><p key={i}>{i+1}. {c.prompt}</p>)}</div>}
  {g.status==="round_complete"||g.status==="paragraph_complete"?<p className="muted">انتهت الجولة.</p>:<><p className="muted">القرينة {g.questionIndex+1} من 3 — حاولوا معرفة الجواب النهائي واضغطوا الجرس للإجابة.</p><button className="primary" style={{width:"100%",minHeight:76,fontSize:26,marginTop:16}} disabled={busy||locked||!!g.buzz} onClick={buzz}>{locked?"فريقك موقوف "+Math.ceil((lockUntil-now)/1000)+" ث":g.buzz?"سبقك "+g.buzz.playerName+" بالضغط":"🔔 اضغط الجرس أولاً"}</button>{g.buzz&&<p className="muted">أول من ضغط: {g.buzz.playerName} — {g.buzz.teamName}</p>}{locked&&<p className="muted">لا يمكن لفريقك الضغط حتى انتهاء العقوبة.</p>}</>}
  {g.lastMessage&&<p className="muted">{g.lastMessage}</p>}</>}
- {error&&<p role="alert" className="error-message">{error}</p>}</section></main>;
+ {g?.status==="paragraph_complete"&&<PlayerWaitButton code={code}/ >}{error&&<p role="alert" className="error-message">{error}</p>}</section></main>;
 }
