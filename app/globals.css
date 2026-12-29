@@ -477,3 +477,16 @@ select.field{appearance:auto;color-scheme:dark}
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
 }
+
+
+/* Paragraph 1 is a rapid image relay: no scene/turn transition animations. */
+.tv-screen-playing .tv-paragraph-one-scene,
+.tv-screen-playing .tv-paragraph-one-scene > *,
+.tv-screen-playing .tv-paragraph-one-scene img{
+  animation:none!important;
+  transition:none!important;
+}
+.tv-screen-playing .tv-paragraph-one-scene img{
+  content-visibility:visible;
+  will-change:auto;
+}
