@@ -12,6 +12,7 @@ export default function ParagraphOneHostPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [seconds, setSeconds] = useState(40);
+  const [imageReady, setImageReady] = useState(false);
   const timeoutSent = useRef(false);
 
   async function load(c = code, t = token) {
@@ -32,6 +33,8 @@ export default function ParagraphOneHostPage() {
     if (c && t) load(c, t).catch(e => setError(e.message));
     else setError("تعذر العثور على صلاحية المضيف. افتح الصفحة من لوحة المضيف.");
   }, []);
+
+  useEffect(() => { setImageReady(false); }, [game?.currentQuestion?.id]);
 
   useEffect(() => {
     if (!code || !token) return;
@@ -75,6 +78,7 @@ export default function ParagraphOneHostPage() {
 
   const active = game?.teams?.find((team: any) => team.id === game.activeTeamId);
   const complete = game?.status === "paragraph_complete";
+  const waitingForStart = game?.status === "ready";
   const winner = game?.teams?.find((team: any) => team.id === game.winnerTeamId);
 
   return <main className="subpage">
@@ -91,6 +95,7 @@ export default function ParagraphOneHostPage() {
           <span className="eyebrow">الفريق صاحب الدور</span>
           <h2 style={{ fontSize: 28 }}>{complete ? "انتهت الفقرة" : active?.name || "—"}</h2>
           {!complete ? <>
+            {waitingForStart ? <p className="muted">انتظر تحميل الصورة على شاشة التلفزيون، ثم اضغط بدء الوقت.</p> : null}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 14 }}>
               <span>الوقت المتبقي</span>
               <strong style={{ fontSize: 32, fontVariantNumeric: "tabular-nums", color: seconds <= 10 ? "#ff7777" : "inherit" }}>{seconds} ثانية</strong>
@@ -98,14 +103,15 @@ export default function ParagraphOneHostPage() {
             <div style={{ height: 9, borderRadius: 20, background: "rgba(255,255,255,.12)", overflow: "hidden", marginTop: 8 }}>
               <div style={{ height: "100%", width: (Math.min(100, Math.max(0, (seconds / Math.max(1, Number(game.teamSeconds) || 40)) * 100))) + "%", background: seconds <= 10 ? "#ff6868" : "#55d6c2", transition: "width .2s" }} />
             </div>
-            {game.currentQuestion?.imageUrl ? <img src={game.currentQuestion.imageUrl} alt="الصورة المعروضة للاعبين" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 16, margin: "22px auto", background: "rgba(0,0,0,.2)" }} /> : <p className="error-message">لا توجد صورة معروضة.</p>}
+            {game.currentQuestion?.imageUrl ? <img src={game.currentQuestion.imageUrl} alt="الصورة المعروضة للاعبين" onLoad={() => setImageReady(true)} onError={() => setImageReady(false)} loading="eager" fetchPriority="high" decoding="async" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 16, margin: "22px auto", background: "rgba(0,0,0,.2)" }} /> : <p className="error-message">لا توجد صورة معروضة.</p>}
+            {waitingForStart ? <button className="primary" disabled={busy || !imageReady} onClick={() => action("start_timer")}>{imageReady ? "ابدأ الوقت ▶" : "جارٍ تحميل الصورة..."}</button> : null}
             <div style={{ margin: "10px 0 14px", padding: "12px 14px", borderRadius: 12, background: "rgba(85,214,194,.10)", border: "1px solid rgba(85,214,194,.28)" }}><small style={{ display: "block", opacity: .75, marginBottom: 4 }}>اسم الصورة — يظهر للمضيف فقط</small><strong style={{ fontSize: 18 }}>{game.currentQuestion?.answer || "لم يُضف اسم لهذه الصورة بعد"}</strong></div>
             <p className="muted">الفئة: {game.currentQuestion?.categoryName || "—"}</p>
             
             <p className="muted">{game.paused ? "المؤقت متوقف مؤقتاً." : "المؤقت يعمل."}</p>
             <div className="actions" style={{ marginTop: 18 }}>
               <button className="secondary" disabled={busy || (!game.paused && seconds <= 0)} onClick={() => action(game.paused ? "resume" : "pause")}>{game.paused ? "استئناف الوقت ▶" : "إيقاف مؤقت ⏸"}</button>
-              <button className="primary" disabled={busy || game.paused || seconds <= 0} onClick={() => action("correct")}>انتقال للفريق التالي</button>
+              <button className="primary" disabled={busy || waitingForStart || game.paused || seconds <= 0} onClick={() => action("correct")}>انتقال للفريق التالي</button>
               <button className="secondary" disabled={busy || game.paused || seconds <= 0} onClick={() => action("skip")}>تخطي −3 ثوانٍ</button>
             </div>
           </> : <div style={{ marginTop: 18 }}>
