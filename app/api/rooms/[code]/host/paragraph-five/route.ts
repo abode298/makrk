@@ -38,10 +38,10 @@ if(body.action==="start"){
  if(body.action==="correct"||body.action==="pass"){
   if(body.action==="correct")game.scores={...game.scores,[current.teamId]:Number(game.scores?.[current.teamId]||0)+1};
   game.wordIndex=Number(game.wordIndex||0)+1;
-  if(game.wordIndex>=5){const oldPair=game.turnPairIndex;activateTurn(game,game.turnIndex+1);if(game.status==="playing"&&game.turnPairIndex!==oldPair)game.selectionCycle=Number(game.selectionCycle||0)+1;}
+  if(game.wordIndex>=5){const oldPair=game.turnPairIndex;activateTurn(game,game.turnIndex+1);if(game.status==="turn_ready"&&game.turnPairIndex!==oldPair)game.selectionCycle=Number(game.selectionCycle||0)+1;}
   else game.currentWord=current.words[game.wordIndex]||null;
  }else if(body.action==="finish_turn"){
-  const oldPair=game.turnPairIndex;activateTurn(game,game.turnIndex+1);if(game.status==="playing"&&game.turnPairIndex!==oldPair)game.selectionCycle=Number(game.selectionCycle||0)+1;
+  const oldPair=game.turnPairIndex;activateTurn(game,game.turnIndex+1);if(game.status==="turn_ready"&&game.turnPairIndex!==oldPair)game.selectionCycle=Number(game.selectionCycle||0)+1;
  }else if(body.action==="start_turn"){
   // The host explicitly started this turn; keep the newly assigned deadline.
  }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
