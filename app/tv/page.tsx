@@ -91,6 +91,7 @@ export default function TVPage() {
       : paragraph === 9 ? gameState?.paragraphNine
       : paragraph === 10 ? gameState?.paragraphTen
       : paragraph === 11 ? gameState?.paragraphEleven : paragraph === Number(gameState?.codenames?.paragraphNumber || 12) ? gameState?.codenames : null;
+    if (paragraph === 1) { setSelection(null); return; }
     let sides: any[] = [];
     let cycle: any = "initial";
     let keyParts: string[] = [];
