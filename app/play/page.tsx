@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import PlayerWaitButton from "./wait-button";
 export default function PlayPage(){
  const [code,setCode]=useState("");const [token,setToken]=useState("");const [game,setGame]=useState<any>(null);
  const [draft,setDraft]=useState("");const [error,setError]=useState("");const [waitForParagraph,setWaitForParagraph]=useState<number|null>(null);const [seconds,setSeconds]=useState(30);const [busy,setBusy]=useState(false);
@@ -83,6 +84,7 @@ export default function PlayPage(){
  <p className="muted">المضيف يشاهد كتابتك مباشرة، ولن يظهر التلميح للجميع إلا بعد موافقته.</p>
  </>:isActive&&game.status==="submitted"?<p className="muted">أرسلت التلميح. انتظر قرار المضيف؛ إذا رفضه تقدر تعدّله ضمن الوقت المتبقي.</p>:<p className="muted">بانتظار المضيف أو دور الفريق الآخر.</p>}
  </>}
+ {game?.status==="paragraph_complete"&&<PlayerWaitButton code={code}/ >}
  {error&&<p role="alert" className="error-message">{error}</p>}
  </section></main>;
 }
