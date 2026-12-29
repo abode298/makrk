@@ -168,7 +168,7 @@ if (forceStart) body.action = "start";
         } else {
           game.activeTeamIndex = nextIndex; game.clueNumber = 1;
           game.draft = ""; game.submittedClue = null; game.visibleClue = "";
-          game.status = "writing"; game.paused = false; game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.deadlineAt = deadline(Number(game.clueSeconds) || 30);
+          game.status = "ready"; game.paused = false; game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.deadlineAt = null;
         }
       } else if (body.action === "award_round") {
         if (game.status !== "guessing") return NextResponse.json({ error: "لا يمكن تسجيل الفوز قبل عرض التلميح." }, { status: 409 });
