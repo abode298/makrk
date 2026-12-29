@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 export default function PlayPage(){
  const [code,setCode]=useState("");const [token,setToken]=useState("");const [game,setGame]=useState<any>(null);
- const [draft,setDraft]=useState("");const [error,setError]=useState("");const [seconds,setSeconds]=useState(30);const [busy,setBusy]=useState(false);
+ const [draft,setDraft]=useState("");const [error,setError]=useState("");const [waitForParagraph,setWaitForParagraph]=useState<number|null>(null);const [seconds,setSeconds]=useState(30);const [busy,setBusy]=useState(false);
  const draftRef=useRef("");const activeRef=useRef(false);
  async function load(c=code,t=token){
   if(!c||!t)return;
@@ -13,12 +13,13 @@ export default function PlayPage(){
   if(result.isActivePlayer&&typeof result.game.draft==="string"&&result.game.draft!==draftRef.current){draftRef.current=result.game.draft;setDraft(result.game.draft);}
  }
  useEffect(()=>{
-  const c=new URLSearchParams(window.location.search).get("code")?.toUpperCase()||"";
+  const params=new URLSearchParams(window.location.search);const c=params.get("code")?.toUpperCase()||"";const waiting=params.get("wait")==="1";
   let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}
   setCode(c);setToken(t);
   if(!c||!t){setError("ما لقينا رمز دخولك. ارجع لصفحة الانضمام وسجّل دخولك للجلسة.");return;}
   fetch(`/api/rooms/${encodeURIComponent(c)}`,{cache:"no-store"}).then(r=>r.json()).then(j=>{
    const paragraph=Number(j.room?.gameState?.currentParagraph||0);
+   if(waiting){setWaitForParagraph(paragraph);setGame({status:"spectating",currentParagraph:paragraph,title:"بانتظار الفقرة التالية"});return;}
    const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
    if(paragraph===12||Number(j.room?.gameState?.codenames?.paragraphNumber||12)===paragraph){window.location.replace(`/play/codenames?code=${encodeURIComponent(c)}`);return;}
    if(routes[paragraph]){window.location.replace(`/play/paragraph-${routes[paragraph]}?code=${encodeURIComponent(c)}`);return;}
@@ -35,6 +36,7 @@ export default function PlayPage(){
     const response=await fetch(`/api/rooms/${encodeURIComponent(code)}`,{cache:"no-store"});
     const result=await response.json();
     const paragraph=Number(result.room?.gameState?.currentParagraph||0);
+    if(waitForParagraph!==null){if(paragraph===waitForParagraph||paragraph===0)return;setWaitForParagraph(null);}
     if(paragraph===1||paragraph===2){setGame({status:"spectating",currentParagraph:paragraph});return;}
     const routes:Record<number,string>={3:"three",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten",11:"eleven"};
     if(paragraph===12||Number(result.room?.gameState?.codenames?.paragraphNumber||12)===paragraph){window.location.replace(`/play/codenames?code=${encodeURIComponent(code)}`);return;}
@@ -44,7 +46,7 @@ export default function PlayPage(){
    }catch{}
   },1000);
   return()=>window.clearInterval(timer);
- },[game?.status,code,token]);
+ },[game?.status,code,token,waitForParagraph]);
  useEffect(()=>{if(!code||!token||game?.status==="spectating")return;const timer=window.setInterval(()=>load().catch(e=>setError(e.message)),500);return()=>window.clearInterval(timer);},[code,token,game?.status]);
  useEffect(()=>{
   if(game?.paused){setSeconds(Math.ceil((Number(game.remainingMs)||0)/1000));return;}
@@ -69,7 +71,7 @@ export default function PlayPage(){
  const isActive=activeRef.current;
  return <main className="subpage"><header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الرئيسية ←</Link></header>
  <section className="panel join-panel"><span className="eyebrow">{game?.status==="spectating"?`PARAGRAPH ${String(game.currentParagraph).padStart(2,"0")}`:"PARAGRAPH 04"}</span><h1>{game?.status==="spectating"?(game.title || (game.currentParagraph===1?"شف الوقت ينقص ويزيد":"اكشط وأخسر")):"الشفرة"}</h1>
- {game?.status==="spectating"?<div className="session-box"><h2>الفقرة {game.currentParagraph}</h2><p>هذه الفقرة يديرها المضيف مباشرة. تابعوا شاشة التلفزيون وانتظروا انتقال الفقرة التالية.</p></div>:!game?<p className="muted">{error||"بانتظار بدء الفقرة من المضيف..."}</p>:<>
+ {game?.status==="spectating"?<div className="session-box"><h2>الفقرة {game.currentParagraph}</h2><p>هذه الفقرة يديرها المضيف مباشرة. تابعوا شاشة التلفزيون وانتظروا انتقال الفقرة التالية.</p>{waitForParagraph!==null&&<p className="muted">ستنتقل تلقائياً عند بدء الفقرة التالية.</p>}</div>:!game?<p className="muted">{error||"بانتظار بدء الفقرة من المضيف..."}</p>:<>
  <h2>الجولة {game.round} من 5</h2>
  <p className="muted">{isActive?"أنت صاحب الدور. أعطِ زميلك تلميحاً دون كشف الكلمة.":"انتظر دور فريقك، وتابع التلميح المعروض."}</p>
  <p>الوقت المتبقي: <strong>{isActive?seconds:"—"}</strong> {isActive&&game.paused?"(المؤقت متوقف)":""}</p>
