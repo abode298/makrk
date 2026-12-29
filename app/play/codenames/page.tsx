@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useCallback,useEffect,useState} from "react";
+import PlayerWaitButton from "../wait-button";
 export default function CodenamesPlayer(){
  const[code,setCode]=useState(""),[token,setToken]=useState(""),[player,setPlayer]=useState<any>(null),[game,setGame]=useState<any>(null),[clue,setClue]=useState(""),[count,setCount]=useState("1"),[selectedIndex,setSelectedIndex]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const load=useCallback(async(c=code,t=token)=>{if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/codenames`,{headers:{"x-player-token":t},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"تعذر تحميل اللعبة");setPlayer(d.player);setGame(d.game);},[code,token]);
