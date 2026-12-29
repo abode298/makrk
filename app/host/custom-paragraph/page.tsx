@@ -144,7 +144,7 @@ export default function CustomParagraphHostPage() {
       </div> : item ? <>
         <div className="session-box">
           <span className="eyebrow">{game.categoryName} · العنصر {game.itemIndex + 1} من {game.items.length}</span>
-          {game.durationSeconds ? <div className="tv-code" style={{fontSize:24,marginTop:10}}>{remainingSeconds ?? game.durationSeconds} ثانية متبقية</div> : null}
+          {game.durationSeconds ? <div className="tv-code" style={{fontSize:24,marginTop:10}}>{game.deadlineAt ? `${remainingSeconds ?? game.durationSeconds} ثانية متبقية` : "المؤقت متوقف — جاهز للبدء"}</div> : null}
           <h2>{item.text}</h2>
           {item.imageUrl ? <img src={item.imageUrl} alt="صورة العنصر" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 14, marginTop: 12 }} /> : null}
           {item.mediaUrl ? <video src={item.mediaUrl} controls playsInline style={{ width: "100%", maxHeight: 360, borderRadius: 14, marginTop: 12 }} /> : null}
@@ -153,7 +153,8 @@ export default function CustomParagraphHostPage() {
         <div className="tv-teams" style={{ marginTop: 16 }}>
           {teams.map(team => <div className="tv-team" key={team.id}><strong>{team.name}</strong><span>{game.scores?.[team.id] || 0} نقطة</span></div>)}
         </div>
-        {!game.answerRevealed ? <button className="primary" onClick={() => void action("reveal")} disabled={busy}>كشف الإجابة</button> : !scored ? <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
+        {game.durationSeconds && !game.deadlineAt && !game.answerRevealed ? <button className="primary" onClick={() => void action("start_timer")} disabled={busy}>ابدأ المؤقت — {game.durationSeconds} ثانية ▶</button> : null}
+        {!game.answerRevealed ? <button className="primary" onClick={() => void action("reveal")} disabled={busy || Boolean(game.durationSeconds && !game.deadlineAt)}>كشف الإجابة</button> : !scored ? <div style={{ display: "grid", gap: 10, marginTop: 16 }}>
           <strong>من فاز بهذا العنصر؟</strong>
           {teams.map(team => <button key={team.id} className="secondary" onClick={() => void action("award", { winner: team.id })} disabled={busy}>فاز {team.name} (+{game.pointsPerWin || 1})</button>)}
           <button className="secondary" onClick={() => void action("award", { winner: "tie" })} disabled={busy}>تعادل الفريقان (+{game.pointsPerWin || 1} لكل فريق)</button>
