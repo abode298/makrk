@@ -95,15 +95,18 @@ if (forceStart) body.action = "start";
       game = {
         forceStart: Boolean(forceStart), round: 1, categoryId: String(category.id), categoryName: String(category.name || ""), wins: Object.fromEntries(participants.map((participant: any) => [String(participant.teamId), 0])), usedWordIds: [firstWord.id], word: firstWord,
         participants, activeTeamIndex: 0, turnStartedAt: new Date().toISOString(),
-        deadlineAt: deadline(clueSeconds), paused: false, remainingMs: clueSeconds * 1000, clueSeconds, guessSeconds,
+        deadlineAt: null, paused: false, remainingMs: clueSeconds * 1000, clueSeconds, guessSeconds,
         draft: "", submittedClue: null, visibleClue: "", clueNumber: 1,
-        bonusCluesByTeam: {}, status: "writing", roundHistory: [], paragraphWinner: null
+        bonusCluesByTeam: {}, status: "ready", roundHistory: [], paragraphWinner: null
       };
       gameState = { ...gameState, phase: "paragraph4", currentParagraph: 4, currentRound: 1, paragraphFour: game };
     } else {
       if (gameState.currentParagraph !== 4 || !game.participants) return NextResponse.json({ error: "فقرة الشفرة لم تبدأ." }, { status: 409 });
       const now = Date.now();
-      if (body.action === "pause") {
+      if (body.action === "start_timer") {
+        if (game.status !== "ready") return NextResponse.json({ error: "التلميح ليس جاهزاً لبدء الوقت." }, { status: 409 });
+        game.status = "writing"; game.deadlineAt = deadline(Number(game.clueSeconds) || 30); game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.paused = false;
+      } else if (body.action === "pause") {
         if (game.paused) return NextResponse.json({ error: "المؤقت متوقف بالفعل." }, { status: 409 });
         game.remainingMs = Math.max(0, new Date(game.deadlineAt).getTime() - now);
         game.paused = true; game.deadlineAt = null;
@@ -121,7 +124,7 @@ if (forceStart) body.action = "start";
         if (game.status !== "guessing" && game.status !== "guess_timeout") return NextResponse.json({ error: "لا يمكن بدء تلميح جديد الآن." }, { status: 409 });
         game.clueNumber = Number(game.clueNumber || 1) + 1;
         game.draft = ""; game.submittedClue = null; game.visibleClue = "";
-        game.status = "writing"; game.paused = false; game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.deadlineAt = deadline(Number(game.clueSeconds) || 30);
+        game.status = "ready"; game.paused = false; game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.deadlineAt = null;
         game.turnStartedAt = new Date().toISOString();
       } else if (body.action === "next_turn") {
         if (game.status === "paragraph_complete") return NextResponse.json({ error: "انتهت فقرة الشفرة." }, { status: 409 });
@@ -160,7 +163,7 @@ if (forceStart) body.action = "start";
             game.participants = participants; game.activeTeamIndex = nextIndex;
             game.clueNumber = 1;
             game.draft = ""; game.submittedClue = null; game.visibleClue = "";
-            game.status = "writing"; game.paused = false; game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.deadlineAt = deadline(Number(game.clueSeconds) || 30);
+            game.status = "ready"; game.paused = false; game.remainingMs = (Number(game.clueSeconds) || 30) * 1000; game.deadlineAt = null;
           }
         } else {
           game.activeTeamIndex = nextIndex; game.clueNumber = 1;
