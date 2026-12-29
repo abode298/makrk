@@ -135,11 +135,12 @@ export async function PATCH(request: Request, context: { params: { code: string 
       const teamTimes: Record<string, number> = {};
       teams.forEach((team: any) => { teamTimes[team.id] = teamSeconds; });
       game = {
-        status: "playing",
+        status: "ready",
         categoryId,
         categoryName: first.categoryName,
         teams: teams.map((team: any) => ({ id: team.id, name: team.name })),
-        activeTeamId: teams[0].id,
+        activeTeamId: teams[Math.floor(Math.random() * teams.length)].id,
+        selectionCycle: Date.now(),
         teamTimes,
         teamSeconds,
         eliminatedTeamIds: [],
@@ -148,16 +149,18 @@ export async function PATCH(request: Request, context: { params: { code: string 
         nextImageUrl: nextQuestion(questions, [first.id], first.id)?.imageUrl || "",
         usedQuestionIds: [first.id],
         startedAt: new Date().toISOString(),
-        deadlineAt: new Date(Date.now() + teamSeconds * 1000).toISOString()
+        deadlineAt: null
       };
     } else {
-      if (gameState.currentParagraph !== 1 || !game.teams || game.status !== "playing")
+      if (gameState.currentParagraph !== 1 || !game.teams || !["ready","playing"].includes(String(game.status)))
         return NextResponse.json({ error: "فقرة الصور لم تبدأ أو انتهت." }, { status: 409 });
       const activeTeamId = String(game.activeTeamId || "");
+      if (body.action === "start_timer") { if (game.status !== "ready") return NextResponse.json({ error: "المؤقت بدأ بالفعل." }, { status: 409 }); activateTeam(game, activeTeamId); game.status = "playing"; game.startedAt = new Date().toISOString(); }
       const secondsLeft = remaining(game);
       game.teamTimes = { ...(game.teamTimes || {}), [activeTeamId]: secondsLeft };
 
-      if (body.action === "pause") {
+      if (body.action === "start_timer") { /* Host confirmed the image is ready. */ }
+      else if (body.action === "pause") {
         if (game.paused) return NextResponse.json({ error: "الوقت متوقف بالفعل." }, { status: 409 });
         game.paused = true;
         game.remainingMs = secondsLeft * 1000;
