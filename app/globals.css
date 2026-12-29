@@ -446,3 +446,34 @@ select.field{appearance:auto;color-scheme:dark}
 .tv-screen-playing .tv-match-paragraph{height:clamp(34px,4.2vh,48px)}
 .tv-screen-playing .tv-match-paragraph span{font-size:clamp(9px,.9vw,12px)}
 .tv-screen-playing .tv-match-paragraph small{font-size:clamp(7px,.65vw,9px)}
+
+
+/* Stable full-screen player draw overlay and lighter TV animation compositing */
+.tv-screen-playing .tv-selection-overlay{
+  position:fixed!important;
+  inset:0!important;
+  top:0!important;right:0!important;bottom:0!important;left:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:100dvh;
+  margin:0!important;
+  transform:none;
+  transform-origin:center center;
+  z-index:9999!important;
+  overflow:hidden;
+  contain:layout paint;
+}
+.tv-selection-overlay,.tv-selection-side,.tv-selection-side strong{
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+.tv-selection-side.spinning strong{
+  animation:tv-name-pulse .35s ease-in-out infinite alternate;
+  will-change:transform,opacity;
+}
+.tv-selection-side.selected strong{will-change:transform,opacity}
+.tv-round-scene,.tv-round-scene img,.tv-round-scene video{
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
