@@ -21,6 +21,7 @@ export default function TVPage() {
   const teamsRef = useRef<Team[]>([]);
   const [error, setError] = useState("");
   const [paragraphOneSeconds, setParagraphOneSeconds] = useState(0);
+  const [paragraphOneImageUrl, setParagraphOneImageUrl] = useState("");
   const [paragraphFourSeconds, setParagraphFourSeconds] = useState(0);
   const [paragraphElevenSeconds, setParagraphElevenSeconds] = useState(0);
   const [paragraphThreeSeconds, setParagraphThreeSeconds] = useState(0);
@@ -93,14 +94,7 @@ export default function TVPage() {
     let sides: any[] = [];
     let cycle: any = "initial";
     let keyParts: string[] = [];
-    if (paragraph === 1 && Array.isArray(game?.teams) && game.teams.length >= 2) {
-      const chosenTeam = game.teams.find((team: any) => team.id === game.activeTeamId) || game.teams[0];
-      const teamNames = game.teams.map((team: any) => String(team.name || "")).filter(Boolean);
-      if (!chosenTeam?.name || teamNames.length < 2) return;
-      sides = [{ teamName: "مين يبدأ؟", selectedName: String(chosenTeam.name), names: teamNames }];
-      cycle = game.selectionCycle || game.startedAt || "initial";
-      keyParts = [String(chosenTeam.id || chosenTeam.name)];
-    } else if (paragraph === 2 && Array.isArray(game?.teams) && game.teams.length >= 2) {
+    if (paragraph === 2 && Array.isArray(game?.teams) && game.teams.length >= 2) {
       const chosenTeam = game.teams[Number(game.startingTeamIndex ?? game.activeTeamIndex ?? 0)] || game.teams[0];
       const teamNames = game.teams.map((team: any) => String(team.name || "")).filter(Boolean);
       if (!chosenTeam?.name || teamNames.length < 2) return;
@@ -152,7 +146,7 @@ export default function TVPage() {
     const key = `${paragraph}:${cycle}:${keyParts.join("|")}`;
     if (lastSelectionKey.current === key) return;
     lastSelectionKey.current = key;
-    setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false, title: game?.clueGiverId ? "اختيار قائد كود نيمز" : paragraph === 1 || paragraph === 2 ? "اختيار الفريق الذي يبدأ" : undefined });
+    setSelection({ sides, names: sides.map((side: any) => side.names[0]), done: false, title: game?.clueGiverId ? "اختيار قائد كود نيمز" : paragraph === 2 ? "اختيار الفريق الذي يبدأ" : undefined });
     let step = 0;
     let cancelled = false;
     let spinTimer: number;
@@ -174,7 +168,7 @@ export default function TVPage() {
       hideTimer = window.setTimeout(() => setSelection(null), 2400);
     }, 3500);
     return () => { cancelled = true; window.clearTimeout(spinTimer); window.clearTimeout(finish); if (hideTimer !== undefined) window.clearTimeout(hideTimer); };
-  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphOne?.activeTeamId, gameState?.paragraphOne?.selectionCycle, gameState?.paragraphTwo?.startingTeamIndex, gameState?.paragraphTwo?.selectionCycle, gameState?.paragraphTwo?.startedAt, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphNine?.questionIndex, gameState?.paragraphTen?.questionIndex, gameState?.paragraphEleven?.turnIndex, gameState?.codenames?.selectionCycle, gameState?.codenames?.clueGiverId, players.length, teams.length, introStage]);
+  }, [gameState?.currentParagraph, gameState?.currentRound, gameState?.paragraphTwo?.startingTeamIndex, gameState?.paragraphTwo?.selectionCycle, gameState?.paragraphTwo?.startedAt, gameState?.paragraphThree?.round, gameState?.paragraphFour?.round, gameState?.paragraphFive?.selectionCycle, gameState?.paragraphNine?.questionIndex, gameState?.paragraphTen?.questionIndex, gameState?.paragraphEleven?.turnIndex, gameState?.codenames?.selectionCycle, gameState?.codenames?.clueGiverId, players.length, teams.length, introStage]);
 
   useEffect(() => {
     const game = gameState?.paragraphThree;
@@ -215,12 +209,20 @@ export default function TVPage() {
   }, [gameState?.paragraphFour?.deadlineAt, gameState?.paragraphFour?.paused, gameState?.paragraphFour?.remainingMs]);
 
   useEffect(() => {
-    const nextImageUrl = gameState?.paragraphOne?.nextImageUrl;
-    if (!nextImageUrl) return;
+    const nextImageUrl = String(gameState?.paragraphOne?.currentQuestion?.imageUrl || "");
+    if (!nextImageUrl || nextImageUrl === paragraphOneImageUrl) return;
+    let cancelled = false;
     const preload = new window.Image();
     preload.decoding = "async";
+    preload.onload = async () => {
+      try { if (preload.decode) await preload.decode(); } catch {}
+      if (!cancelled) setParagraphOneImageUrl(nextImageUrl);
+    };
+    preload.onerror = () => { if (!cancelled && !paragraphOneImageUrl) setParagraphOneImageUrl(nextImageUrl); };
     preload.src = nextImageUrl;
-  }, [gameState?.paragraphOne?.nextImageUrl]);
+    if (preload.complete && preload.naturalWidth > 0) preload.onload?.(new Event("load"));
+    return () => { cancelled = true; };
+  }, [gameState?.paragraphOne?.currentQuestion?.imageUrl, paragraphOneImageUrl]);
 
   useEffect(() => {
     const deadlineAt = gameState?.paragraphOne?.deadlineAt;
@@ -340,11 +342,11 @@ export default function TVPage() {
           <div className="tv-code">{code}</div>
           <h2 style={{ marginTop: 24 }}>بدأ التحدي!</h2>
           <p>الفقرة {gameState?.currentParagraph || 1} — الجولة {gameState?.currentRound || 1}</p>
-          {gameState?.currentParagraph===1 && gameState.paragraphOne ? <section key={`${gameState.paragraphOne.currentQuestion?.id || ""}:${gameState.paragraphOne.activeTeamId}`} className="tv-round-scene" style={{marginTop:24,width:"100%"}}>
+          {gameState?.currentParagraph===1 && gameState.paragraphOne ? <section className="tv-round-scene tv-paragraph-one-scene" style={{marginTop:24,width:"100%"}}>
             <h2>شف الوقت ينقص ويزيد</h2>
             <p>الفريق الحالي: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.activeTeamId)?.name || "—"}</p>
             <div className="tv-code" style={{fontSize:34,marginTop:12}}>{paragraphOneSeconds} ثانية</div>
-            {gameState.paragraphOne.currentQuestion?.imageUrl ? <img src={gameState.paragraphOne.currentQuestion.imageUrl} alt="صورة التحدي" loading="eager" fetchPriority="high" decoding="async" onLoad={e => { e.currentTarget.decode?.().catch(() => {}); }} onError={e => { e.currentTarget.style.display = "none"; const fallback = e.currentTarget.nextElementSibling as HTMLElement | null; if (fallback?.nextElementSibling) (fallback.nextElementSibling as HTMLElement).style.display = "block"; }} style={{display:"block",width:"100%",maxHeight:"48vh",objectFit:"contain",borderRadius:16,margin:"18px auto",background:"rgba(0,0,0,.2)"}} /> : null}<p style={{display:gameState.paragraphOne.currentQuestion?.imageUrl ? "none" : "block"}}>بانتظار الصورة...</p><p style={{display:"none"}}>تعذر تحميل الصورة. راجع رابط الصورة من لوحة الإدارة.</p>
+            {paragraphOneImageUrl ? <img src={paragraphOneImageUrl} alt="صورة التحدي" loading="eager" fetchPriority="high" decoding="async" onLoad={e => { e.currentTarget.decode?.().catch(() => {}); }} onError={e => { e.currentTarget.style.display = "none"; const fallback = e.currentTarget.nextElementSibling as HTMLElement | null; if (fallback?.nextElementSibling) (fallback.nextElementSibling as HTMLElement).style.display = "block"; }} style={{display:"block",width:"100%",maxHeight:"48vh",objectFit:"contain",borderRadius:16,margin:"18px auto",background:"rgba(0,0,0,.2)"}} /> : null}<p style={{display:gameState.paragraphOne.currentQuestion?.imageUrl ? "none" : "block"}}>بانتظار الصورة...</p><p style={{display:"none"}}>تعذر تحميل الصورة. راجع رابط الصورة من لوحة الإدارة.</p>
             {gameState.paragraphOne.currentQuestion?.categoryName ? <p>{gameState.paragraphOne.currentQuestion.categoryName}</p> : null}
             {gameState.paragraphOne.status==="paragraph_complete" ? <p className="tv-waiting">الفائز: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.winnerTeamId)?.name || "—"}</p> : <p className="tv-waiting">جاوبوا قبل انتهاء الوقت!</p>}
           </section> : null}
