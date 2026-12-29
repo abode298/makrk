@@ -52,11 +52,11 @@ export default function TVPage() {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "تعذر تحميل الجلسة.");
         if (active) {
-          setRoomName(result.room.name);
-          setRoomStatus(result.room.status);
-          setGameState(result.room.gameState || null);
-          setTeams(result.teams);
-          setPlayers(result.players || []);
+          setRoomName((current) => current === result.room.name ? current : result.room.name);
+          setRoomStatus((current) => current === result.room.status ? current : result.room.status);
+          setGameState((current) => JSON.stringify(current) === JSON.stringify(result.room.gameState || null) ? current : result.room.gameState || null);
+          setTeams((current) => JSON.stringify(current) === JSON.stringify(result.teams) ? current : result.teams);
+          setPlayers((current) => JSON.stringify(current) === JSON.stringify(result.players || []) ? current : result.players || []);
           setError("");
         }
       } catch (err) {
@@ -64,7 +64,7 @@ export default function TVPage() {
       }
     };
     load();
-    const timer = window.setInterval(load, 250);
+    const timer = window.setInterval(load, 750);
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
