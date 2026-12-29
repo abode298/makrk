@@ -12,7 +12,7 @@ async function auth(request:Request,param:string){const token=request.headers.ge
 function shuffle<T>(items:T[]):T[]{const result=[...items];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;}
 function deadline(seconds=50){return new Date(Date.now()+seconds*1000).toISOString();}
 function wordsFrom(content:any):Word[]{return(content?.categories||[]).flatMap((c:any)=>(Array.isArray(c.questions)?c.questions:[]).map((q:any)=>({id:String(q.id||q.prompt||q.answer||""),answer:String(q.answer||q.prompt||"").trim(),categoryName:String(c.name||"")})).filter((w:Word)=>w.id&&w.answer));}
-function activateTurn(game:AnyState,index:number){const turn=game.turns[index];if(!turn){game.status="paragraph_complete";game.currentWord=null;game.activePlayer=null;game.deadlineAt=null;const [a,b]=game.teamInfo;const sa=Number(game.scores?.[a.id]||0),sb=Number(game.scores?.[b.id]||0);game.winnerTeamId=sa===sb?null:sa>sb?a.id:b.id;return;}game.turnIndex=index;game.turnNumber=index+1;game.turnPairIndex=turn.pairIndex;game.activeTeamIndex=turn.teamIndex;game.participants=game.pairs[turn.pairIndex].participants;game.activePlayer={teamId:turn.teamId,teamName:turn.teamName,playerId:turn.playerId,playerName:turn.playerName};game.wordIndex=0;game.currentWord=turn.words[0]||null;game.deadlineAt=deadline(Number(game.turnSeconds)||50);game.status="playing";}
+function activateTurn(game:AnyState,index:number){const turn=game.turns[index];if(!turn){game.status="paragraph_complete";game.currentWord=null;game.activePlayer=null;game.deadlineAt=null;const [a,b]=game.teamInfo;const sa=Number(game.scores?.[a.id]||0),sb=Number(game.scores?.[b.id]||0);game.winnerTeamId=sa===sb?null:sa>sb?a.id:b.id;return;}game.turnIndex=index;game.turnNumber=index+1;game.turnPairIndex=turn.pairIndex;game.activeTeamIndex=turn.teamIndex;game.participants=game.pairs[turn.pairIndex].participants;game.activePlayer={teamId:turn.teamId,teamName:turn.teamName,playerId:turn.playerId,playerName:turn.playerName};game.wordIndex=0;game.currentWord=turn.words[0]||null;game.deadlineAt=null;game.status="turn_ready";}
 export async function GET(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;return NextResponse.json({gameState:a.room.settings?.gameState||null});}catch{return NextResponse.json({error:"تعذر تحميل حالة الفقرة."},{status:500});}}
 export async function PATCH(request:Request,context:{params:{code:string}}){try{const a=await auth(request,context.params.code);if("error"in a)return a.error;const{supabase,room}=a;const body=await request.json();
 const forceStart = body.action === "force_start";
@@ -30,9 +30,11 @@ if(body.action==="start"){
  activateTurn(game,0);state={...state,phase:"paragraph5",currentParagraph:5,currentRound:1,paragraphFive:game};
 }else{
  if(state.currentParagraph!==5||!Array.isArray(game.turns))return NextResponse.json({error:"فقرة الأوسكاري لم تبدأ."},{status:409});
- if(game.status!=="playing")return NextResponse.json({error:"انتهت الفقرة."},{status:409});
+ if(!["playing","turn_ready"].includes(game.status))return NextResponse.json({error:"انتهت الفقرة."},{status:409});
+ if(body.action==="start_turn"){if(game.status!=="turn_ready")return NextResponse.json({error:"الدور بدأ بالفعل."},{status:409});game.status="playing";game.deadlineAt=deadline(Number(game.turnSeconds)||50);}
+ else if(game.status!=="playing")return NextResponse.json({error:"اضغط ابدأ الوقت أولاً."},{status:409});
  const current=game.turns[game.turnIndex];if(!current)return NextResponse.json({error:"لا يوجد دور نشط."},{status:409});
- if(body.action!=="finish_turn"&&Date.now()>=new Date(game.deadlineAt).getTime())return NextResponse.json({error:"انتهى وقت اللاعب. أنهِ دوره للانتقال إلى اللاعب التالي."},{status:409});
+ if(body.action!=="finish_turn"&&body.action!=="start_turn"&&Date.now()>=new Date(game.deadlineAt).getTime())return NextResponse.json({error:"انتهى وقت اللاعب. أنهِ دوره للانتقال إلى اللاعب التالي."},{status:409});
  if(body.action==="correct"||body.action==="pass"){
   if(body.action==="correct")game.scores={...game.scores,[current.teamId]:Number(game.scores?.[current.teamId]||0)+1};
   game.wordIndex=Number(game.wordIndex||0)+1;
