@@ -158,13 +158,13 @@ export async function PATCH(request: Request, context: { params: { code: string 
       if ((Array.isArray(state.countedParagraphs) ? state.countedParagraphs.map(String) : []).includes(key))
         return NextResponse.json({ error: "تم لعب هذه الفقرة بالفعل." }, { status: 409 });
       const game = {
-        status: "playing", paragraphId, paragraphNumber, title: String(row.title || "فقرة إضافية"),
+        status: "ready", paragraphId, paragraphNumber, title: String(row.title || "فقرة إضافية"),
         categoryId, categoryName: String(category.name || ""),
         items: selectedItems.map((item: any) => ({
           id: String(item.id), text: String(item.text), answer: String(item.answer || ""),
           imageUrl: String(item.imageUrl || ""), mediaUrl: String(item.mediaUrl || ""), type: String(item.type || "question")
         })),
-        itemIndex: 0, answerRevealed: false, durationSeconds, pointsPerWin, deadlineAt: durationSeconds ? new Date(Date.now() + durationSeconds * 1000).toISOString() : null,
+        itemIndex: 0, answerRevealed: false, durationSeconds, pointsPerWin, deadlineAt: null,
         scores: Object.fromEntries(teams.map((team: any) => [team.id, 0])),
         history: [], winnerTeamId: null, message: "بدأت الفقرة الإضافية."
       };
@@ -174,12 +174,16 @@ export async function PATCH(request: Request, context: { params: { code: string 
       state.customParagraph = game;
     } else {
       const game: AnyState = { ...(state.customParagraph || {}) };
-      if (!game.paragraphId || game.status !== "playing" || Number(state.currentParagraph) !== Number(game.paragraphNumber))
+      if (!game.paragraphId || !["playing", "ready"].includes(game.status) || Number(state.currentParagraph) !== Number(game.paragraphNumber))
         return NextResponse.json({ error: "لا توجد فقرة إضافية قيد اللعب." }, { status: 409 });
       const currentItem = game.items?.[game.itemIndex];
       if (!currentItem) return NextResponse.json({ error: "تعذر العثور على العنصر الحالي." }, { status: 409 });
 
-      if (body.action === "reveal") {
+      if (body.action === "start_timer") {
+        if (game.status !== "ready" || !Number(game.durationSeconds)) return NextResponse.json({ error: "لا يوجد مؤقت جاهز للبدء." }, { status: 409 });
+        game.status = "playing"; game.deadlineAt = new Date(Date.now() + Number(game.durationSeconds) * 1000).toISOString();
+        game.message = "بدأ المؤقت.";
+      } else if (body.action === "reveal") {
         game.answerRevealed = true;
         game.message = currentItem.answer ? "تم كشف الإجابة." : "لا توجد إجابة مسجلة لهذا العنصر.";
       } else if (body.action === "award") {
@@ -205,7 +209,8 @@ export async function PATCH(request: Request, context: { params: { code: string 
         if (game.itemIndex + 1 < game.items.length) {
           game.itemIndex += 1;
           game.answerRevealed = false;
-          game.message = "العنصر التالي جاهز.";
+          game.status = "ready"; game.deadlineAt = null;
+          game.message = "العنصر التالي جاهز. المضيف يبدأ المؤقت عند الاستعداد.";
         } else {
           const values = Object.values(game.scores || {}).map((value: any) => Number(value) || 0);
           const high = values.length ? Math.max(...values) : 0;
