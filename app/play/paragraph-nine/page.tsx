@@ -1,5 +1,6 @@
 "use client";
 import Link from"next/link";import{useEffect,useState}from"react";
+import PlayerWaitButton from "../wait-button";
 export default function PlayerNine(){const[code,C]=useState(""),[token,T]=useState(""),[data,D]=useState<any>(null),[value,V]=useState(""),[busy,B]=useState(false),[error,E]=useState(""),[note,N]=useState("");
 async function load(c=code,t=token){if(!c||!t)return;const r=await fetch(`/api/rooms/${encodeURIComponent(c)}/player/paragraph-nine`,{headers:{"x-player-token":t},cache:"no-store"}),j=await r.json();if(!r.ok)throw Error(j.error||"تعذر تحميل السؤال.");D(j);if(j.game.myAnswer!=="")V(String(j.game.myAnswer));}
 useEffect(()=>{const c=new URLSearchParams(location.search).get("code")?.toUpperCase()||"";let t="";try{t=JSON.parse(localStorage.getItem(`makrk-player-${c}`)||"{}").token||"";}catch{}C(c);T(t);if(c&&t)load(c,t).catch(e=>E(e.message));else E("ارجع لصفحة الانضمام وسجّل دخولك.");},[]);
