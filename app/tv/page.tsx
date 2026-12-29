@@ -279,7 +279,7 @@ export default function TVPage() {
   const paragraphWinners = gameState?.paragraphWinners || {};
   const matchWins = gameState?.matchWins || {};
   const matchComplete = Boolean((gameState as any)?.matchComplete || matchWinnerTeams.length);
-  return <main className="tv-screen">
+  return <main className={`tv-screen ${roomStatus === "playing" ? "tv-screen-playing" : ""}`}>
     <Link href="/" className="tv-brand">MAKRK <span>مكرك</span></Link>
     {wrongAnswerFlash ? <div role="alert" dir="rtl" style={{position:"fixed",inset:0,zIndex:1000,display:"grid",placeItems:"center",padding:24,background:"rgba(0,0,0,.78)",backdropFilter:"blur(7px)"}}>
       <style>{`@keyframes makrkWrongPop{0%{opacity:0;transform:scale(.55) rotate(-5deg)}65%{opacity:1;transform:scale(1.08) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0)}}@keyframes makrkWrongShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}`}</style>
