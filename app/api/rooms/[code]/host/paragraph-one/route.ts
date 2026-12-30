@@ -224,9 +224,13 @@ export async function PATCH(request: Request, context: { params: { code: string 
     gameState.paragraphOne = game;
     const resultState = recordParagraphResult(gameState, 1, game, Number(settings.winTarget) || 5);
     settings.gameState = resultState;
-    const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings }).eq("id", room.id).select("id").maybeSingle();
-    if (updateError) throw updateError;
-    if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
+    const { data: saved, error: saveError } = await supabase.rpc("save_room_settings_if_unchanged", {
+      p_room_id: room.id,
+      p_expected_settings: room.settings || {},
+      p_new_settings: settings
+    });
+    if (saveError) throw saveError;
+    if (!saved) return NextResponse.json({ error: "وصل تحديث آخر في نفس اللحظة. لم نفقد أي تغيير؛ حدّث الحالة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, game });
   } catch (error) {
     console.error("Paragraph one host PATCH:", error);
