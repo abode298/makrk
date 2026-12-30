@@ -191,7 +191,7 @@ if (forceStart) body.action = "start";
     }
     gameState = recordParagraphResult(gameState, 4, game, Number(settings.winTarget) || 5);
     settings.gameState = gameState;
-    const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings }).eq("id", room.id).select("id").maybeSingle();
+    const { data: updated, error: updateError } = await supabase.rpc("save_room_settings_if_unchanged", { p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings });
     if (updateError) throw updateError;
     if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, gameState });
