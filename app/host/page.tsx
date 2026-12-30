@@ -145,6 +145,7 @@ export default function HostPage() {
         <div className="actions">
           <Link className="secondary" href={`/tv?code=${encodeURIComponent(room.code)}`}>شاشة التلفزيون</Link>
           <Link className="secondary" href={`/join?code=${encodeURIComponent(room.code)}`}>صفحة دخول اللاعبين</Link>
+          <Link className="secondary" href={`/host/test-players?code=${encodeURIComponent(room.code)}`}>وضع اختبار اللاعبين</Link>
         </div>
         <button className="secondary" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/join?code=${room.code}`)}>نسخ رابط الانضمام</button>
         <h2 style={{ marginTop: 28 }}>الفرق واللاعبون</h2>
