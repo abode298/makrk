@@ -222,8 +222,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
           state.customParagraph = game;
           state.phase = "paragraph_complete";
           settings.gameState = recordParagraphResult(state, Number(game.paragraphNumber), game);
-          const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings })
-            .eq("id", room.id).select("id").maybeSingle();
+          const { data: updated, error: updateError } = await supabase.rpc("save_room_settings_if_unchanged", { p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings });
           if (updateError) throw updateError;
           if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
           return NextResponse.json({ success: true, game: publicGame(game) });
@@ -235,8 +234,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
     }
 
     settings.gameState = state;
-    const { data: updated, error: updateError } = await supabase.from("rooms").update({ settings })
-      .eq("id", room.id).select("id").maybeSingle();
+    const { data: updated, error: updateError } = await supabase.rpc("save_room_settings_if_unchanged", { p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings });
     if (updateError) throw updateError;
     if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
     return NextResponse.json({ success: true, game: publicGame(state.customParagraph) });
