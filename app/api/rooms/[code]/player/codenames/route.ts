@@ -22,5 +22,5 @@ export async function PATCH(req:Request,ctx:{params:{code:string}}){try{const a=
  }
  else if(body.action==="end_turn"){if(a.player.id===g.clueGiverId)return NextResponse.json({error:"قائد التلميح لا ينهي الدور؛ يقدر بقية الفريق إنهاءه."},{status:403});await nextTeam();changed=true;}
  else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
- state.codenames=g;settings.gameState=state;const{data,error}=await a.supabase.from("rooms").update({settings}).eq("id",a.room.id).select("id").maybeSingle();if(error)throw error;if(data)return NextResponse.json({success:true,game:publicGame(g,a.player)});}
+ state.codenames=g;settings.gameState=state;const{data,error}=await a.supabase.rpc("save_room_settings_if_unchanged", { p_room_id: a.room.id, p_expected_settings: latest.settings || {}, p_new_settings: settings });if(error)throw error;if(data)return NextResponse.json({success:true,game:publicGame(g,a.player)});}
  return NextResponse.json({error:"تحدث تغييرات متزامنة. حاول مرة أخرى."},{status:409});}catch(e){console.error("Codenames player PATCH",e);return NextResponse.json({error:"تعذر تحديث كود نيمز."},{status:500});}}
