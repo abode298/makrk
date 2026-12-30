@@ -46,5 +46,5 @@ if(body.action==="start"){
   // The host explicitly started this turn; keep the newly assigned deadline.
  }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
 }
-state={...state,paragraphFive:game,currentRound:Number(game.turnNumber||1)};state=recordParagraphResult(state,5,game,Number(settings.winTarget)||5);settings.gameState=state;const{data:updated,error}=await supabase.from("rooms").update({settings}).eq("id",room.id).select("id").maybeSingle();if(error)throw error;if(!updated)return NextResponse.json({error:"تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً."},{status:409});return NextResponse.json({success:true,gameState:state});
+state={...state,paragraphFive:game,currentRound:Number(game.turnNumber||1)};state=recordParagraphResult(state,5,game,Number(settings.winTarget)||5);settings.gameState=state;const{data:updated,error}=await supabase.rpc("save_room_settings_if_unchanged", { p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings });if(error)throw error;if(!updated)return NextResponse.json({error:"تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً."},{status:409});return NextResponse.json({success:true,gameState:state});
 }catch(error){console.error("Paragraph five host PATCH:",error);return NextResponse.json({error:"تعذر تحديث فقرة الأوسكاري."},{status:500});}}
