@@ -118,12 +118,11 @@ export async function PATCH(request: Request, context: { params: { code: string 
           startedAt: new Date().toISOString()
         }
       };
-      const { data: started, error } = await supabase.from("rooms")
-        .update({ status: "playing", join_open: false, settings })
-        .eq("id", room.id)
-        .eq("status", "waiting")
-        .select("id")
-        .maybeSingle();
+      const { data: started, error } = await supabase.rpc("start_room_if_unchanged", {
+        p_room_id: room.id,
+        p_expected_settings: room.settings || {},
+        p_new_settings: settings
+      });
       if (error) throw error;
       if (!started) return NextResponse.json({ error: "تغيرت حالة الجلسة. حدّث الصفحة قبل بدء اللعبة." }, { status: 409 });
       return NextResponse.json({ success: true, status: "playing", gameState: settings.gameState });
