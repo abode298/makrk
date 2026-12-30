@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Player = { id: string; display_name: string; team_id: string };
+type TestPlayer = { id: string; displayName: string; teamId: string; teamName: string; token: string };
 type Team = { id: string; name: string; capacity: number; players: Player[] };
 type Room = {
   id?: string; code: string; name: string; status: string;
@@ -22,6 +23,9 @@ export default function HostPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showIncompleteWarning, setShowIncompleteWarning] = useState(false);
+  const [testPlayers, setTestPlayers] = useState<TestPlayer[]>([]);
+  const [showTestPlayers, setShowTestPlayers] = useState(false);
+  const [testPlayersLoading, setTestPlayersLoading] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined" || window.location.hash !== "#paragraph-selection") return;
@@ -50,6 +54,10 @@ export default function HostPage() {
           setHostToken(token);
           setRoom(result.room);
           setTeams(result.teams || []);
+          try {
+            const saved = JSON.parse(localStorage.getItem(`makrk-test-players-${code}`) || "[]");
+            setTestPlayers(Array.isArray(saved) ? saved : []);
+          } catch { setTestPlayers([]); }
         }
       } catch { /* The host can still create a new session if restoration fails. */ }
     }
@@ -111,6 +119,33 @@ export default function HostPage() {
     finally { setActionLoading(false); }
   }
 
+  async function createTestPlayers() {
+    if (!room || !hostToken) return;
+    setTestPlayersLoading(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/rooms/${encodeURIComponent(room.code)}/host/test-players`, {
+        method: "POST", headers: { "x-host-token": hostToken }
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر إنشاء اللاعبين التجريبيين.");
+      const next = [...testPlayers.filter(old => !(result.created || []).some((fresh: TestPlayer) => fresh.id === old.id)), ...(result.created || [])];
+      setTestPlayers(next);
+      localStorage.setItem(`makrk-test-players-${room.code}`, JSON.stringify(next));
+      setTeams(result.teams || teams);
+      setNotice(result.created?.length ? `تم تجهيز ${result.created.length} لاعب تجريبي.` : "اللاعبون التجريبيون جاهزون على هذا الجهاز، أو أن الفرق مكتملة.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر إنشاء اللاعبين التجريبيين.");
+    } finally { setTestPlayersLoading(false); }
+  }
+
+  function openAsTestPlayer(player: TestPlayer) {
+    if (!room) return;
+    localStorage.setItem(`makrk-player-${room.code}`, JSON.stringify({
+      token: player.token, playerId: player.id, displayName: player.displayName, teamId: player.teamId
+    }));
+    window.location.href = `/play?code=${encodeURIComponent(room.code)}`;
+  }
+
   const completedParagraphs = (room?.settings?.gameState as any)?.completedParagraphs || [];
   const isParagraphCompleted = (number: number) => completedParagraphs.map(Number).includes(number);
   const matchWinnerIds = room?.settings?.gameState?.matchWinnerTeamIds || (room?.settings?.gameState?.matchWinnerTeamId ? [room.settings.gameState.matchWinnerTeamId] : []);
@@ -123,6 +158,34 @@ export default function HostPage() {
 
   return <main className="subpage">
     <header className="subnav"><Link href="/" className="brand">MAKRK<span>مكرك</span></Link><Link href="/" className="back">الصفحة الرئيسية ←</Link></header>
+    {room && hostToken && <div style={{ position: "fixed", top: 12, left: 12, zIndex: 80, direction: "rtl" }}>
+      <button type="button" className="secondary" onClick={() => setShowTestPlayers(value => !value)} aria-expanded={showTestPlayers} style={{ borderRadius: 999, padding: "9px 13px", boxShadow: "0 6px 24px rgba(0,0,0,.28)", fontSize: 13, fontWeight: 800 }}>
+        {showTestPlayers ? "إغلاق ×" : `🎮 تحكم اللاعبين التجريبيين ${testPlayers.length ? `(${testPlayers.length})` : ""}`}
+      </button>
+      {showTestPlayers && <div style={{ position: "absolute", top: 48, left: 0, width: "min(320px, calc(100vw - 24px))", maxHeight: "58vh", overflowY: "auto", padding: 13, borderRadius: 16, border: "1px solid rgba(255,255,255,.16)", background: "var(--panel, #171923)", boxShadow: "0 14px 42px rgba(0,0,0,.42)" }}>
+        <strong style={{ display: "block", marginBottom: 5 }}>التحكم باللاعبين</strong>
+        <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>اختر لاعبًا لفتح واجهته الحقيقية، ثم ارجع للوحة المضيف وبدّل للاعب التالي.</p>
+        <button type="button" className="primary" onClick={createTestPlayers} disabled={testPlayersLoading} style={{ width: "100%", padding: "9px 10px", fontSize: 13 }}>
+          {testPlayersLoading ? "جارٍ تجهيز اللاعبين..." : "تجهيز اللاعبين التجريبيين"}
+        </button>
+        {teams.map(team => <div key={team.id} style={{ marginTop: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
+            <strong>{team.name}</strong><span className="muted">{team.players.length}/{team.capacity}</span>
+          </div>
+          <div style={{ display: "grid", gap: 6 }}>
+            {team.players.map(player => {
+              const saved = testPlayers.find(item => item.id === player.id);
+              return <div key={player.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "7px 8px", borderRadius: 10, background: "rgba(255,255,255,.055)" }}>
+                <span style={{ minWidth: 0, fontSize: 13, overflowWrap: "anywhere" }}>{player.display_name}</span>
+                {saved ? <button type="button" className="secondary" onClick={() => openAsTestPlayer(saved)} style={{ whiteSpace: "nowrap", padding: "6px 9px", fontSize: 12 }}>تحكم ←</button> : <span className="muted" style={{ fontSize: 10, whiteSpace: "nowrap" }}>لاعب عادي</span>}
+              </div>;
+            })}
+          </div>
+        </div>)}
+        {!teams.length && <p className="muted" style={{ fontSize: 12 }}>جاري تحميل الفرق...</p>}
+      </div>}
+    </div>}
+
     <section className="panel">
       <span className="eyebrow">HOST CONTROL</span>
       <h1>{room ? "لوحة المضيف" : "إنشاء جلسة"}</h1>
@@ -145,7 +208,6 @@ export default function HostPage() {
         <div className="actions">
           <Link className="secondary" href={`/tv?code=${encodeURIComponent(room.code)}`}>شاشة التلفزيون</Link>
           <Link className="secondary" href={`/join?code=${encodeURIComponent(room.code)}`}>صفحة دخول اللاعبين</Link>
-          <Link className="secondary" href={`/host/test-players?code=${encodeURIComponent(room.code)}`}>وضع اختبار اللاعبين</Link>
         </div>
         <button className="secondary" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/join?code=${room.code}`)}>نسخ رابط الانضمام</button>
         <h2 style={{ marginTop: 28 }}>الفرق واللاعبون</h2>
