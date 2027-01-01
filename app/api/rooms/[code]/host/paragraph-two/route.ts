@@ -180,7 +180,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       }
     }
     state = { ...state, phase: game.status === "paragraph_complete" ? "paragraph_complete" : "paragraph2", currentParagraph: 2, paragraphTwo: game };
-    const resultState = recordParagraphResult(state, 2, game, Number(settings.winTarget) || 5);
+if(body.action==="start"){const introSequence=Number(state.paragraphIntro?.sequence||0)+1;const resumePhase=state.phase||"paragraph2";state.paragraphIntro={paragraphNumber:2,title:"اكشط وأخسر",sequence:introSequence,status:"waiting",startedAt:new Date().toISOString(),resumePhase};state.phase="paragraph_intro";}if(state.paragraphIntro?.status==="waiting"&&body.action!=="start")return NextResponse.json({error:"تخطَّ شاشة الشرح أولاً."},{status:409});    const resultState = recordParagraphResult(state, 2, game, Number(settings.winTarget) || 5);
     settings.gameState = resultState;
     const { data: saved, error: saveError } = await supabase.rpc("save_room_settings_if_unchanged", {
       p_room_id: room.id,
