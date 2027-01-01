@@ -172,10 +172,14 @@ export async function PATCH(request: Request, context: { params: { code: string 
       state.currentRound = 1;
       state.phase = "custom_paragraph";
       state.customParagraph = game;
+      const introSequence = Number(state.paragraphIntro?.sequence || 0) + 1;
+      state.paragraphIntro = { paragraphNumber, title: game.title, sequence: introSequence, status: "waiting", startedAt: new Date().toISOString(), resumePhase: "custom_paragraph" };
+      state.phase = "paragraph_intro";
     } else {
       const game: AnyState = { ...(state.customParagraph || {}) };
       if (!game.paragraphId || !["playing", "ready"].includes(game.status) || Number(state.currentParagraph) !== Number(game.paragraphNumber))
         return NextResponse.json({ error: "لا توجد فقرة إضافية قيد اللعب." }, { status: 409 });
+      if (state.paragraphIntro?.status === "waiting") return NextResponse.json({ error: "تخطَّ شاشة الشرح أولاً." }, { status: 409 });
       const currentItem = game.items?.[game.itemIndex];
       if (!currentItem) return NextResponse.json({ error: "تعذر العثور على العنصر الحالي." }, { status: 409 });
 
