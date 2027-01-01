@@ -207,23 +207,6 @@ export async function GET(_request: Request, context: { params: { code: string }
       } : null
     } : null;
 
-    const introWaiting = rawState?.paragraphIntro?.status === "waiting";
-    const publicGameState = introWaiting ? {
-      phase: "paragraph_intro",
-      currentParagraph: Number(rawState.currentParagraph) || 1,
-      currentRound: Number(rawState.currentRound) || 1,
-      scores: rawState.scores && typeof rawState.scores === "object" ? rawState.scores : {},
-      completedParagraphs: Array.isArray(rawState.completedParagraphs) ? rawState.completedParagraphs : [],
-      matchWins: rawState.matchWins && typeof rawState.matchWins === "object" ? rawState.matchWins : {},
-      matchParagraphTotal: Number(rawState.matchParagraphTotal || 12),
-      matchWinTarget: Number(rawState.matchWinTarget || 7),
-      matchComplete: Boolean(rawState.matchComplete),
-      customParagraphs: Array.isArray(rawState.customParagraphs) ? rawState.customParagraphs.map((p: any) => ({ id: String(p.id || ""), title: String(p.title || "فقرة إضافية") })) : [],
-      paragraphIntro: { status: "waiting", paragraphNumber: Number(rawState.paragraphIntro?.paragraphNumber || rawState.currentParagraph || 1), title: String(rawState.paragraphIntro?.title || ""), sequence: Number(rawState.paragraphIntro?.sequence || 0) }
-    } : detailedGameState ? {
-      ...detailedGameState,
-      paragraphIntro: rawState?.paragraphIntro ? { status: String(rawState.paragraphIntro.status || ""), paragraphNumber: Number(rawState.paragraphIntro.paragraphNumber || rawState.currentParagraph || 1), title: String(rawState.paragraphIntro.title || ""), sequence: Number(rawState.paragraphIntro.sequence || 0) } : null
-    } : null;
     const teamList = (teams || []).map(team => ({
       ...team,
       playerCount: (players || []).filter(player => player.team_id === team.id).length
