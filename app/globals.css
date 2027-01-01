@@ -479,17 +479,28 @@ select.field{appearance:auto;color-scheme:dark}
 }
 
 
-/* Paragraph 1 is a rapid image relay: no scene/turn transition animations. */
-.tv-screen-playing .tv-paragraph-one-scene,
-.tv-screen-playing .tv-paragraph-one-scene > *,
-.tv-screen-playing .tv-paragraph-one-scene img{
-  animation:none!important;
-  transition:none!important;
-}
-.tv-screen-playing .tv-paragraph-one-scene img{
-  content-visibility:visible;
-  will-change:auto;
-}
+
+/* Paragraph 1: immediate image swaps with a short, clean reveal (no delayed turn transition). */
+.tv-p1-broadcast{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.2vh,14px);width:100%;padding:clamp(10px,1.5vw,20px);background:radial-gradient(ellipse at 50% 35%,rgba(62,39,112,.42),rgba(8,5,26,.98) 72%);border:1px solid rgba(111,83,169,.45);overflow:hidden}
+.tv-p1-heading{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;width:100%}
+.tv-p1-heading h2{margin:0!important;font-size:clamp(22px,3vw,40px)!important;font-weight:1000}
+.tv-p1-active-team{padding:7px 18px;border:2px solid #5bd9ed;background:#17102f;color:#65def4;font-size:clamp(16px,2vw,25px);font-weight:1000;animation:makrk-p1-team-enter .28s ease-out both}
+.tv-p1-timer{display:flex;align-items:baseline;justify-content:center;gap:8px;min-width:clamp(140px,20vw,230px);padding:3px 20px;border:3px solid #f1edff;background:#0b0820;color:#fff;box-shadow:0 0 18px rgba(100,77,166,.2);font-variant-numeric:tabular-nums}
+.tv-p1-timer strong{font:1000 clamp(42px,6vw,72px)/1 'Outfit',sans-serif}
+.tv-p1-timer span{font-size:clamp(14px,1.6vw,21px);font-weight:900}
+.tv-p1-timer.is-urgent{border-color:#ffcf54;color:#ffdc76;animation:makrk-p1-urgent .55s ease-in-out infinite alternate}
+.tv-p1-image-stage{display:grid;place-items:center;width:100%;min-height:clamp(150px,30vh,330px);max-height:48vh;margin:0 auto;overflow:hidden}
+.tv-p1-image-stage .tv-p1-image{display:block;width:100%;height:100%;max-height:48vh;object-fit:contain;border-radius:12px;background:rgba(0,0,0,.2);animation:makrk-p1-image-reveal .24s ease-out both;will-change:opacity,transform}
+.tv-p1-image-stage p{margin:0;color:#aaa1c8;font-size:clamp(13px,1.5vw,18px)}
+.tv-p1-category{margin:0!important;color:#67def4;font-size:clamp(15px,1.8vw,23px);font-weight:1000;animation:makrk-p1-category-in .2s ease-out both}
+.tv-p1-result{padding:9px 18px;border:2px solid #63e3a8;background:rgba(24,92,67,.22);color:#8bf0bd!important;animation:makrk-p1-result-in .4s cubic-bezier(.16,1,.3,1) both}
+@keyframes makrk-p1-image-reveal{from{opacity:.35;transform:scale(.975);filter:blur(2px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes makrk-p1-team-enter{from{opacity:.4;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes makrk-p1-category-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes makrk-p1-urgent{from{box-shadow:0 0 6px rgba(255,207,84,.12)}to{box-shadow:0 0 24px rgba(255,207,84,.42)}}
+@keyframes makrk-p1-result-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.tv-p1-broadcast *{animation:none!important}}
+
 
 
 /* Broadcast-style recreation for the three reference rounds */
