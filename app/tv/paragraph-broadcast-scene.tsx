@@ -19,7 +19,7 @@ export default function ParagraphBroadcastScene({ paragraph, game, teams, second
     const active = participants[Number(game.activeTeamIndex) || 0];
     const cluePhase = game.status === "writing" || game.status === "ready" || game.status === "submitted";
     const round = Math.min(5, Math.max(1, Number(game.round) || 1));
-    return <section className="tv-round-scene tv-broadcast-scene tv-code-scene" dir="rtl">
+    return <section key={`code-${game.round}-${game.clueNumber}-${game.status}`} className="tv-round-scene tv-broadcast-scene tv-code-scene" dir="rtl">
       <header className="tv-broadcast-heading">
         <div><small>الشفرة</small><h2>تلويح {active?.playerName || "اللاعب"}</h2></div>
         <div className="tv-broadcast-timer" aria-label="الوقت المتبقي">{clock(seconds)}</div>
@@ -52,7 +52,7 @@ export default function ParagraphBroadcastScene({ paragraph, game, teams, second
     const words = Array.isArray(turn?.words) ? turn.words : [];
     const wordIndex = Math.max(0, Math.min(5, Number(game.wordIndex) || 0));
     const participants = Array.isArray(game.participants) ? game.participants.filter(Boolean) : [];
-    return <section className="tv-round-scene tv-broadcast-scene tv-oscar-scene" dir="rtl">
+    return <section key={`oscar-${game.turnIndex}-${game.wordIndex}-${game.status}`} className="tv-round-scene tv-broadcast-scene tv-oscar-scene" dir="rtl">
       <header className="tv-oscar-heading">
         <small>الأوسكاري بدون كلام</small>
         <h2>{game.activePlayer?.playerName || "اللاعب الممثل"} يمثل</h2>
@@ -82,7 +82,7 @@ export default function ParagraphBroadcastScene({ paragraph, game, teams, second
   const questions = Array.isArray(round?.questions) ? round.questions : [];
   const questionIndex = Math.max(0, Math.min(questions.length - 1, Number(game.questionIndex) || 0));
   const buzz = game.buzz;
-  return <section className="tv-round-scene tv-broadcast-scene tv-hidden-answer-scene" dir="rtl">
+  return <section key={`hidden-${game.roundIndex}-${game.questionIndex}-${game.status}`} className="tv-round-scene tv-broadcast-scene tv-hidden-answer-scene" dir="rtl">
     <header className="tv-hidden-heading"><small>الجواب المستخبي · الجولة {Number(game.roundIndex || 0) + 1} من 3</small><h2>{round?.title || game.roundTitle || "السؤال المستخبي"}</h2></header>
     <div className="tv-hidden-questions">
       {questions.map((question: any, i: number) => {
