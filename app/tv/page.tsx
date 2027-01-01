@@ -7,6 +7,21 @@ type Team = { id: string; name: string; capacity: number; playerCount: number };
 type RoomPlayer = { id: string; display_name: string; team_id: string };
 type GameState = { phase: string; currentParagraph: number; currentRound: number; scores: Record<string, number>; completedParagraphs: number[]; paragraphWinners?: Record<string, string[]>; matchWins?: Record<string, number>; matchWinnerTeamId?: string | null; matchWinnerTeamIds?: string[]; matchComplete?: boolean; matchWinTarget?: number; matchParagraphTotal?: number; paragraphOne?: any; paragraphTwo?: any; paragraphThree?: any; paragraphFour?: any; paragraphFive?: any; paragraphSix?: any; paragraphSeven?: any; paragraphEight?: any; paragraphNine?: any; paragraphTen?: any; paragraphEleven?: any; customParagraphs?: { id: string; title: string }[]; customParagraph?: any; codenames?: any };
 
+const paragraphIntroDetails: Record<number, { icon: string; goal: string; steps: string[]; example: string }> = {
+  1: { icon: "⏱️", goal: "مواجهة لاعب ضد لاعب في تحدي الصور.", steps: ["تتكون الفقرة من 3 جولات.", "يتغير اللاعبان عشوائياً بالكامل في كل جولة.", "الفريق الذي يفوز بجولتين يحسم الفقرة."], example: "شاهد الصورة بسرعة وحاول التفوق على لاعب الفريق المنافس." },
+  2: { icon: "🧩", goal: "اكتشف الإجابة من التلميحات وحافظ على نقاط فريقك.", steps: ["يبدأ السؤال بـ70 نقطة و6 تلميحات.", "كل تلميح تكشفه يخصم 10 نقاط.", "للفريق 3 محاولات للإجابة."], example: "كلما كشفت تلميحات أكثر أصبحت الإجابة أوضح، لكن نقاط السؤال تقل." },
+  3: { icon: "🔨", goal: "زايد على التحدي، ثم ورّط زميلك في تنفيذه.", steps: ["يدخل لاعب من كل فريق في مزاد بالأرقام.", "يستمر المزاد حتى ينسحب أحد اللاعبين.", "صاحب آخر مزايدة يختار التحدي لزميله، وعلى الزميل تنفيذه خلال 30 ثانية."], example: "مثال: تحدي ذكر 10 أفلام ديزني خلال 30 ثانية." },
+  4: { icon: "🔐", goal: "اكتب تلميحاً يساعد زميلك على معرفة الكلمة السرية.", steps: ["تتكون الفقرة من 5 جولات، والفوز بثلاث جولات يحسمها.", "لديك 30 ثانية لكتابة التلميح، ثم يراجعه المضيف.", "إذا وافق المضيف يظهر التلميح، ويبدأ وقت التخمين."], example: "اكتب تلميحاً واضحاً للكلمة من دون كشفها مباشرة." },
+  5: { icon: "🎭", goal: "مثّل الكلمات لفريقك من دون أن تتكلم.", steps: ["كل لاعب يشارك مرة واحدة ويمثل 5 كلمات.", "لكل لاعب 50 ثانية.", "المضيف يتخطى الكلمة عند الحاجة، وينتقل الدور عند انتهاء الوقت."], example: "استخدم الحركات والإشارات فقط، ممنوع الكلام." },
+  6: { icon: "🕵️", goal: "اكتشف الجواب النهائي المخفي من ثلاث قرائن.", steps: ["تتكون الفقرة من 3 جولات.", "تظهر القرائن بالتتابع، والجواب النهائي واحد ومخفي.", "اضغطوا الجرس عند معرفة الجواب؛ أول فريق يجيب صح يفوز بالجولة."], example: "كل القرائن الثلاث تقود إلى نفس الإجابة، لكن لا تظهر الإجابة أثناء التخمين." },
+  7: { icon: "🧠", goal: "اختبروا مدى تطابق تفكير أعضاء الفريق أو اختلافه.", steps: ["يحدد السؤال هل المطلوب إجابات متطابقة أو مختلفة.", "كل لاعب يكتب إجابته عن السؤال نفسه.", "النظام يقترح النتيجة، والمضيف يراجع ويعتمد أو يرفض لكل فريق قبل احتساب النقطة."], example: "انتظروا موافقة المضيف؛ لا تُضاف النقاط بمجرد انتهاء الوقت." },
+  8: { icon: "🎯", goal: "وزّعوا نقاطكم العشر على الخيارات السبعة وتوقعوا الإجابة الصحيحة.", steps: ["كل فريق يوزّع 10 نقاط من جوالاته على 7 خيارات.", "يبقى التوزيع سرياً حتى ينتهي الفريقان.", "بعد الكشف، تُحسب للفريق النقاط التي وضعها على الخيار الصحيح."], example: "ركّزوا نقاطكم على الخيار الذي تتوقعون أنه الصحيح." },
+  9: { icon: "🔢", goal: "قدّروا الإجابة بالأرقام وحاولوا الاقتراب من الصحيح.", steps: ["كل فئة تحتوي 5 أسئلة.", "يشارك لاعبان مختاران من كل فريق بإجابات رقمية.", "يكشف المضيف الإجابة الصحيحة ونتائج الفريقين."], example: "اكتبوا الرقم الذي تعتقدون أنه الأقرب للإجابة الصحيحة." },
+  10: { icon: "🎲", goal: "هل يعرف زميلك اختيارك؟ اختبروا التوقع بين لاعبي الفريق.", steps: ["لكل فريق 3 أسئلة، ولكل سؤال 5 خيارات.", "اللاعب الأول يختار خياراً واحداً.", "اللاعب الثاني يوزّع 4 حصص، كل حصة 25%، على الخيارات التي يتوقعها."], example: "يمكن توزيع الحصص بحرية، حتى لو تركزت كلها على خيار واحد." },
+  11: { icon: "🤫", goal: "مثّل الكلمة بصمت، واختاروا بين اللعب العادي والمخاطرة.", steps: ["6 أسئلة في الفقرة، وكل لاعب يمثل 3 مرات؛ السؤال العادي 60 ثانية ونقطة.", "قبل ظهور الكلمة تظهر 10 خيارات، ويختار اللاعب رقماً من 1 إلى 10.", "المخاطرة يفعّلها المضيف قبل رؤية الكلمة: 20 ثانية، والصحيح نقطتان والخطأ يمنح النقاط للمنافس."], example: "إذا لم ينجح الفريق الأول، يستطيع الفريق الثاني سرقة النقطة." },
+  12: { icon: "🕶️", goal: "اكتشفوا كلمات فريقكم من تلميحات قائد الفريق.", steps: ["يختار الفريق قائداً يعطي تلميحاً من كلمة واحدة ورقماً.", "يحاول الفريق تخمين الكلمات المرتبطة بالتلميح.", "انتبهوا للكلمات المحايدة وكلمة الخطر، واتبعوا تعليمات المضيف."], example: "ناقشوا التلميح مع فريقكم قبل اختيار الكلمات." }
+};
+
 export default function TVPage() {
   const [code, setCode] = useState("");
   const [codeDraft, setCodeDraft] = useState("");
@@ -309,6 +324,49 @@ export default function TVPage() {
         <p>كل لعبة بنقطة، والتعادل نقطة لكل فريق</p><h2>طريق المباراة</h2>
       </div>}
     </div> : null}
+    {gameState?.paragraphIntro?.status === "waiting" ? (() => {
+      const number = Number(gameState.paragraphIntro.paragraphNumber || gameState.currentParagraph || 0);
+      const detail = paragraphIntroDetails[number] || {
+        icon: "✨",
+        goal: "استعدوا للفقرة الإضافية.",
+        steps: ["اقرؤوا التعليمات المعروضة جيداً.", "انتظروا المضيف حتى يتخطى الشرح.", "بعدها تبدأ الفقرة."],
+        example: String(gameState.customParagraph?.rulesSummary || "اتبعوا تعليمات المضيف.")
+      };
+      const title = String(gameState.paragraphIntro.title || gameState.customParagraph?.title || tvParagraphNames[number - 1] || "فقرة جديدة");
+      return <div className="tv-paragraph-intro-overlay" dir="rtl" role="status" aria-live="polite">
+        <style>{`
+          .tv-paragraph-intro-overlay{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:clamp(18px,3vw,48px);background:radial-gradient(ellipse at 15% 20%,rgba(110,75,205,.38),transparent 42%),radial-gradient(ellipse at 85% 80%,rgba(28,150,170,.2),transparent 38%),#090912}
+          .tv-paragraph-intro-card{width:min(1500px,96vw);min-height:min(760px,88vh);display:grid;grid-template-columns:minmax(240px,.78fr) minmax(0,1.5fr);gap:clamp(22px,4vw,64px);align-items:stretch;padding:clamp(24px,4vw,58px);border:1px solid rgba(255,255,255,.16);border-radius:32px;background:linear-gradient(145deg,rgba(27,24,48,.98),rgba(14,14,27,.98));box-shadow:0 30px 110px rgba(0,0,0,.55);direction:ltr}
+          .tv-paragraph-intro-art{display:grid;place-items:center;position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(145deg,rgba(147,100,255,.22),rgba(91,217,237,.1));border:1px solid rgba(255,255,255,.12);min-height:300px}
+          .tv-paragraph-intro-art:before,.tv-paragraph-intro-art:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.12);border-radius:50%;width:72%;aspect-ratio:1}
+          .tv-paragraph-intro-art:after{width:48%}
+          .tv-paragraph-intro-icon{font-size:clamp(100px,15vw,210px);filter:drop-shadow(0 18px 28px rgba(0,0,0,.38));animation:makrkIntroFloat 3s ease-in-out infinite}
+          .tv-paragraph-intro-content{direction:rtl;text-align:right;display:flex;flex-direction:column;justify-content:center;min-width:0}
+          .tv-paragraph-intro-kicker{font:800 clamp(12px,1.2vw,17px) Outfit,sans-serif;letter-spacing:3px;color:#5bd9ed}
+          .tv-paragraph-intro-content h2{font-size:clamp(34px,5.2vw,72px);line-height:1.18;margin:12px 0 16px;font-weight:1000}
+          .tv-paragraph-intro-goal{font-size:clamp(18px,2vw,27px);line-height:1.7;color:#e8e3ff;margin:0 0 22px}
+          .tv-paragraph-intro-steps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+          .tv-paragraph-intro-steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,.055);font-size:clamp(15px,1.45vw,20px);line-height:1.55}
+          .tv-paragraph-intro-steps b{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(147,100,255,.28);color:#d8c9ff;font:800 14px Outfit}
+          .tv-paragraph-intro-example{margin-top:18px;padding:13px 16px;border-right:4px solid #5bd9ed;border-radius:10px;background:rgba(91,217,237,.08);font-size:clamp(14px,1.3vw,18px);line-height:1.6;color:#d9f8ff}
+          .tv-paragraph-intro-wait{margin-top:18px;color:#a5a2b5;font-size:14px;display:flex;align-items:center;gap:9px}
+          .tv-paragraph-intro-wait i{width:8px;height:8px;border-radius:50%;background:#5bd9ed;box-shadow:0 0 14px #5bd9ed}
+          @keyframes makrkIntroFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-12px) rotate(3deg)}}
+          @media(max-width:850px){.tv-paragraph-intro-card{grid-template-columns:1fr;min-height:0;max-height:94vh;overflow:auto}.tv-paragraph-intro-art{min-height:150px}.tv-paragraph-intro-icon{font-size:90px}.tv-paragraph-intro-content h2{font-size:34px}}
+        `}</style>
+        <div className="tv-paragraph-intro-card">
+          <div className="tv-paragraph-intro-art" aria-hidden="true"><span className="tv-paragraph-intro-icon">{detail.icon}</span></div>
+          <div className="tv-paragraph-intro-content">
+            <span className="tv-paragraph-intro-kicker">MAKRK · شرح الفقرة {number}</span>
+            <h2>{title}</h2>
+            <p className="tv-paragraph-intro-goal">{detail.goal}</p>
+            <ol className="tv-paragraph-intro-steps">{detail.steps.map((step,index)=><li key={index}><b>{index+1}</b><span>{step}</span></li>)}</ol>
+            <div className="tv-paragraph-intro-example"><strong>تذكّروا: </strong>{detail.example}</div>
+            <div className="tv-paragraph-intro-wait"><i /> اقرأوا الشرح بهدوء — المضيف سيبدأ الفقرة عند التخطي</div>
+          </div>
+        </div>
+      </div>;
+    })() : null}
     {selection ? <div className="tv-selection-overlay" dir="rtl"><div className="tv-selection-title">{selection.title || (selection.done ? "تم اختيار المشاركين!" : "مين يواجه أول؟")}</div><div className={`tv-selection-sides ${selection.sides.length === 1 ? "single" : ""}`}>{selection.sides.map((side:any,index:number)=><div className={`tv-selection-side ${selection.done ? "selected" : "spinning"}`} key={side.teamName}><span>{side.teamName}</span><strong>{selection.names[index]}</strong><small>{selection.done ? "المشارك المختار" : "جارٍ الاختيار..."}</small></div>)}</div></div> : null}
     {matchComplete ? <div className="tv-match-winner-overlay" dir="rtl" role="status">
       <div className="tv-match-winner-card">
