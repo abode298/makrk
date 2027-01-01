@@ -12,10 +12,18 @@ export default function ParagraphIntroControl() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const roomCode = new URLSearchParams(window.location.search).get("code")?.trim().toUpperCase() || "";
-    const hostToken = roomCode ? sessionStorage.getItem(`makrk-host-${roomCode}`) || "" : "";
-    setCode(roomCode);
-    setToken(hostToken);
+    let active = true;
+    const syncHostAccess = () => {
+      const roomCode = new URLSearchParams(window.location.search).get("code")?.trim().toUpperCase() || "";
+      const hostToken = roomCode ? sessionStorage.getItem(`makrk-host-${roomCode}`) || "" : "";
+      if (!active) return;
+      setCode(current => current === roomCode ? current : roomCode);
+      setToken(current => current === hostToken ? current : hostToken);
+    };
+    syncHostAccess();
+    // The host token may be created after this shared layout has mounted.
+    const timer = window.setInterval(syncHostAccess, 500);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
 
   useEffect(() => {
