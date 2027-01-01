@@ -62,7 +62,7 @@ export default function ParagraphBroadcastScene({ paragraph, game, teams, second
         {Array.from({ length: 5 }, (_, i) => {
           const solved = i < wordIndex;
           const active = i === wordIndex && wordIndex < 5;
-          return <div key={i} className={`tv-oscar-word ${solved ? "is-solved" : active ? "is-active" : "is-hidden"}`} key={i}>
+          return <div key={i} className={`tv-oscar-word ${solved ? "is-solved" : active ? "is-active" : "is-hidden"}`}>
             {solved ? <><b>{words[i]?.answer || "تم الحل"}</b><span>✓</span></> : active ? <strong>؟</strong> : <i />}
           </div>;
         })}
