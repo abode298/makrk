@@ -166,7 +166,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
       } else return NextResponse.json({ error: "الأمر غير معروف." }, { status: 400 });
       if (g.status === "playing") state.codenames = g;
     }
-    settings.gameState = state;
+if(body.action==="start"){const introSequence=Number(state.paragraphIntro?.sequence||0)+1;const resumePhase=state.phase||"paragraph12";state.paragraphIntro={paragraphNumber:12,title:"كود نيمز",sequence:introSequence,status:"waiting",startedAt:new Date().toISOString(),resumePhase};state.phase="paragraph_intro";}if(state.paragraphIntro?.status==="waiting"&&body.action!=="start")return NextResponse.json({error:"تخطَّ شاشة الشرح أولاً."},{status:409});    settings.gameState = state;
     const { data: updated, error: ue } = await supabase.rpc("save_room_settings_if_unchanged", { p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings });
     if (ue) throw ue;
     if (!updated) return NextResponse.json({ error: "تغيرت حالة اللعبة، حدّث الصفحة وحاول مجدداً." }, { status: 409 });
