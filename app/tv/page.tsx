@@ -344,13 +344,15 @@ export default function TVPage() {
           <div className="tv-code">{code}</div>
           <h2 style={{ marginTop: 24 }}>بدأ التحدي!</h2>
           <p>الفقرة {gameState?.currentParagraph || 1} — الجولة {gameState?.currentRound || 1}</p>
-          {gameState?.currentParagraph===1 && gameState.paragraphOne ? <section className="tv-round-scene tv-paragraph-one-scene" style={{marginTop:24,width:"100%"}}>
-            <h2>شف الوقت ينقص ويزيد</h2>
-            <p>الفريق الحالي: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.activeTeamId)?.name || "—"}</p>
-            <div className="tv-code" style={{fontSize:34,marginTop:12}}>{paragraphOneSeconds} ثانية</div>
-            {paragraphOneImageUrl ? <img src={paragraphOneImageUrl} alt="صورة التحدي" loading="eager" fetchPriority="high" decoding="async" onLoad={e => { e.currentTarget.decode?.().catch(() => {}); }} onError={e => { e.currentTarget.style.display = "none"; const fallback = e.currentTarget.nextElementSibling as HTMLElement | null; if (fallback?.nextElementSibling) (fallback.nextElementSibling as HTMLElement).style.display = "block"; }} style={{display:"block",width:"100%",maxHeight:"48vh",objectFit:"contain",borderRadius:16,margin:"18px auto",background:"rgba(0,0,0,.2)"}} /> : null}<p style={{display:gameState.paragraphOne.currentQuestion?.imageUrl ? "none" : "block"}}>بانتظار الصورة...</p><p style={{display:"none"}}>تعذر تحميل الصورة. راجع رابط الصورة من لوحة الإدارة.</p>
-            {gameState.paragraphOne.currentQuestion?.categoryName ? <p>{gameState.paragraphOne.currentQuestion.categoryName}</p> : null}
-            {gameState.paragraphOne.status==="paragraph_complete" ? <p className="tv-waiting">الفائز: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.winnerTeamId)?.name || "—"}</p> : <p className="tv-waiting">جاوبوا قبل انتهاء الوقت!</p>}
+          {gameState?.currentParagraph===1 && gameState.paragraphOne ? <section className="tv-round-scene tv-paragraph-one-scene tv-p1-broadcast" style={{marginTop:24,width:"100%"}}>
+            <header className="tv-p1-heading"><h2>شف الوقت ينقص ويزيد</h2><div key={gameState.paragraphOne.activeTeamId || "team"} className="tv-p1-active-team">{gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.activeTeamId)?.name || "—"}</div></header>
+            <div className={`tv-p1-timer ${paragraphOneSeconds <= 10 && gameState.paragraphOne.status==="playing" ? "is-urgent" : ""}`}><strong>{paragraphOneSeconds}</strong><span>ثانية</span></div>
+            <div className="tv-p1-image-stage" key={paragraphOneImageUrl || "no-image"}>
+              {paragraphOneImageUrl ? <img className="tv-p1-image" src={paragraphOneImageUrl} alt="صورة التحدي" loading="eager" fetchPriority="high" decoding="async" onLoad={e => { e.currentTarget.decode?.().catch(() => {}); }} onError={e => { e.currentTarget.style.display = "none"; const fallback = e.currentTarget.nextElementSibling as HTMLElement | null; if (fallback?.nextElementSibling) (fallback.nextElementSibling as HTMLElement).style.display = "block"; }} /> : null}
+              <p style={{display:gameState.paragraphOne.currentQuestion?.imageUrl ? "none" : "block"}}>بانتظار الصورة...</p><p style={{display:"none"}}>تعذر تحميل الصورة. راجع رابط الصورة من لوحة الإدارة.</p>
+            </div>
+            {gameState.paragraphOne.currentQuestion?.categoryName ? <p className="tv-p1-category">{gameState.paragraphOne.currentQuestion.categoryName}</p> : null}
+            {gameState.paragraphOne.status==="paragraph_complete" ? <p className="tv-waiting tv-p1-result" key="complete">الفائز: {gameState.paragraphOne.teams?.find((team:any)=>team.id===gameState.paragraphOne.winnerTeamId)?.name || "—"}</p> : <p className="tv-waiting">جاوبوا قبل انتهاء الوقت!</p>}
           </section> : null}
           {gameState?.currentParagraph===2 && gameState.paragraphTwo ? <section key={`${gameState.paragraphTwo.activeTeamId}:${gameState.paragraphTwo.questionNumber}`} className="tv-round-scene" style={{marginTop:24,width:"100%"}}>
             <h2>اكشط وأخسر</h2>
