@@ -80,6 +80,7 @@ export async function PATCH(request: Request, context: { params: { code: string 
 
       const settings = { ...(latest.settings || {}) };
       const gameState = { ...(settings.gameState || {}) };
+      if (gameState.paragraphIntro?.status === "waiting") return NextResponse.json({ error: "انتظر حتى ينتهي شرح الفقرة." }, { status: 409 });
       const game = gameState.paragraphFour;
       if (!game) return NextResponse.json({ error: "فقرة الشفرة لم تبدأ." }, { status: 409 });
       const active = game.participants?.[game.activeTeamIndex];
