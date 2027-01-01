@@ -32,7 +32,7 @@ export async function GET(request: Request, context: { params: { code: string } 
   try {
     const auth = await playerRoom(request, context.params.code);
     if ("error" in auth) return auth.error;
-    if(auth.room.settings?.gameState?.paragraphIntro?.status==="waiting")return NextResponse.json({error:"انتظر حتى ينتهي شرح الفقرة."},{status:409});const game = auth.room.settings?.gameState?.paragraphFour;
+    if(auth.room.settings?.gameState?.paragraphIntro?.status==="waiting")return NextResponse.json({error:"انتظر حتى ينتهي شرح الفقرة."},{status:409});if(auth.room.settings?.gameState?.paragraphIntro?.status==="waiting")return NextResponse.json({error:"انتظر حتى ينتهي شرح الفقرة."},{status:409});const game = auth.room.settings?.gameState?.paragraphFour;
     if (!game) return NextResponse.json({ error: "فقرة الشفرة لم تبدأ." }, { status: 409 });
     const active = game.participants?.[game.activeTeamIndex];
     const isActivePlayer = active?.playerId === auth.player.id;
