@@ -14,7 +14,9 @@ export default function ParagraphIntroControl() {
   useEffect(() => {
     let active = true;
     const syncHostAccess = () => {
-      const roomCode = new URLSearchParams(window.location.search).get("code")?.trim().toUpperCase() || "";
+      const requestedCode = new URLSearchParams(window.location.search).get("code")?.trim().toUpperCase() || "";
+      const hostKeys = Object.keys(sessionStorage).filter(key => key.startsWith("makrk-host-"));
+      const roomCode = requestedCode || hostKeys[hostKeys.length - 1]?.replace("makrk-host-", "") || "";
       const hostToken = roomCode ? sessionStorage.getItem(`makrk-host-${roomCode}`) || "" : "";
       if (!active) return;
       setCode(current => current === roomCode ? current : roomCode);
