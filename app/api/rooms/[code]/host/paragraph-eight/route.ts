@@ -53,9 +53,9 @@ export async function PATCH(req:Request,ctx:{params:{code:string}}){try{
   g.message=finalRound?(winnerTeamId?"اكتملت الجولات الخمس — تم إعلان الفائز بمجموع النقاط.":"اكتملت الجولات الخمس بالتعادل."):`انتهت الجولة ${round} من 5. مجموع النقاط حتى الآن: ${Object.entries(totalScores).map(([id,score])=>(teams||[]).find((t:any)=>t.id===id)?.name+": "+score).join(" — ")}.`;
   state.currentRound=round;
   state.paragraphEight=g;
-if(body.action==="start"){const introSequence=Number(state.paragraphIntro?.sequence||0)+1;const resumePhase=state.phase||"paragraph8";state.paragraphIntro={paragraphNumber:8,title:"وزّع يا ذيبان",sequence:introSequence,status:"waiting",startedAt:new Date().toISOString(),resumePhase};state.phase="paragraph_intro";}if(state.paragraphIntro?.status==="waiting"&&body.action!=="start")return NextResponse.json({error:"تخطَّ شاشة الشرح أولاً."},{status:409});  if(finalRound){const resultState=recordParagraphResult(state,8,g,Number(settings.winTarget)||5);settings.gameState=resultState;}else{settings.gameState=state;}
+  if(finalRound){const resultState=recordParagraphResult(state,8,g,Number(settings.winTarget)||5);settings.gameState=resultState;}else{settings.gameState=state;}
  }else return NextResponse.json({error:"الأمر غير معروف."},{status:400});
- if(body.action==="start")settings.gameState=state;
+ if(body.action==="start"){const introSequence=Number(state.paragraphIntro?.sequence||0)+1;const resumePhase=state.phase||"paragraph8";state.paragraphIntro={paragraphNumber:8,title:"وزّع يا ذيبان",sequence:introSequence,status:"waiting",startedAt:new Date().toISOString(),resumePhase};state.phase="paragraph_intro";settings.gameState=state;}if(state.paragraphIntro?.status==="waiting"&&body.action!=="start")return NextResponse.json({error:"تخطَّ شاشة الشرح أولاً."},{status:409});
  const{data:updated,error}=await supabase.rpc("save_room_settings_if_unchanged", { p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings });
  if(error)throw error;if(!updated)return NextResponse.json({error:"تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً."},{status:409});
  return NextResponse.json({success:true,game:g});
