@@ -626,3 +626,34 @@ select.field{appearance:auto;color-scheme:dark}
   .tv-paragraph-seven-scene .tv-team,
   .tv-paragraph-eight-scene .tv-team{animation:none!important;will-change:auto}
 }
+
+
+/* Round-keyed broadcast entrances for the remaining live challenge scenes. */
+.tv-paragraph-three-scene,
+.tv-paragraph-nine-scene,
+.tv-paragraph-ten-scene,
+.tv-paragraph-eleven-scene{
+  animation:makrk-round-scene-enter .38s cubic-bezier(.2,.75,.25,1) both;
+}
+.tv-paragraph-three-scene .tv-team,
+.tv-paragraph-nine-scene .tv-team,
+.tv-paragraph-ten-scene .tv-team,
+.tv-paragraph-eleven-scene .tv-team{
+  animation:makrk-team-reveal .34s cubic-bezier(.16,1,.3,1) both;
+}
+.tv-paragraph-three-scene .tv-team:nth-of-type(2),
+.tv-paragraph-nine-scene .tv-team:nth-of-type(2),
+.tv-paragraph-ten-scene .tv-team:nth-of-type(2),
+.tv-paragraph-eleven-scene .tv-team:nth-of-type(2){animation-delay:.07s}
+@keyframes makrk-round-scene-enter{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .tv-paragraph-three-scene,.tv-paragraph-nine-scene,
+  .tv-paragraph-ten-scene,.tv-paragraph-eleven-scene,
+  .tv-paragraph-three-scene .tv-team,.tv-paragraph-nine-scene .tv-team,
+  .tv-paragraph-ten-scene .tv-team,.tv-paragraph-eleven-scene .tv-team{
+    animation:none!important;transition:none!important
+  }
+}
