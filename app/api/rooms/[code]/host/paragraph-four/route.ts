@@ -189,7 +189,7 @@ if (forceStart) body.action = "start";
       }
       gameState = { ...gameState, paragraphFour: game, currentRound: game.round };
     }
-    gameState = recordParagraphResult(gameState, 4, game, Number(settings.winTarget) || 5);
+if(body.action==="start"){const introSequence=Number(gameState.paragraphIntro?.sequence||0)+1;const resumePhase=gameState.phase||"paragraph4";gameState.paragraphIntro={paragraphNumber:4,title:"الشفرة",sequence:introSequence,status:"waiting",startedAt:new Date().toISOString(),resumePhase};gameState.phase="paragraph_intro";}if(gameState.paragraphIntro?.status==="waiting"&&body.action!=="start")return NextResponse.json({error:"تخطَّ شاشة الشرح أولاً."},{status:409});    gameState = recordParagraphResult(gameState, 4, game, Number(settings.winTarget) || 5);
     settings.gameState = gameState;
     const { data: updated, error: updateError } = await supabase.rpc("save_room_settings_if_unchanged", { p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings });
     if (updateError) throw updateError;

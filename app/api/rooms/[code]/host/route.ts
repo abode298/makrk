@@ -128,6 +128,25 @@ export async function PATCH(request: Request, context: { params: { code: string 
       return NextResponse.json({ success: true, status: "playing", gameState: settings.gameState });
     }
 
+    if (body.action === "skip_paragraph_intro") {
+      if (room.status !== "playing") return NextResponse.json({ error: "الجلسة ليست في وضع اللعب." }, { status: 409 });
+      const settings = { ...(room.settings || {}) };
+      const gameState = { ...(settings.gameState || {}) };
+      const intro = { ...(gameState.paragraphIntro || {}) };
+      if (intro.status !== "waiting") return NextResponse.json({ error: "لا توجد شاشة شرح بانتظار التخطي." }, { status: 409 });
+      intro.status = "skipped";
+      intro.skippedAt = new Date().toISOString();
+      gameState.paragraphIntro = intro;
+      if (intro.resumePhase) gameState.phase = intro.resumePhase;
+      settings.gameState = gameState;
+      const { data: saved, error: saveError } = await supabase.rpc("save_room_settings_if_unchanged", {
+        p_room_id: room.id, p_expected_settings: room.settings || {}, p_new_settings: settings
+      });
+      if (saveError) throw saveError;
+      if (!saved) return NextResponse.json({ error: "تغيرت حالة اللعبة. حدّث الصفحة وحاول مجدداً." }, { status: 409 });
+      return NextResponse.json({ success: true, gameState });
+    }
+
     if (room.status !== "waiting")
       return NextResponse.json({ error: "اللعبة بدأت بالفعل." }, { status: 409 });
 
