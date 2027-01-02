@@ -571,3 +571,38 @@ select.field{appearance:auto;color-scheme:dark}
 @keyframes makrk-buzzer-hit{0%{opacity:0;transform:scale(.88)}65%{opacity:1;transform:scale(1.04)}100%{transform:scale(1)}}
 @media(max-width:700px){.tv-broadcast-heading{grid-template-columns:1fr auto;}.tv-broadcast-point{grid-column:1/-1;justify-self:center}.tv-code-clue-area{grid-template-columns:1fr}.tv-oscar-words{gap:4px}.tv-oscar-word{min-height:54px}.tv-hidden-buzz-row{grid-template-columns:1fr}.tv-broadcast-buzz{grid-template-columns:1fr;text-align:center}}
 @media(prefers-reduced-motion:reduce){.tv-broadcast-scene,.tv-broadcast-scene *{animation:none!important;transition:none!important}}
+
+
+/* Smooth broadcast motion for the remaining original paragraphs.
+   Keep transitions short and compositor-friendly; avoid blur/filter work on TV devices. */
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>h2,
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>h3,
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>p,
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>.tv-code,
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>img,
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>video,
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>.tv-teams,
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>.tv-team {
+  animation:makrk-tv-content-enter .32s cubic-bezier(.2,.75,.25,1) both;
+}
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>:nth-child(2){animation-delay:.035s}
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>:nth-child(3){animation-delay:.07s}
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>:nth-child(4){animation-delay:.105s}
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>:nth-child(5){animation-delay:.14s}
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast) .tv-team{
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+.tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast) img{
+  transform-origin:center;
+}
+@keyframes makrk-tv-content-enter{
+  from{opacity:0;transform:translate3d(0,9px,0) scale(.992)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  .tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast) *,
+  .tv-screen-playing .tv-round-scene:not(.tv-broadcast-scene):not(.tv-p1-broadcast)>*{
+    animation:none!important;transition:none!important;
+  }
+}
